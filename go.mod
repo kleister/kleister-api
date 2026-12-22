@@ -21,7 +21,7 @@ require (
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/render v1.0.3
-	github.com/go-openapi/runtime/server-middleware v0.34.1
+	github.com/go-openapi/runtime/server-middleware v0.35.0
 	github.com/go-ozzo/ozzo-validation/v4 v4.7.0
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/gobwas/glob v1.1.0
