@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"github.com/kleister/kleister-api/pkg/command/flags"
 
 	"github.com/kleister/kleister-api/pkg/authz"
 	"github.com/kleister/kleister-api/pkg/config"
@@ -51,16 +52,7 @@ func init() {
 }
 
 func bindAuthzFlags(cmd *cobra.Command, prefix, label string) {
-	cmd.Flags().String(prefix+"-driver", "sqlite3", label+" driver for the authorization engine (sqlite3, mysql, mariadb, postgres, postgresql or external)")
-	cmd.Flags().String(prefix+"-address", "", label+" address for the embedded authorization datastore")
-	cmd.Flags().String(prefix+"-port", "", label+" port for the embedded authorization datastore")
-	cmd.Flags().String(prefix+"-username", "", label+" username for the embedded authorization datastore")
-	cmd.Flags().String(prefix+"-password", "", label+" password for the embedded authorization datastore")
-	cmd.Flags().String(prefix+"-name", "", label+" name of the authorization database or path for local databases")
-	cmd.Flags().StringToString(prefix+"-options", map[string]string{}, label+" options for the embedded authorization datastore connection")
-	cmd.Flags().String(prefix+"-api", "", label+" API URL for an external authorization service")
-	cmd.Flags().String(prefix+"-store", "", label+" store ID for an external authorization service")
-	cmd.Flags().String(prefix+"-token", "", label+" token for an external authorization service")
+	flags.AuthzMigrate(cmd, config.Defaults(), prefix, label)
 }
 
 func authzConfigFromFlags(cmd *cobra.Command, prefix string) config.Authz {

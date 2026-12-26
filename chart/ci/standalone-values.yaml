@@ -1,0 +1,3 @@
+# Values of the standalone profile for chart tests, see SPEC.md. These are the
+# defaults: one replica, SQLite, local files and the embedded queue.
+profile: standalone

@@ -1,0 +1,159 @@
+---
+# yaml-language-server: $schema=https://dl.kleister.eu/schema/config.schema.json
+
+server:
+  addr: 0.0.0.0:8080
+  host: http://localhost:8080
+  root: /
+  cert: ~
+  key: ~
+  templates: ~
+  frontend: ~
+  docs: true
+  trusted_proxies: ~
+  replicas: 1
+  strict: true
+
+metrics:
+  addr: 0.0.0.0:8000
+  token: ~
+  pprof: false
+
+log:
+  level: info # panic|fatal|error|warn|info|debug|trace
+  pretty: true
+  color: true
+
+auth:
+  mode: embedded # embedded|external
+  provision: allow # allow|require-preprovisioned
+  link_by: ~ # sub|email|username|upn
+  config: ~
+  providers: ~
+  session:
+    secret: ~
+    expire: 24h
+  dex:
+    connectors: ~
+    storage:
+      driver: ~
+      address: ~
+      port: ~
+      username: ~
+      password: ~
+      name: ~
+      options: ~
+    static_users: ~
+    local_users: true
+    development: false
+    theme:
+      name: ~
+      logo: ~
+      favicon: ~
+    client:
+      secret: ~
+
+database:
+  driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql
+  address: ~
+  port: ~
+  username: ~
+  password: ~
+  name: /var/lib/kleister/kleister.sqlite3
+  options: ~
+
+upload:
+  driver: file # file|s3
+  endpoint: ~
+  pathstyle: false
+  path: /var/lib/kleister/uploads/
+  access: ~
+  secret: ~
+  bucket: ~
+  region: us-east-1
+  perms: "0755"
+  proxy: true
+
+scim:
+  enabled: false
+  token: ~
+
+admin:
+  create: true
+  username: admin
+  password: ~
+  password_policy: initial # initial|enforce
+  email: admin@localhost
+  subjects: ~
+  emails: ~
+  groups: ~
+  demo: false
+
+authz:
+  mode: embedded # embedded|external
+  driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql
+  address: ~
+  port: ~
+  username: ~
+  password: ~
+  name: /var/lib/kleister/authz.sqlite3
+  options: ~
+  api: ~
+  store: ~
+  token: ~
+  tls:
+    enabled: false
+    ca: ~
+    cert: ~
+    key: ~
+    skip_verify: false
+
+queue:
+  driver: embedded # embedded|nats|redis
+  address: ~
+  username: ~
+  password: ~
+  token: ~
+  tls:
+    enabled: false
+    ca: ~
+    cert: ~
+    key: ~
+    skip_verify: false
+  embedded:
+    store: file # file|memory
+    path: /var/lib/kleister/queue
+
+ratelimit:
+  enabled: false
+  driver: memory # memory|redis
+  address: ~
+  username: ~
+  password: ~
+  fail: open # open|closed
+  auth:
+    rate: 1
+    burst: 5
+  read:
+    rate: 20
+    burst: 60
+  write:
+    rate: 5
+    burst: 20
+  upload:
+    rate: 1
+    burst: 5
+  scim:
+    rate: 10
+    burst: 30
+
+i18n:
+  default: en
+  locales:
+    - en
+    - de
+
+encrypt:
+  passphrase: ~
+
+...

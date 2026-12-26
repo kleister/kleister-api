@@ -1,0 +1,16 @@
+{{- if and (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1) .Values.server.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+
+metadata:
+  name: {{ include "kleister-api.fullname" . }}-server
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kleister-api.server.labels" . | nindent 4 }}
+
+spec:
+  minAvailable: {{ .Values.server.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "kleister-api.server.selectorLabels" . | nindent 6 }}
+{{- end }}

@@ -1,0 +1,1412 @@
+{
+  "$id": "https://dl.kleister.eu/schema/config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Config is a combination of all available configurations.",
+  "properties": {
+    "$schema": {
+      "description": "URL or path of this schema, for editors.",
+      "type": "string"
+    },
+    "admin": {
+      "additionalProperties": false,
+      "description": "Platform admins and bootstrap admin.",
+      "properties": {
+        "create": {
+          "description": "Create the bootstrap admin on start.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "demo": {
+          "description": "Seed demo data.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "email": {
+          "description": "Email of the bootstrap admin, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "emails": {
+          "description": "Email addresses promoted to platform admin.",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "groups": {
+          "description": "Groups promoted to platform admin.",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "password": {
+          "description": "Password of the bootstrap admin, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "password_policy": {
+          "description": "initial never overwrites the password, enforce applies it on every start.",
+          "enum": [
+            "initial",
+            "enforce",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subjects": {
+          "description": "Subjects of the identity provider promoted to platform admin.",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "username": {
+          "description": "Username of the bootstrap admin, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "auth": {
+      "additionalProperties": false,
+      "description": "Authentication.",
+      "properties": {
+        "config": {
+          "description": "Optional file with the root keys providers and connectors, whose entries are appended to the ones below: a path, file:///path or base64://content.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dex": {
+          "additionalProperties": false,
+          "description": "Settings of the embedded Dex.",
+          "properties": {
+            "client": {
+              "additionalProperties": false,
+              "description": "Static OIDC client of the application.",
+              "properties": {
+                "secret": {
+                  "description": "Secret of the static client.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "connectors": {
+              "description": "Upstream logins of the embedded Dex.",
+              "items": {
+                "additionalProperties": false,
+                "description": "AuthDexConnector defines an upstream login of the embedded Dex in the shape of Dex, see its documentation of connectors for the config of a type.",
+                "properties": {
+                  "config": {
+                    "description": "Config of the connector as Dex defines it, secrets as file:// references where Dex supports them.",
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "description": "Unique id of the connector.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "description": "Text of the login button.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "description": "Type of the connector, for example github, gitlab, ldap or oidc.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "development": {
+              "description": "Development mode of Dex, never in production.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "local_users": {
+              "description": "Offer local users through the password connector of Dex.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "static_users": {
+              "description": "Read-only users seeded for development.",
+              "items": {
+                "additionalProperties": false,
+                "description": "AuthDexUser defines a read-only user seeded from the config, for development.",
+                "properties": {
+                  "email": {
+                    "description": "E-mail.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hash": {
+                    "description": "bcrypt hash of the password.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "description": "Stable identifier of the user, generated from the username when empty.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "username": {
+                    "description": "Username.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "storage": {
+              "additionalProperties": false,
+              "description": "Where Dex keeps its state.",
+              "properties": {
+                "address": {
+                  "description": "Storage host of Dex.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "driver": {
+                  "description": "Storage driver of Dex, empty uses the main database.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "description": "Storage name of Dex.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "options": {
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "Additional storage options as key and value.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "password": {
+                  "description": "Storage password of Dex.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "port": {
+                  "description": "Storage port of Dex.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "username": {
+                  "description": "Storage user of Dex.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "theme": {
+              "additionalProperties": false,
+              "description": "Look of the login pages.",
+              "properties": {
+                "favicon": {
+                  "description": "URL of the favicon.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "logo": {
+                  "description": "URL of the logo.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "description": "Name of the theme.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "link_by": {
+          "description": "Ordered claims that link a login to a user.",
+          "items": {
+            "enum": [
+              "sub",
+              "email",
+              "username",
+              "upn",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "mode": {
+          "description": "Embedded Dex in the process or an external OIDC issuer.",
+          "enum": [
+            "embedded",
+            "external",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "providers": {
+          "description": "External OpenID Connect providers, all active at the same time, required with mode external unless auth.config provides them.",
+          "items": {
+            "additionalProperties": false,
+            "description": "AuthProvider defines a single external login provider.",
+            "properties": {
+              "admins": {
+                "additionalProperties": false,
+                "description": "Users that are promoted to platform admin.",
+                "properties": {
+                  "emails": {
+                    "description": "E-mail addresses of admins, globs are allowed.",
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "roles": {
+                    "description": "Roles whose members are admins.",
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "users": {
+                    "description": "Login names of admins.",
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "callback": {
+                "description": "Callback URL registered at the provider.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "client_id": {
+                "description": "Client id, accepts file:// and base64://.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "client_secret": {
+                "description": "Client secret, accepts file:// and base64://.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "display": {
+                "description": "Text of the login button.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "driver": {
+                "description": "Driver of the provider.",
+                "enum": [
+                  "oidc",
+                  "entraid",
+                  "google",
+                  "github",
+                  "gitea",
+                  "gitlab",
+                  null
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "endpoints": {
+                "additionalProperties": false,
+                "description": "Endpoints of the provider.",
+                "properties": {
+                  "auth": {
+                    "description": "Authorization endpoint of an OAuth2 provider.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "email": {
+                    "description": "Endpoint of the e-mail addresses of an OAuth2 provider.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "issuer": {
+                    "description": "Issuer URL of an OpenID Connect provider, its discovery document gives the rest.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "profile": {
+                    "description": "Profile endpoint of an OAuth2 provider.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "token": {
+                    "description": "Token endpoint of an OAuth2 provider.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "icon": {
+                "description": "Icon of the login button.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mappings": {
+                "additionalProperties": false,
+                "description": "Mapping of the claims to the attributes of a user.",
+                "properties": {
+                  "email": {
+                    "description": "Claim that holds the e-mail address.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "login": {
+                    "description": "Claim that holds the login name.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "description": "Claim that holds the display name.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "role": {
+                    "description": "Claim that holds the roles or groups.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "name": {
+                "description": "Unique name of the provider, part of the URLs of the login.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scopes": {
+                "description": "Scopes to request, empty uses the ones of the driver.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "tenant": {
+                "description": "Tenant id, only for the driver entraid.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verifier": {
+                "description": "Secret that signs the state of a login, generated if empty.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "provision": {
+          "description": "Create users at first login or accept only pre-provisioned ones.",
+          "enum": [
+            "allow",
+            "require-preprovisioned",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session": {
+          "additionalProperties": false,
+          "description": "Browser session and the tokens of its login.",
+          "properties": {
+            "expire": {
+              "description": "Lifetime of a browser session and of its tokens.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secret": {
+              "description": "Secret that signs the tokens of a session, accepts file:// and base64://.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "authz": {
+      "additionalProperties": false,
+      "description": "Authorization.",
+      "properties": {
+        "address": {
+          "description": "Datastore address of the embedded engine.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "api": {
+          "description": "URL of the external OpenFGA API.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "driver": {
+          "description": "Datastore driver of the embedded engine: sqlite3, mysql, mariadb, postgres or postgresql.",
+          "enum": [
+            "sqlite3",
+            "mysql",
+            "mariadb",
+            "postgres",
+            "postgresql",
+            "",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mode": {
+          "description": "Authorization mode: embedded OpenFGA or external.",
+          "enum": [
+            "embedded",
+            "external",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Datastore name or SQLite path of the embedded engine.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Additional datastore options of the embedded engine.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "password": {
+          "description": "Datastore password of the embedded engine, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "port": {
+          "description": "Datastore port of the embedded engine.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "store": {
+          "description": "Store ID of the external OpenFGA service, empty discovers or creates one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tls": {
+          "additionalProperties": false,
+          "description": "TLS settings of the external OpenFGA service.",
+          "properties": {
+            "ca": {
+              "description": "Path to the CA certificate.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cert": {
+              "description": "Path to the client certificate.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "enabled": {
+              "description": "Use TLS for the connection.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "key": {
+              "description": "Path to the client key.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "skip_verify": {
+              "description": "Disable the verification of the server certificate, only for tests.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "token": {
+          "description": "Token for the external OpenFGA service, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "username": {
+          "description": "Datastore username of the embedded engine, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "database": {
+      "additionalProperties": false,
+      "description": "Main database.",
+      "properties": {
+        "address": {
+          "description": "Database address, networked drivers only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "driver": {
+          "description": "Database driver: sqlite3, mysql, mariadb, postgres or postgresql.",
+          "enum": [
+            "sqlite3",
+            "mysql",
+            "mariadb",
+            "postgres",
+            "postgresql",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Database name, or the path of the SQLite file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Additional driver options.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "password": {
+          "description": "Database password, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "port": {
+          "description": "Database port, networked drivers only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "username": {
+          "description": "Database username, networked drivers only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "encrypt": {
+      "additionalProperties": false,
+      "description": "Encryption of secrets at rest.",
+      "properties": {
+        "passphrase": {
+          "description": "Passphrase for the encryption of secrets at rest, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "i18n": {
+      "additionalProperties": false,
+      "description": "Locales.",
+      "properties": {
+        "default": {
+          "description": "Default locale, must be part of the enabled locales.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locales": {
+          "description": "Enabled locales.",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "log": {
+      "additionalProperties": false,
+      "description": "Logging.",
+      "properties": {
+        "color": {
+          "description": "Colorize the human readable logs.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "level": {
+          "description": "Log level: panic, fatal, error, warn, info, debug or trace.",
+          "enum": [
+            "panic",
+            "fatal",
+            "error",
+            "warn",
+            "info",
+            "debug",
+            "trace",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pretty": {
+          "description": "Print the logs human readable instead of as JSON.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "metrics": {
+      "additionalProperties": false,
+      "description": "Metrics server.",
+      "properties": {
+        "addr": {
+          "description": "Address to bind the metrics server to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pprof": {
+          "description": "Enable the pprof endpoints.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "token": {
+          "description": "Token to access the metrics, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "queue": {
+      "additionalProperties": false,
+      "description": "Job queue and broker.",
+      "properties": {
+        "address": {
+          "description": "Address of the external queue.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "driver": {
+          "description": "Queue driver: embedded, nats or redis.",
+          "enum": [
+            "embedded",
+            "nats",
+            "redis",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "embedded": {
+          "additionalProperties": false,
+          "description": "Settings of the embedded queue.",
+          "properties": {
+            "path": {
+              "description": "Directory of the embedded queue state, on the filesystem.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "store": {
+              "description": "Store of the embedded queue: file or memory.",
+              "enum": [
+                "file",
+                "memory",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "password": {
+          "description": "Password of the external queue, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tls": {
+          "additionalProperties": false,
+          "description": "TLS settings of the external queue.",
+          "properties": {
+            "ca": {
+              "description": "Path to the CA certificate.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cert": {
+              "description": "Path to the client certificate.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "enabled": {
+              "description": "Use TLS for the connection.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "key": {
+              "description": "Path to the client key.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "skip_verify": {
+              "description": "Disable the verification of the server certificate, only for tests.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "token": {
+          "description": "Token of the external queue, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "username": {
+          "description": "Username of the external queue.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ratelimit": {
+      "additionalProperties": false,
+      "description": "Rate limiting.",
+      "properties": {
+        "address": {
+          "description": "Address of the Redis server.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "auth": {
+          "additionalProperties": false,
+          "description": "Limit of the authentication endpoints.",
+          "properties": {
+            "burst": {
+              "description": "Burst size of the bucket.",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "rate": {
+              "description": "Requests per second.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "driver": {
+          "description": "Where the buckets live: memory or redis.",
+          "enum": [
+            "memory",
+            "redis",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enabled": {
+          "description": "Enable rate limiting.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "fail": {
+          "description": "Behavior if the store is down: open or closed.",
+          "enum": [
+            "open",
+            "closed",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "password": {
+          "description": "Password of the Redis server, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "read": {
+          "additionalProperties": false,
+          "description": "Limit of read requests.",
+          "properties": {
+            "burst": {
+              "description": "Burst size of the bucket.",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "rate": {
+              "description": "Requests per second.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "scim": {
+          "additionalProperties": false,
+          "description": "Limit of the SCIM endpoints.",
+          "properties": {
+            "burst": {
+              "description": "Burst size of the bucket.",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "rate": {
+              "description": "Requests per second.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "upload": {
+          "additionalProperties": false,
+          "description": "Limit of uploads.",
+          "properties": {
+            "burst": {
+              "description": "Burst size of the bucket.",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "rate": {
+              "description": "Requests per second.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "username": {
+          "description": "Username of the Redis server.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "write": {
+          "additionalProperties": false,
+          "description": "Limit of write requests.",
+          "properties": {
+            "burst": {
+              "description": "Burst size of the bucket.",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "rate": {
+              "description": "Requests per second.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "scim": {
+      "additionalProperties": false,
+      "description": "SCIM provisioning.",
+      "properties": {
+        "enabled": {
+          "description": "Enable the SCIM endpoints.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "token": {
+          "description": "Token to access the SCIM endpoints, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "server": {
+      "additionalProperties": false,
+      "description": "Web server.",
+      "properties": {
+        "addr": {
+          "description": "Address to bind the server to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cert": {
+          "description": "Path to the TLS certificate.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "docs": {
+          "description": "Serve the OpenAPI documentation.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "frontend": {
+          "description": "Path to a custom frontend, defaults to the embedded one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "host": {
+          "description": "Public URL of the server, also the base of the Dex issuer.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "description": "Path to the TLS key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "replicas": {
+          "description": "Number of replicas, a hint set by the chart because the process cannot\nsee it. It feeds the replica safety validation.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "root": {
+          "description": "Root path of the server.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "strict": {
+          "description": "Refuse unsafe combinations at start, otherwise they are only logged\nloudly.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "templates": {
+          "description": "Path to custom templates, defaults to the embedded ones.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trusted_proxies": {
+          "description": "Proxies whose forwarding headers are honored.",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "upload": {
+      "additionalProperties": false,
+      "description": "File storage.",
+      "properties": {
+        "access": {
+          "description": "Access key for S3, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bucket": {
+          "description": "Bucket for S3.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "driver": {
+          "description": "Upload driver: file or s3.",
+          "enum": [
+            "file",
+            "s3",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endpoint": {
+          "description": "Endpoint of the S3 compatible storage.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "Directory of the local uploads.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pathstyle": {
+          "description": "Use path style addressing for S3.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "perms": {
+          "description": "Permissions of local files as octal string.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proxy": {
+          "description": "Serve the files through the server instead of redirecting.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "region": {
+          "description": "Region for S3.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "secret": {
+          "description": "Secret key for S3, accepts file:// and base64://.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "type": "object"
+}

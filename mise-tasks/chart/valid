@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+#MISE description="Validate the rendered chart with kubeconform and check that bad values are refused"
+set -euo pipefail
+
+release="kleister-api"
+
+for values in chart/ci/*-values.yaml; do
+  echo "==> ${values}"
+  helm template "${release}" chart -f "${values}" |
+    kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0 -
+
+  # A pre-install hook runs before the objects of the release exist.
+  helm template "${release}" chart -f "${values}" | python3 -I hack/chart/hooks.py
+done
+
+# A hook that references a regular object of the release must be refused too.
+if helm template "${release}" chart -f chart/ci/ha-values.yaml |
+  yq '(select(.kind == "Job").spec.template.spec.serviceAccountName) = "kleister-api"' |
+  python3 -I hack/chart/hooks.py >/dev/null 2>&1; then
+  echo "accepted but must be refused: a hook job that uses the service account of the release" >&2
+  exit 1
+fi
+
+echo "refused: a hook job that uses the service account of the release"
+
+# Every one of these must be refused by the values schema or by the guards.
+refused() {
+  if helm template "${release}" chart "$@" >/dev/null 2>&1; then
+    echo "accepted but must be refused: $*" >&2
+    return 1
+  fi
+
+  echo "refused: $*"
+}
+
+status=0
+
+refused --set server.replcas=1 || status=1
+refused --set server.replicas=abc || status=1
+refused --set server.replicas=0 || status=1
+refused --set profile=nope || status=1
+refused --set config.log.level=loud || status=1
+refused --set config.queue.driver=kafka || status=1
+refused --set config.nonsense=1 || status=1
+refused --set server.replicas=2 || status=1
+refused --set "config.auth.providers[0].name=same" --set "authFile.providers[0].name=same" --set "config.auth.providers[0].driver=oidc" --set "authFile.providers[0].driver=oidc" || status=1
+
+exit "${status}"

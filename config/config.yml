@@ -1,80 +1,299 @@
 ---
-server:
-  addr: 0.0.0.0:8080
-  host: http://localhost:8080
-  root: "/"
-  cert: ~
-  key: ~
-  templates: ~
-  frontend: ~
-  docs: true
+# yaml-language-server: $schema=https://dl.kleister.eu/schema/config.schema.json
 
+# Web server.
+server:
+  # Address to bind the server to.
+  addr: 0.0.0.0:8080
+  # Public URL of the server, also the base of the Dex issuer.
+  host: http://localhost:8080
+  # Root path of the server.
+  root: /
+  # Path to the TLS certificate.
+  cert: ~
+  # Path to the TLS key.
+  key: ~
+  # Path to custom templates, defaults to the embedded ones.
+  templates: ~
+  # Path to a custom frontend, defaults to the embedded one.
+  frontend: ~
+  # Serve the OpenAPI documentation.
+  docs: true
+  # Proxies whose forwarding headers are honored.
+  trusted_proxies: ~
+  # Number of replicas, a hint set by the chart because the process cannot see it. It feeds the replica safety validation.
+  replicas: 1
+  # Refuse unsafe combinations at start, otherwise they are only logged loudly.
+  strict: true
+
+# Metrics server.
 metrics:
+  # Address to bind the metrics server to.
   addr: 0.0.0.0:8000
+  # Token to access the metrics, accepts file:// and base64://.
   token: ~
+  # Enable the pprof endpoints.
   pprof: false
 
-logs:
-  level: info
+# Logging.
+log:
+  # Log level: panic, fatal, error, warn, info, debug or trace.
+  level: info # panic|fatal|error|warn|info|debug|trace
+  # Print the logs human readable instead of as JSON.
   pretty: true
+  # Colorize the human readable logs.
   color: true
 
-cleanup:
-  enabled: true
-  interval: 30m
-
+# Authentication.
 auth:
+  # Embedded Dex in the process or an external OIDC issuer.
+  mode: embedded # embedded|external
+  # Create users at first login or accept only pre-provisioned ones.
+  provision: allow # allow|require-preprovisioned
+  # Ordered claims that link a login to a user.
+  link_by: ~ # sub|email|username|upn
+  # Optional file with the root keys providers and connectors, whose entries are appended to the ones below: a path, file:///path or base64://content.
   config: ~
+  # External OpenID Connect providers, all active at the same time, required with mode external unless auth.config provides them.
+  providers: ~
+  # Browser session and the tokens of its login.
+  session:
+    # Secret that signs the tokens of a session, accepts file:// and base64://.
+    secret: ~
+    # Lifetime of a browser session and of its tokens.
+    expire: 24h
+  # Settings of the embedded Dex.
+  dex:
+    # Upstream logins of the embedded Dex.
+    connectors: ~
+    # Where Dex keeps its state.
+    storage:
+      # Storage driver of Dex, empty uses the main database.
+      driver: ~
+      # Storage host of Dex.
+      address: ~
+      # Storage port of Dex.
+      port: ~
+      # Storage user of Dex.
+      username: ~
+      # Storage password of Dex.
+      password: ~
+      # Storage name of Dex.
+      name: ~
+      # Additional storage options as key and value.
+      options: ~
+    # Read-only users seeded for development.
+    static_users: ~
+    # Offer local users through the password connector of Dex.
+    local_users: true
+    # Development mode of Dex, never in production.
+    development: false
+    # Look of the login pages.
+    theme:
+      # Name of the theme.
+      name: ~
+      # URL of the logo.
+      logo: ~
+      # URL of the favicon.
+      favicon: ~
+    # Static OIDC client of the application.
+    client:
+      # Secret of the static client.
+      secret: ~
 
+# Main database.
 database:
-  driver: sqlite3
+  # Database driver: sqlite3, mysql, mariadb, postgres or postgresql.
+  driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql
+  # Database address, networked drivers only.
   address: ~
+  # Database port, networked drivers only.
   port: ~
+  # Database username, networked drivers only.
   username: ~
+  # Database password, accepts file:// and base64://.
   password: ~
-  name: storage/kleister.sqlite3
-  options: {}
+  # Database name, or the path of the SQLite file.
+  name: kleister.sqlite3
+  # Additional driver options.
+  options: ~
 
+# File storage.
 upload:
-  driver: file
+  # Upload driver: file or s3.
+  driver: file # file|s3
+  # Endpoint of the S3 compatible storage.
   endpoint: ~
-  path: storage/uploads/
-  access: ~
-  secret: ~
-  bucket: ~
-  region: us-east-1
-  perms: "0755"
+  # Use path style addressing for S3.
   pathstyle: false
+  # Directory of the local uploads.
+  path: storage/uploads
+  # Access key for S3, accepts file:// and base64://.
+  access: ~
+  # Secret key for S3, accepts file:// and base64://.
+  secret: ~
+  # Bucket for S3.
+  bucket: ~
+  # Region for S3.
+  region: us-east-1
+  # Permissions of local files as octal string.
+  perms: "0755"
+  # Serve the files through the server instead of redirecting.
   proxy: true
 
-token:
-  secret: hgJKKJrSzI8pOxCjCnJHvNvK
-  expire: 1h0m0s
-
+# SCIM provisioning.
 scim:
+  # Enable the SCIM endpoints.
   enabled: false
+  # Token to access the SCIM endpoints, accepts file:// and base64://.
   token: ~
 
-authz:
-  driver: sqlite3
-  address: ~
-  port: ~
-  username: ~
-  password: ~
-  name: storage/authz.sqlite3
-  options: {}
-  api: ~
-  store: ~
-  token: ~
-
+# Platform admins and bootstrap admin.
 admin:
+  # Create the bootstrap admin on start.
   create: true
+  # Username of the bootstrap admin, accepts file:// and base64://.
   username: admin
-  password: p455w0rd
+  # Password of the bootstrap admin, accepts file:// and base64://.
+  password: ~
+  # initial never overwrites the password, enforce applies it on every start.
+  password_policy: initial # initial|enforce
+  # Email of the bootstrap admin, accepts file:// and base64://.
   email: admin@localhost
-  users:
-    - username1
-    - username2
-    - username3
+  # Subjects of the identity provider promoted to platform admin.
+  subjects: ~
+  # Email addresses promoted to platform admin.
+  emails: ~
+  # Groups promoted to platform admin.
+  groups: ~
+  # Seed demo data.
+  demo: false
+
+# Authorization.
+authz:
+  # Authorization mode: embedded OpenFGA or external.
+  mode: embedded # embedded|external
+  # Datastore driver of the embedded engine: sqlite3, mysql, mariadb, postgres or postgresql.
+  driver: ~ # sqlite3|mysql|mariadb|postgres|postgresql
+  # Datastore address of the embedded engine.
+  address: ~
+  # Datastore port of the embedded engine.
+  port: ~
+  # Datastore username of the embedded engine, accepts file:// and base64://.
+  username: ~
+  # Datastore password of the embedded engine, accepts file:// and base64://.
+  password: ~
+  # Datastore name or SQLite path of the embedded engine.
+  name: ~
+  # Additional datastore options of the embedded engine.
+  options: ~
+  # URL of the external OpenFGA API.
+  api: ~
+  # Store ID of the external OpenFGA service, empty discovers or creates one.
+  store: ~
+  # Token for the external OpenFGA service, accepts file:// and base64://.
+  token: ~
+  # TLS settings of the external OpenFGA service.
+  tls:
+    # Use TLS for the connection.
+    enabled: false
+    # Path to the CA certificate.
+    ca: ~
+    # Path to the client certificate.
+    cert: ~
+    # Path to the client key.
+    key: ~
+    # Disable the verification of the server certificate, only for tests.
+    skip_verify: false
+
+# Job queue and broker.
+queue:
+  # Queue driver: embedded, nats or redis.
+  driver: embedded # embedded|nats|redis
+  # Address of the external queue.
+  address: ~
+  # Username of the external queue.
+  username: ~
+  # Password of the external queue, accepts file:// and base64://.
+  password: ~
+  # Token of the external queue, accepts file:// and base64://.
+  token: ~
+  # TLS settings of the external queue.
+  tls:
+    # Use TLS for the connection.
+    enabled: false
+    # Path to the CA certificate.
+    ca: ~
+    # Path to the client certificate.
+    cert: ~
+    # Path to the client key.
+    key: ~
+    # Disable the verification of the server certificate, only for tests.
+    skip_verify: false
+  # Settings of the embedded queue.
+  embedded:
+    # Store of the embedded queue: file or memory.
+    store: file # file|memory
+    # Directory of the embedded queue state, on the filesystem.
+    path: storage/queue
+
+# Rate limiting.
+ratelimit:
+  # Enable rate limiting.
+  enabled: false
+  # Where the buckets live: memory or redis.
+  driver: memory # memory|redis
+  # Address of the Redis server.
+  address: ~
+  # Username of the Redis server.
+  username: ~
+  # Password of the Redis server, accepts file:// and base64://.
+  password: ~
+  # Behavior if the store is down: open or closed.
+  fail: open # open|closed
+  # Limit of the authentication endpoints.
+  auth:
+    # Requests per second.
+    rate: 1
+    # Burst size of the bucket.
+    burst: 5
+  # Limit of read requests.
+  read:
+    # Requests per second.
+    rate: 20
+    # Burst size of the bucket.
+    burst: 60
+  # Limit of write requests.
+  write:
+    # Requests per second.
+    rate: 5
+    # Burst size of the bucket.
+    burst: 20
+  # Limit of uploads.
+  upload:
+    # Requests per second.
+    rate: 1
+    # Burst size of the bucket.
+    burst: 5
+  # Limit of the SCIM endpoints.
+  scim:
+    # Requests per second.
+    rate: 10
+    # Burst size of the bucket.
+    burst: 30
+
+# Locales.
+i18n:
+  # Default locale, must be part of the enabled locales.
+  default: en
+  # Enabled locales.
+  locales:
+    - en
+    - de
+
+# Encryption of secrets at rest.
+encrypt:
+  # Passphrase for the encryption of secrets at rest, accepts file:// and base64://.
+  passphrase: ~
 
 ...

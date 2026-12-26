@@ -1,0 +1,277 @@
+{
+  "$id": "https://dl.kleister.eu/schema/auth.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "AuthConfig defines the optional file that auth.config points to.",
+  "properties": {
+    "$schema": {
+      "description": "URL or path of this schema, for editors.",
+      "type": "string"
+    },
+    "connectors": {
+      "description": "Connectors of the embedded Dex, appended to auth.dex.connectors.",
+      "items": {
+        "additionalProperties": false,
+        "description": "AuthDexConnector defines an upstream login of the embedded Dex in the shape of Dex, see its documentation of connectors for the config of a type.",
+        "properties": {
+          "config": {
+            "description": "Config of the connector as Dex defines it, secrets as file:// references where Dex supports them.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Unique id of the connector.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Text of the login button.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "Type of the connector, for example github, gitlab, ldap or oidc.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "providers": {
+      "description": "Providers that can be used to log in, appended to auth.providers.",
+      "items": {
+        "additionalProperties": false,
+        "description": "AuthProvider defines a single external login provider.",
+        "properties": {
+          "admins": {
+            "additionalProperties": false,
+            "description": "Users that are promoted to platform admin.",
+            "properties": {
+              "emails": {
+                "description": "E-mail addresses of admins, globs are allowed.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "roles": {
+                "description": "Roles whose members are admins.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "users": {
+                "description": "Login names of admins.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "callback": {
+            "description": "Callback URL registered at the provider.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "client_id": {
+            "description": "Client id, accepts file:// and base64://.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "client_secret": {
+            "description": "Client secret, accepts file:// and base64://.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display": {
+            "description": "Text of the login button.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "driver": {
+            "description": "Driver of the provider.",
+            "enum": [
+              "oidc",
+              "entraid",
+              "google",
+              "github",
+              "gitea",
+              "gitlab",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endpoints": {
+            "additionalProperties": false,
+            "description": "Endpoints of the provider.",
+            "properties": {
+              "auth": {
+                "description": "Authorization endpoint of an OAuth2 provider.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "description": "Endpoint of the e-mail addresses of an OAuth2 provider.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "issuer": {
+                "description": "Issuer URL of an OpenID Connect provider, its discovery document gives the rest.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "profile": {
+                "description": "Profile endpoint of an OAuth2 provider.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "token": {
+                "description": "Token endpoint of an OAuth2 provider.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "icon": {
+            "description": "Icon of the login button.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mappings": {
+            "additionalProperties": false,
+            "description": "Mapping of the claims to the attributes of a user.",
+            "properties": {
+              "email": {
+                "description": "Claim that holds the e-mail address.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "login": {
+                "description": "Claim that holds the login name.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "description": "Claim that holds the display name.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "role": {
+                "description": "Claim that holds the roles or groups.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique name of the provider, part of the URLs of the login.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "description": "Scopes to request, empty uses the ones of the driver.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "tenant": {
+            "description": "Tenant id, only for the driver entraid.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifier": {
+            "description": "Secret that signs the state of a login, generated if empty.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}

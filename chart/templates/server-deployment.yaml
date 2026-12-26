@@ -1,3 +1,4 @@
+{{- include "kleister-api.validate" . }}
 apiVersion: apps/v1
 kind: Deployment
 
@@ -14,11 +15,15 @@ metadata:
 spec:
   replicas: {{ .Values.server.replicas }}
   revisionHistoryLimit: 3
-  {{- if .Values.updateStrategy }}
 
   strategy:
+    {{- if .Values.updateStrategy }}
     {{- toYaml .Values.updateStrategy | nindent 4 }}
-  {{- end }}
+    {{- else if eq .Values.profile "standalone" }}
+    type: Recreate
+    {{- else }}
+    type: RollingUpdate
+    {{- end }}
 
   selector:
     matchLabels:
@@ -29,24 +34,7 @@ spec:
       labels:
         {{- include "kleister-api.server.labels" . | nindent 8 }}
       annotations:
-        {{- if and (not .Values.config.database.existingSecret) (ne .Values.config.database.driver "sqlite3") }}
-        checksum/secret-database: {{ (include (print $.Template.BasePath "/secret-database.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        {{- end }}
-        {{- if and (not .Values.config.authz.existingSecret) (ne .Values.config.authz.driver "sqlite3") }}
-        checksum/secret-authz: {{ (include (print $.Template.BasePath "/secret-authz.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        {{- end }}
-        {{- if and (not .Values.config.upload.existingSecret) (eq .Values.config.database.driver "s3") }}
-        checksum/secret-upload: {{ (include (print $.Template.BasePath "/secret-upload.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        {{- end }}
-        {{- if not .Values.config.token.existingSecret }}
-        checksum/secret-token: {{ (include (print $.Template.BasePath "/secret-token.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        {{- end }}
-        {{- if and (not .Values.config.admin.existingSecret) (.Values.config.admin.create) }}
-        checksum/secret-admin: {{ (include (print $.Template.BasePath "/secret-admin.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        {{- end }}
-        {{- if and (not .Values.config.scim.existingSecret) (.Values.config.scim.enabled) }}
-        checksum/secret-scim: {{ (include (print $.Template.BasePath "/secret-scim.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        {{- end }}
+        checksum/restart: {{ include "kleister-api.restartChecksum" (dict "root" . "component" "server") }}
         {{- if .Values.annotations }}
         {{- toYaml .Values.annotations | nindent 8 }}
         {{- end }}
@@ -74,6 +62,33 @@ spec:
         {{- toYaml .Values.server.extraInitContainers | nindent 8 }}
       {{- end }}
 
+      {{- if .Values.server.nodeSelector }}
+
+      nodeSelector:
+        {{- toYaml .Values.server.nodeSelector | nindent 8 }}
+      {{- end }}
+      {{- if .Values.server.tolerations }}
+
+      tolerations:
+        {{- toYaml .Values.server.tolerations | nindent 8 }}
+      {{- end }}
+      {{- if .Values.server.affinity }}
+
+      affinity:
+        {{- toYaml .Values.server.affinity | nindent 8 }}
+      {{- else if and (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1) }}
+
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "kleister-api.server.selectorLabels" . | nindent 20 }}
+      {{- end }}
+
       containers:
         - name: kleister-api-server
           image: {{ .Values.server.image.repository }}:{{ .Values.server.image.tag | default .Chart.AppVersion }}
@@ -84,8 +99,14 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
 
+          args:
+            - server
+            {{- include "kleister-api.args" (dict "component" "server") | nindent 12 }}
+          {{- with .Values.server.extraEnvVariables }}
+
           env:
-            {{- include "kleister-api.server.environment" . | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
 
           ports:
             - name: http
@@ -120,9 +141,9 @@ spec:
             successThreshold: 1
             timeoutSeconds: 3
           volumeMounts:
-            - name: providers
-              mountPath: /etc/kleister-api/auth
-              readOnly: true
+            {{- include "kleister-api.config.volumeMounts" (dict "root" . "component" "server") | nindent 12 }}
+            - name: data
+              mountPath: {{ .Values.persistence.mountPath }}
           {{- if .Values.server.extraVolumeMounts }}
             {{- toYaml .Values.server.extraVolumeMounts | nindent 12 }}
           {{- end }}
@@ -132,9 +153,14 @@ spec:
         {{- end }}
 
       volumes:
-        - name: providers
-          configMap:
-            name: {{ include "kleister-api.fullname" . }}-providers
+        {{- include "kleister-api.config.volumes" (dict "root" . "component" "server") | nindent 8 }}
+        - name: data
+          {{- if (include "kleister-api.persistent" .) }}
+          persistentVolumeClaim:
+            claimName: {{ include "kleister-api.claimName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
       {{- if .Values.server.extraVolumes }}
         {{- toYaml .Values.server.extraVolumes | nindent 8 }}
       {{- end }}

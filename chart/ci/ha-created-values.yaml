@@ -1,0 +1,46 @@
+# Values of the ha profile where the chart creates its Secrets: the passwords
+# the migrate hook needs go into a Secret that is a hook resource itself.
+profile: ha
+
+server:
+  replicas: 2
+
+persistence:
+  enabled: false
+
+config:
+  database:
+    driver: postgres
+    address: postgres.example.svc
+    port: "5432"
+    name: kleister
+    options:
+      sslmode: disable
+    username: kleister
+
+  authz:
+    driver: postgres
+    address: postgres.example.svc
+    port: "5432"
+    name: kleister_authz
+    username: kleister
+
+  queue:
+    driver: nats
+    address: nats://nats.example.svc:4222
+
+  upload:
+    driver: s3
+    endpoint: https://s3.example.com
+    bucket: kleister
+
+secrets:
+  database:
+    password: ci-password
+
+  authz:
+    password: ci-authz-password
+
+  upload:
+    access: ci-access
+    secret: ci-secret

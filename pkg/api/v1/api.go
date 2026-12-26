@@ -216,7 +216,7 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		}
 
 		t, err := token.Verify(
-			a.config.Token.Secret,
+			a.config.Auth.Session.Secret,
 			strings.TrimSpace(
 				header,
 			),
@@ -256,7 +256,7 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		}
 
 		t, err := token.Verify(
-			a.config.Token.Secret,
+			a.config.Auth.Session.Secret,
 			strings.TrimSpace(
 				strings.Replace(
 					header,

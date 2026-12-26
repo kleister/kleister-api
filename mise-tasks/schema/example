@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Generate the example configuration files config.yml and config.json and the files of the packages"
+#MISE sources=["pkg/config/*.go", "hack/jsonschema/*.go", "go.mod"]
+#MISE outputs=["config/config.yml", "config/config.json", "packaging/config/server.yaml"]
+set -euo pipefail
+
+exec go run ./hack/jsonschema --out config --example

@@ -9,6 +9,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"fmt"
+	"github.com/kleister/kleister-api/pkg/command/flags"
 	"math/big"
 	"net"
 	"os"
@@ -32,52 +33,13 @@ var (
 		Run:   genCertAction,
 		Args:  cobra.NoArgs,
 	}
-
-	defaultCertGenCertHosts  = []string{"kleister"}
-	defaultCertGenCertOrg    = "Kleister"
-	defaultCertGenCertName   = "API"
-	defaultCertGenEcdsaCurve = ""
-	defaultCertGenRSABits    = 4096
-	defaultCertGenValidFor   = 365 * 24 * time.Hour
-	defaultCertGenOutputCert = "server.crt"
-	defaultCertGenOutputKey  = "server.key"
 )
 
 func init() {
 	rootCmd.AddCommand(genCmd)
 	genCmd.AddCommand(genCertCmd)
 
-	genCertCmd.Flags().StringSlice("cert-hosts", defaultCertGenCertHosts, "List of cert hosts")
-	viper.SetDefault("cert.hosts", defaultCertGenCertHosts)
-	_ = viper.BindPFlag("cert.hosts", genCertCmd.Flags().Lookup("cert-hosts"))
-
-	genCertCmd.Flags().String("cert-org", defaultCertGenCertOrg, "Org for certificate")
-	viper.SetDefault("cert.org", defaultCertGenCertOrg)
-	_ = viper.BindPFlag("cert.org", genCertCmd.Flags().Lookup("cert-org"))
-
-	genCertCmd.Flags().String("cert-name", defaultCertGenCertName, "Name for certificate")
-	viper.SetDefault("cert.name", defaultCertGenCertName)
-	_ = viper.BindPFlag("cert.name", genCertCmd.Flags().Lookup("cert-name"))
-
-	genCertCmd.Flags().String("ecdsa-curve", defaultCertGenEcdsaCurve, "ECDSA curve to use")
-	viper.SetDefault("ecdsa.curve", defaultCertGenEcdsaCurve)
-	_ = viper.BindPFlag("ecdsa.curve", genCertCmd.Flags().Lookup("ecdsa-curve"))
-
-	genCertCmd.Flags().Int("rsa-bits", defaultCertGenRSABits, "Size of RSA to gen")
-	viper.SetDefault("rsa.bits", defaultCertGenRSABits)
-	_ = viper.BindPFlag("rsa.bits", genCertCmd.Flags().Lookup("rsa-bits"))
-
-	genCertCmd.Flags().Duration("valid-for", defaultCertGenValidFor, "Duration for the cert")
-	viper.SetDefault("valid.for", defaultCertGenValidFor)
-	_ = viper.BindPFlag("valid.for", genCertCmd.Flags().Lookup("valid-for"))
-
-	genCertCmd.Flags().String("output-cert", defaultCertGenOutputCert, "Path to SSL cert")
-	viper.SetDefault("output.cert", defaultCertGenOutputCert)
-	_ = viper.BindPFlag("output.cert", genCertCmd.Flags().Lookup("output-cert"))
-
-	genCertCmd.Flags().String("output-key", defaultCertGenOutputKey, "Path to SSL key")
-	viper.SetDefault("output.key", defaultCertGenOutputKey)
-	_ = viper.BindPFlag("output.key", genCertCmd.Flags().Lookup("output-key"))
+	flags.Cert(genCertCmd)
 }
 
 func genCertAction(_ *cobra.Command, _ []string) {
@@ -118,7 +80,7 @@ func genCertAction(_ *cobra.Command, _ []string) {
 		IsCA:                  true,
 	}
 
-	for _, host := range viper.GetStringSlice("cert.host") {
+	for _, host := range viper.GetStringSlice("cert.hosts") {
 		if ip := net.ParseIP(host); ip != nil {
 			template.IPAddresses = append(
 				template.IPAddresses,

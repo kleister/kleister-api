@@ -343,8 +343,8 @@ func (a *API) RedirectAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := token.Authed(
-		a.config.Token.Secret,
-		a.config.Token.Expire,
+		a.config.Auth.Session.Secret,
+		a.config.Auth.Session.Expire,
 		user.ID,
 		user.Username,
 		user.Email,
@@ -444,8 +444,8 @@ func (a *API) LoginAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := token.Authed(
-		a.config.Token.Secret,
-		a.config.Token.Expire,
+		a.config.Auth.Session.Secret,
+		a.config.Auth.Session.Expire,
 		user.ID,
 		user.Username,
 		user.Email,
@@ -479,8 +479,8 @@ func (a *API) RefreshAuth(w http.ResponseWriter, r *http.Request) {
 	)
 
 	result, err := token.Authed(
-		a.config.Token.Secret,
-		a.config.Token.Expire,
+		a.config.Auth.Session.Secret,
+		a.config.Auth.Session.Expire,
 		principal.ID,
 		principal.Username,
 		principal.Email,

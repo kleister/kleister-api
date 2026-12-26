@@ -20,7 +20,7 @@ func (a *API) TokenProfile(w http.ResponseWriter, r *http.Request) {
 	)
 
 	result, err := token.Authed(
-		a.config.Token.Secret,
+		a.config.Auth.Session.Secret,
 		10*365*24*time.Hour,
 		principal.ID,
 		principal.Username,

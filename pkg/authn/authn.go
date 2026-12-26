@@ -8,7 +8,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/secret"
 	"github.com/rs/zerolog/log"
-	"github.com/spf13/viper"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
 	"golang.org/x/oauth2/microsoft"
@@ -24,39 +23,24 @@ var (
 
 // Authn initializes the authn provider handling.
 type Authn struct {
-	config    *config.AuthConfig
 	Providers map[string]*Provider
 }
 
-// New initializes the authn provider handling.
+// New initializes the authn provider handling from the providers of the
+// configuration, after the file of auth.config has been merged into them.
 func New(opts ...Option) (*Authn, error) {
 	options := newOptions(opts...)
 
 	client := &Authn{
-		config:    &config.AuthConfig{},
 		Providers: make(map[string]*Provider, 0),
 	}
 
-	if options.Config != "" {
-		cfg := viper.New()
-		cfg.SetConfigFile(options.Config)
-
-		if err := cfg.ReadInConfig(); err != nil {
-			switch err.(type) {
-			case viper.ConfigFileNotFoundError:
-				return nil, fmt.Errorf("failed to find auth config: %w", err)
-			case viper.UnsupportedConfigError:
-				return nil, fmt.Errorf("unsupport type for auth config: %w", err)
-			default:
-				return nil, fmt.Errorf("failed to read auth config: %w", err)
-			}
+	{
+		if err := config.ValidateProviders(options.Providers); err != nil {
+			return nil, err
 		}
 
-		if err := cfg.Unmarshal(client.config); err != nil {
-			return nil, fmt.Errorf("failed to parse auth config: %w", err)
-		}
-
-		for _, provider := range client.config.Providers {
+		for _, provider := range options.Providers {
 			switch provider.Driver {
 			case "entraid":
 				p, err := entraidProvider(provider)

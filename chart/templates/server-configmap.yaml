@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: {{ include "kleister-api.fullname" . }}-server
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kleister-api.server.labels" . | nindent 4 }}
+  {{- with .Values.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+
+data:
+  server.yaml: |
+    {{- include "kleister-api.config" (dict "root" . "component" "server") | nindent 4 }}
+  {{- if or .Values.authFile.providers .Values.authFile.connectors }}
+  auth.yaml: |
+    {{- include "kleister-api.config.providers" . | nindent 4 }}
+  {{- end }}

@@ -71,12 +71,12 @@ type Checker interface {
 	Close() error
 }
 
-// New creates a Checker based on the given configuration. Driver selects the
-// embedded database engine (sqlite3, mysql, mariadb, postgres, postgresql,
-// the same names config.Database accepts) or "external" to talk to a
-// standalone OpenFGA service instead.
+// New creates a Checker based on the given configuration. Mode selects the
+// embedded engine or a standalone OpenFGA service (external), Driver selects
+// the database engine of the embedded one (sqlite3, mysql, mariadb, postgres,
+// postgresql, the same names config.Database accepts).
 func New(cfg config.Authz) (Checker, error) {
-	if cfg.Driver == "external" {
+	if cfg.IsExternal() {
 		return newExternal(cfg)
 	}
 

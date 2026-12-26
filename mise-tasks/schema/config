@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Generate the JSON schemas of the configuration files"
+#MISE sources=["pkg/config/*.go", "hack/jsonschema/*.go", "go.mod"]
+#MISE outputs=["config/config.schema.json", "config/auth.schema.json"]
+set -euo pipefail
+
+exec go run ./hack/jsonschema --out config

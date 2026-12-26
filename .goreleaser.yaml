@@ -71,8 +71,8 @@ nfpms:
       - src: packaging/systemd/api.env
         dst: /etc/default/kleister-api
         packager: deb
-      - src: packaging/config/api.yaml
-        dst: /etc/kleister/api.yaml
+      - src: packaging/config/server.yaml
+        dst: /etc/kleister/server.yaml
         type: config|noreplace
       - dst: /var/lib/kleister
         type: dir

@@ -14,10 +14,48 @@ tasks:
       - rm -rf bin/ dist/ frontend/dist/ pkg/frontend/files/*
 
   generate:
-    desc: Generate code like openapi clients
+    desc: Generate code like openapi clients and the schemas
     deps:
       - be:generate
       - fe:generate
+      - schema
+
+  check:
+    desc: Full verification
+    cmds:
+      - task: schema:check
+      - task: generate
+      - task: chart:lint
+      - task: chart:valid
+      - task: be:fmt
+      - task: be:vet
+      - task: be:lint
+      - task: be:golangci
+      - task: be:test
+      - task: fe:fmt
+      - task: fe:lint
+      - task: fe:test
+      - task: fe:build
+
+  schema:
+    desc: Generate the JSON schemas of the config files and of the chart values
+    cmds:
+      - mise run schema
+
+  schema:check:
+    desc: Fail when a generated schema is stale or an example config does not validate
+    cmds:
+      - mise run schema:check
+
+  chart:lint:
+    desc: Lint and render the Helm chart for every profile in chart/ci
+    cmds:
+      - mise run chart:lint
+
+  chart:valid:
+    desc: Validate the rendered chart and check that bad values are refused
+    cmds:
+      - mise run chart:valid
 
   be:fmt:
     desc: Run standard formatter for backend
@@ -144,7 +182,6 @@ tasks:
       - 'pkg/**/*.tmpl'
     env:
       KLEISTER_API_LOG_LEVEL: "{{ .KLEISTER_API_LOG_LEVEL | default \"debug\" }}"
-      KLEISTER_API_TOKEN_SECRET: "hgJKKJrSzI8pOxCjCnJHvNvK"
 
   watch:frontend:
     desc: Run reloading development frontend

@@ -1,11 +1,13 @@
 package authn
 
+import "github.com/kleister/kleister-api/pkg/config"
+
 // Option defines a single option function.
 type Option func(o *Options)
 
 // Options defines the available options for this package.
 type Options struct {
-	Config string
+	Providers []config.AuthProvider
 }
 
 // newOptions initializes the available default options.
@@ -19,9 +21,9 @@ func newOptions(opts ...Option) Options {
 	return opt
 }
 
-// WithConfig provides a function to set the config option.
-func WithConfig(v string) Option {
+// WithProviders provides a function to set the providers option.
+func WithProviders(v []config.AuthProvider) Option {
 	return func(o *Options) {
-		o.Config = v
+		o.Providers = v
 	}
 }

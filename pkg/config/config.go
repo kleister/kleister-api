@@ -5,121 +5,42 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 )
 
-// Server defines the webserver configuration.
-type Server struct {
-	Addr      string `mapstructure:"addr"`
-	Host      string `mapstructure:"host"`
-	Root      string `mapstructure:"root"`
-	Cert      string `mapstructure:"cert"`
-	Key       string `mapstructure:"key"`
-	Templates string `mapstructure:"templates"`
-	Frontend  string `mapstructure:"frontend"`
-	Docs      bool   `mapstructure:"docs"`
-}
-
-// Metrics defines the metrics server configuration.
-type Metrics struct {
-	Addr  string `mapstructure:"addr"`
-	Token string `mapstructure:"token"`
-	Pprof bool   `mapstructure:"pprof"`
-}
-
-// Logs defines the level and color for log configuration.
-type Logs struct {
-	Level  string `mapstructure:"level"`
-	Pretty bool   `mapstructure:"pretty"`
-	Color  bool   `mapstructure:"color"`
-}
-
-// Cleanup defines the cleanup process configuration.
-type Cleanup struct {
-	Enabled  bool          `mapstructure:"enabled"`
-	Interval time.Duration `mapstructure:"interval"`
-}
-
-// Auth defines the authentication configuration.
-type Auth struct {
-	Config string `mapstructure:"config"`
-}
-
-// Database defines the database configuration.
-type Database struct {
-	Driver   string            `mapstructure:"driver"`
-	Address  string            `mapstructure:"address"`
-	Port     string            `mapstructure:"port"`
-	Username string            `mapstructure:"username"`
-	Password string            `mapstructure:"password"`
-	Name     string            `mapstructure:"name"`
-	Options  map[string]string `mapstructure:"options"`
-}
-
-// Upload defines the asset upload configuration.
-type Upload struct {
-	Driver    string `mapstructure:"driver"`
-	Endpoint  string `mapstructure:"endpoint"`
-	Pathstyle bool   `mapstructure:"pathstyle"`
-	Path      string `mapstructure:"path"`
-	Access    string `mapstructure:"access"`
-	Secret    string `mapstructure:"secret"`
-	Bucket    string `mapstructure:"bucket"`
-	Region    string `mapstructure:"region"`
-	Perms     string `mapstructure:"perms"`
-	Proxy     bool   `mapstructure:"proxy"`
-}
-
-// Token defines the token handle configuration.
-type Token struct {
-	Secret string        `mapstructure:"secret"`
-	Expire time.Duration `mapstructure:"expire"`
-}
-
-// Admin defines the initial admin user configuration.
-type Admin struct {
-	Create   bool   `mapstructure:"create"`
-	Username string `mapstructure:"username"`
-	Password string `mapstructure:"password"`
-	Email    string `mapstructure:"email"`
-}
-
-// Scim defines the scim provisioning configuration.
-type Scim struct {
-	Enabled bool   `mapstructure:"enabled"`
-	Token   string `mapstructure:"token"`
-}
-
-// Authz defines the authorization engine configuration. Driver selects the
-// embedded database engine (sqlite3, mysql, mariadb, postgres, postgresql)
-// or "external" to talk to a standalone OpenFGA service via API/Store/Token
-// instead.
-type Authz struct {
-	Driver   string            `mapstructure:"driver"`
-	Address  string            `mapstructure:"address"`
-	Port     string            `mapstructure:"port"`
-	Username string            `mapstructure:"username"`
-	Password string            `mapstructure:"password"`
-	Name     string            `mapstructure:"name"`
-	Options  map[string]string `mapstructure:"options"`
-	API      string            `mapstructure:"api"`
-	Store    string            `mapstructure:"store"`
-	Token    string            `mapstructure:"token"`
-}
-
-// Config is a combination of all available configurations.
+// Config is a combination of all available configurations. The sections of
+// the shared platform baseline are defined in baseline.go and auth.go, what a
+// project adds or extends lives in project.go and is embedded, so that its
+// settings sit at the top level of the file.
 type Config struct {
-	Server   Server   `mapstructure:"server"`
-	Metrics  Metrics  `mapstructure:"metrics"`
-	Logs     Logs     `mapstructure:"log"`
-	Cleanup  Cleanup  `mapstructure:"cleanup"`
-	Auth     Auth     `mapstructure:"auth"`
+	// Web server.
+	Server Server `mapstructure:"server"`
+	// Metrics server.
+	Metrics Metrics `mapstructure:"metrics"`
+	// Logging.
+	Logs Logs `mapstructure:"log"`
+	// Authentication.
+	Auth Auth `mapstructure:"auth"`
+	// Main database.
 	Database Database `mapstructure:"database"`
-	Upload   Upload   `mapstructure:"upload"`
-	Token    Token    `mapstructure:"token"`
-	Scim     Scim     `mapstructure:"scim"`
-	Admin    Admin    `mapstructure:"admin"`
-	Authz    Authz    `mapstructure:"authz"`
+	// File storage.
+	Upload Upload `mapstructure:"upload"`
+	// SCIM provisioning.
+	Scim Scim `mapstructure:"scim"`
+	// Platform admins and bootstrap admin.
+	Admin Admin `mapstructure:"admin"`
+	// Authorization.
+	Authz Authz `mapstructure:"authz"`
+	// Job queue and broker.
+	Queue Queue `mapstructure:"queue"`
+	// Rate limiting.
+	RateLimit RateLimits `mapstructure:"ratelimit"`
+	// Locales.
+	I18n I18n `mapstructure:"i18n"`
+	// Encryption of secrets at rest.
+	Encrypt Encrypt `mapstructure:"encrypt"`
+
+	// What this project adds.
+	Project `mapstructure:",squash"`
 }
 
 // Load initializes a default configuration struct.

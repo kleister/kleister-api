@@ -37,11 +37,6 @@ app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
 app.kubernetes.io/component: server
 {{- end -}}
 
-{{- define "kleister-api.cleanup.labels" -}}
-{{- include "kleister-api.labels" . }}
-app.kubernetes.io/component: cleanup
-{{- end -}}
-
 {{- define "kleister-api.migrate.labels" -}}
 {{- include "kleister-api.labels" . }}
 app.kubernetes.io/component: migrate
@@ -61,180 +56,150 @@ app.kubernetes.io/component: server
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{- define "kleister-api.database.secretName" -}}
-{{- .Values.config.database.existingSecret | default (printf "%s-database" (include "kleister-api.fullname" .)) -}}
+{{- define "kleister-api.claimName" -}}
+{{- .Values.persistence.existingClaim | default (printf "%s-data" (include "kleister-api.fullname" .)) -}}
 {{- end -}}
 
-{{- define "kleister-api.authz.secretName" -}}
-{{- .Values.config.authz.existingSecret | default (printf "%s-authz" (include "kleister-api.fullname" .)) -}}
+{{- define "kleister-api.persistent" -}}
+{{- if and (eq .Values.profile "standalone") .Values.persistence.enabled -}}true{{- end -}}
 {{- end -}}
 
-{{- define "kleister-api.token.secretName" -}}
-{{- .Values.config.token.existingSecret | default (printf "%s-token" (include "kleister-api.fullname" .)) -}}
+{{/*
+Refuses combinations the server would refuse or that cannot work. One message
+per problem, like the server does with server.strict.
+*/}}
+{{- define "kleister-api.validate" -}}
+{{- $problems := list -}}
+{{- $c := .Values.config -}}
+{{- if not (has .Values.profile (list "standalone" "ha")) -}}
+{{- $problems = append $problems (printf "profile must be standalone or ha, got %q" .Values.profile) -}}
+{{- end -}}
+{{- if and (eq .Values.profile "standalone") (gt (int .Values.server.replicas) 1) -}}
+{{- $problems = append $problems "profile standalone runs exactly one replica, use profile ha for more" -}}
+{{- end -}}
+{{- if or (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1) -}}
+{{- if eq $c.database.driver "sqlite3" -}}
+{{- $problems = append $problems "config.database.driver sqlite3 cannot be shared by several replicas" -}}
+{{- end -}}
+{{- if and (eq $c.authz.mode "embedded") (eq $c.authz.driver "sqlite3") -}}
+{{- $problems = append $problems "config.authz embedded on sqlite3 cannot be shared by several replicas, use a networked driver or config.authz.mode external" -}}
+{{- end -}}
+{{- if eq $c.queue.driver "embedded" -}}
+{{- $problems = append $problems "config.queue.driver embedded cannot be shared by several replicas, use nats or redis" -}}
+{{- end -}}
+{{- if and (eq $c.upload.driver "file") (not .Values.persistence.existingClaim) -}}
+{{- $problems = append $problems "config.upload.driver file needs an object store (s3) or persistence.existingClaim on a shared volume" -}}
+{{- end -}}
+{{- if and (eq $c.ratelimit.enabled true) (eq $c.ratelimit.driver "memory") -}}
+{{- $problems = append $problems "config.ratelimit.driver memory is per replica, use redis" -}}
+{{- end -}}
+{{- end -}}
+{{- if and (eq $c.authz.mode "external") (not $c.authz.api) -}}
+{{- $problems = append $problems "config.authz.api is required for config.authz.mode external" -}}
+{{- end -}}
+{{- if and (has $c.queue.driver (list "nats" "redis")) (not $c.queue.address) -}}
+{{- $problems = append $problems "config.queue.address is required for an external queue" -}}
+{{- end -}}
+{{- if and $c.ratelimit.enabled (eq $c.ratelimit.driver "redis") (not $c.ratelimit.address) -}}
+{{- $problems = append $problems "config.ratelimit.address is required for the redis rate limiter" -}}
+{{- end -}}
+{{- $file := .Values.authFile -}}
+{{- $providers := concat (default (list) $c.auth.providers) (default (list) $file.providers) -}}
+{{- $connectors := concat (default (list) $c.auth.dex.connectors) (default (list) $file.connectors) -}}
+{{- if and (eq $c.auth.mode "external") (not $providers) -}}
+{{- $problems = append $problems "config.auth.mode external needs at least one provider in config.auth.providers or authFile.providers" -}}
+{{- end -}}
+{{- $names := list -}}
+{{- range $p := $providers -}}
+{{- if has $p.name $names -}}
+{{- $problems = append $problems (printf "provider name %q is used twice in config.auth.providers and authFile.providers" $p.name) -}}
+{{- end -}}
+{{- $names = append $names $p.name -}}
+{{- end -}}
+{{- $ids := list -}}
+{{- range $cn := $connectors -}}
+{{- if has $cn.id $ids -}}
+{{- $problems = append $problems (printf "connector id %q is used twice in config.auth.dex.connectors and authFile.connectors" $cn.id) -}}
+{{- end -}}
+{{- $ids = append $ids $cn.id -}}
+{{- end -}}
+{{- if and (eq $c.upload.driver "s3") (or (not $c.upload.endpoint) (not $c.upload.bucket)) -}}
+{{- $problems = append $problems "config.upload.endpoint and config.upload.bucket are required for s3" -}}
+{{- end -}}
+{{- $problems = concat $problems (include "kleister-api.project.validate" . | fromJsonArray) -}}
+{{- if $problems -}}
+{{- fail (printf "invalid values:\n - %s" (join "\n - " $problems)) -}}
+{{- end -}}
 {{- end -}}
 
-{{- define "kleister-api.admin.secretName" -}}
-{{- .Values.config.admin.existingSecret | default (printf "%s-admin" (include "kleister-api.fullname" .)) -}}
+{{/*
+Environment of the migrate hook job, the only place with environment
+variables: a pre-install hook runs before the ConfigMap and the Secrets of the
+release exist, so the job carries the little it needs itself, the database and
+the authorization datastore, and never mounts anything of the release.
+Passwords come from the Secret of the hook (see migrate-secret.yaml) or from
+an existing Secret that the user keeps.
+*/}}
+{{/* The migrate hook job runs with a networked database only. */}}
+{{- define "kleister-api.migrate.enabled" -}}
+{{- if and .Values.migrate.enabled (ne .Values.config.database.driver "sqlite3") -}}true{{- end -}}
 {{- end -}}
 
-{{- define "kleister-api.scim.secretName" -}}
-{{- .Values.config.scim.existingSecret | default (printf "%s-scim" (include "kleister-api.fullname" .)) -}}
-{{- end -}}
-
-{{- define "kleister-api.shared.environment" -}}
-- name: KLEISTER_API_LOG_LEVEL
-  value: "{{ .Values.config.log.level }}"
-- name: KLEISTER_API_LOG_PRETTY
-  value: "false"
-- name: KLEISTER_API_LOG_COLOR
-  value: "false"
-{{- if eq .Values.config.database.driver "sqlite3" }}
-- name: KLEISTER_API_DATABASE_DRIVER
-  value: "{{ .Values.config.database.driver }}"
-- name: KLEISTER_API_DATABASE_NAME
-  value: "{{ .Values.config.database.name }}"
-{{- else }}
-- name: KLEISTER_API_DATABASE_DRIVER
-  value: "{{ .Values.config.database.driver }}"
-- name: KLEISTER_API_DATABASE_ADDRESS
-  value: "{{ .Values.config.database.address }}"
-- name: KLEISTER_API_DATABASE_PORT
-  value: "{{ .Values.config.database.port }}"
-- name: KLEISTER_API_DATABASE_NAME
-  value: "{{ .Values.config.database.name }}"
-- name: KLEISTER_API_DATABASE_USERNAME
-  value: "{{ .Values.config.database.username }}"
-- name: KLEISTER_API_DATABASE_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.database.secretName" . }}"
-      key: "{{ .Values.config.database.passwordKey }}"
-{{- end }}
-{{- if eq .Values.config.authz.driver "sqlite3" }}
-- name: KLEISTER_API_AUTHZ_DRIVER
-  value: "{{ .Values.config.authz.driver }}"
-- name: KLEISTER_API_AUTHZ_NAME
-  value: "{{ .Values.config.authz.name }}"
-{{- else if eq .Values.config.authz.driver "external" }}
-- name: KLEISTER_API_AUTHZ_DRIVER
-  value: "{{ .Values.config.authz.driver }}"
-- name: KLEISTER_API_AUTHZ_API
-  value: "{{ .Values.config.authz.api }}"
-{{- if .Values.config.authz.store }}
-- name: KLEISTER_API_AUTHZ_STORE
-  value: "{{ .Values.config.authz.store }}"
-{{- end }}
-- name: KLEISTER_API_AUTHZ_TOKEN
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.authz.secretName" . }}"
-      key: "{{ .Values.config.authz.tokenKey }}"
-{{- else }}
-- name: KLEISTER_API_AUTHZ_DRIVER
-  value: "{{ .Values.config.authz.driver }}"
-- name: KLEISTER_API_AUTHZ_ADDRESS
-  value: "{{ .Values.config.authz.address }}"
-- name: KLEISTER_API_AUTHZ_PORT
-  value: "{{ .Values.config.authz.port }}"
-- name: KLEISTER_API_AUTHZ_NAME
-  value: "{{ .Values.config.authz.name }}"
-- name: KLEISTER_API_AUTHZ_USERNAME
-  value: "{{ .Values.config.authz.username }}"
-- name: KLEISTER_API_AUTHZ_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.authz.secretName" . }}"
-      key: "{{ .Values.config.authz.passwordKey }}"
-{{- end }}
-{{- if eq .Values.config.upload.driver "file" }}
-- name: KLEISTER_API_UPLOAD_DRIVER
-  value: "{{ .Values.config.upload.driver }}"
-- name: KLEISTER_API_UPLOAD_PATH
-  value: "{{ .Values.config.upload.path }}"
-- name: KLEISTER_API_UPLOAD_PERMS
-  value: "{{ .Values.config.upload.perms }}"
-{{- end }}
-{{- if eq .Values.config.upload.driver "s3" }}
-- name: KLEISTER_API_UPLOAD_DRIVER
-  value: "{{ .Values.config.upload.driver }}"
-- name: KLEISTER_API_UPLOAD_ENDPOINT
-  value: "{{ .Values.config.upload.endpoint }}"
-- name: KLEISTER_API_UPLOAD_BUCKET
-  value: "{{ .Values.config.upload.bucket }}"
-- name: KLEISTER_API_UPLOAD_REGION
-  value: "{{ .Values.config.upload.region }}"
-- name: KLEISTER_API_UPLOAD_PATHSTYLE
-  value: "{{ .Values.config.upload.pathstyle }}"
-- name: KLEISTER_API_UPLOAD_PATH
-  value: "{{ .Values.config.upload.path }}"
-- name: KLEISTER_API_UPLOAD_ACCESS
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.upload.secretName" . }}"
-      key: "{{ .Values.config.upload.accessKey }}"
-- name: KLEISTER_API_UPLOAD_SECRET
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.upload.secretName" . }}"
-      key: "{{ .Values.config.upload.secretKey }}"
-- name: KLEISTER_API_UPLOAD_PROXY
-  value: "{{ .Values.config.upload.proxy }}"
-- name: KLEISTER_API_UPLOAD_PERMS
-  value: "{{ .Values.config.upload.perms }}"
-{{- end }}
-{{- end -}}
-
-{{- define "kleister-api.server.environment" -}}
-{{- include "kleister-api.shared.environment" . }}
-- name: KLEISTER_API_SERVER_HOST
-  value: "{{ .Values.config.server.host }}"
-- name: KLEISTER_API_SERVER_ROOT
-  value: "{{ .Values.config.server.root }}"
-- name: KLEISTER_API_SERVER_DOCS
-  value: "{{ .Values.config.server.docs }}"
-- name: KLEISTER_API_TOKEN_EXPIRE
-  value: "{{ .Values.config.token.expire }}"
-- name: KLEISTER_API_TOKEN_SECRET
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.token.secretName" . }}"
-      key: "{{ .Values.config.token.secretKey }}"
-- name: KLEISTER_API_ADMIN_CREATE
-  value: "{{ .Values.config.admin.create }}"
-{{- if .Values.config.admin.create }}
-- name: KLEISTER_API_ADMIN_USERNAME
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.admin.secretName" . }}"
-      key: "{{ .Values.config.admin.usernameKey }}"
-- name: KLEISTER_API_ADMIN_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.admin.secretName" . }}"
-      key: "{{ .Values.config.admin.passwordKey }}"
-- name: KLEISTER_API_ADMIN_EMAIL
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.admin.secretName" . }}"
-      key: "{{ .Values.config.admin.emailKey }}"
-{{- end }}
-- name: KLEISTER_API_SCIM_ENABLED
-  value: "{{ .Values.config.scim.enabled }}"
-{{- if .Values.config.scim.enabled }}
-- name: KLEISTER_API_SCIM_TOKEN
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "kleister-api.scim.secretName" . }}"
-      key: "{{ .Values.config.scim.tokenKey }}"
-{{- end }}
-- name: KLEISTER_API_AUTH_CONFIG
-  value: "/etc/kleister-api/auth/config.yaml"
-{{- end -}}
-
-{{- define "kleister-api.cleanup.environment" -}}
-{{- include "kleister-api.shared.environment" . }}
+{{- define "kleister-api.migrate.secretName" -}}
+{{- printf "%s-migrate" (include "kleister-api.fullname" .) -}}
 {{- end -}}
 
 {{- define "kleister-api.migrate.environment" -}}
-{{- include "kleister-api.shared.environment" . }}
+{{- $c := .Values.config -}}
+{{- $s := .Values.secrets -}}
+{{- $root := . -}}
+{{- $env := list -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_DATABASE_DRIVER" "value" $c.database.driver) -}}
+{{- if ne $c.database.driver "sqlite3" -}}
+{{- range $key, $val := dict "ADDRESS" $c.database.address "PORT" $c.database.port "USERNAME" $c.database.username -}}
+{{- if $val -}}{{- $env = append $env (dict "name" (printf "KLEISTER_API_DATABASE_%s" $key) "value" (toString $val)) -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_DATABASE_NAME" "value" $c.database.name) -}}
+{{- if $c.database.options -}}
+{{- $opts := list -}}
+{{- range $key, $val := $c.database.options -}}{{- $opts = append $opts (printf "%s=%s" $key $val) -}}{{- end -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_DATABASE_OPTIONS" "value" (join "," $opts)) -}}
+{{- end -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_AUTHZ_MODE" "value" $c.authz.mode) -}}
+{{- if eq $c.authz.mode "external" -}}
+{{- range $key, $val := dict "API" $c.authz.api "STORE" $c.authz.store -}}
+{{- if $val -}}{{- $env = append $env (dict "name" (printf "KLEISTER_API_AUTHZ_%s" $key) "value" (toString $val)) -}}{{- end -}}
+{{- end -}}
+{{- else -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_AUTHZ_DRIVER" "value" $c.authz.driver) -}}
+{{- range $key, $val := dict "ADDRESS" $c.authz.address "PORT" $c.authz.port "USERNAME" $c.authz.username -}}
+{{- if $val -}}{{- $env = append $env (dict "name" (printf "KLEISTER_API_AUTHZ_%s" $key) "value" (toString $val)) -}}{{- end -}}
+{{- end -}}
+{{- if eq $c.authz.driver "sqlite3" -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_AUTHZ_NAME" "value" "/tmp/authz.sqlite3") -}}
+{{- else -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_AUTHZ_NAME" "value" $c.authz.name) -}}
+{{- end -}}
+{{- end -}}
+{{- $hook := include "kleister-api.migrate.secretName" . -}}
+{{- if ne $c.database.driver "sqlite3" -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_DATABASE_PASSWORD" "secret" (default $hook $s.database.existingSecret) "key" (ternary $s.database.passwordKey "database-password" (not (not $s.database.existingSecret)))) -}}
+{{- end -}}
+{{- if eq $c.authz.mode "external" -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_AUTHZ_TOKEN" "secret" (default $hook $s.authz.existingSecret) "key" (ternary $s.authz.tokenKey "authz-token" (not (not $s.authz.existingSecret)))) -}}
+{{- else if ne $c.authz.driver "sqlite3" -}}
+{{- $env = append $env (dict "name" "KLEISTER_API_AUTHZ_PASSWORD" "secret" (default $hook $s.authz.existingSecret) "key" (ternary $s.authz.passwordKey "authz-password" (not (not $s.authz.existingSecret)))) -}}
+{{- end -}}
+{{- range $item := $env }}
+- name: {{ $item.name }}
+  {{- if hasKey $item "secret" }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ $item.secret | quote }}
+      key: {{ $item.key | quote }}
+  {{- else }}
+  value: {{ $item.value | quote }}
+  {{- end }}
+{{- end }}
 {{- end -}}

@@ -1,3 +1,5 @@
+{{- if include "kleister-api.migrate.enabled" . }}
+{{- include "kleister-api.validate" . }}
 apiVersion: batch/v1
 kind: Job
 
@@ -27,7 +29,9 @@ spec:
 
     spec:
       restartPolicy: OnFailure
-      serviceAccountName: {{ template "kleister-api.serviceAccountName" . }}
+      {{- if and (not .Values.serviceAccount.create) .Values.serviceAccount.name }}
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      {{- end }}
       {{- if .Values.pullSecrets }}
 
       imagePullSecrets:
@@ -63,4 +67,13 @@ spec:
             {{- toYaml .Values.migrate.resources | nindent 12 }}
           {{- end }}
 
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
 ...
+{{- end }}

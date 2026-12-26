@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#MISE description="Fail when a generated file is stale or a configuration file does not validate against its schema"
+set -euo pipefail
+
+release="kleister-api"
+
+go run ./hack/jsonschema --root . --out config --check
+go run ./hack/jsonschema --root . --out config --example --check
+python3 -I hack/chart/schema.py --check chart
+
+# Every configuration file that ships carries a reference to its schema and
+# validates against it.
+config=(config/config.yml config/config.json packaging/config/server.yaml)
+auth=(config/auth.yml config/auth.json packaging/config/auth.yaml)
+
+for file in packaging/config/runner.yaml; do
+  [ -f "${file}" ] && config+=("${file}")
+done
+
+for file in "${config[@]}" "${auth[@]}"; do
+  if ! head -n 3 "${file}" | grep -q 'schema'; then
+    echo "${file} has no reference to a schema" >&2
+    exit 1
+  fi
+done
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "${tmp}"' EXIT
+
+uvx check-jsonschema --schemafile config/config.schema.json "${config[@]}"
+uvx check-jsonschema --schemafile config/auth.schema.json "${auth[@]}"
+
+# The configuration the chart renders is a configuration file as well.
+
+for values in chart/ci/*-values.yaml; do
+  profile="$(basename "${values}" -values.yaml)"
+  rendered="$(helm template "${release}" chart -f "${values}")"
+
+  for name in server runner auth; do
+    printf '%s\n' "${rendered}" |
+      yq "select(.kind == \"ConfigMap\") | .data[\"${name}.yaml\"] | select(. != null)" >"${tmp}/${profile}-${name}.yaml"
+
+    [ -s "${tmp}/${profile}-${name}.yaml" ] || rm -f "${tmp}/${profile}-${name}.yaml"
+  done
+done
+
+shopt -s nullglob
+uvx check-jsonschema --schemafile config/config.schema.json "${tmp}"/*-server.yaml "${tmp}"/*-runner.yaml
+files=("${tmp}"/*-auth.yaml)
+[ ${#files[@]} -gt 0 ] && uvx check-jsonschema --schemafile config/auth.schema.json "${files[@]}"

@@ -1,0 +1,106 @@
+package config
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// valid returns a configuration as it looks with only the defaults.
+func valid(t *testing.T) *Config {
+	t.Helper()
+
+	cfg := Defaults()
+	cfg.Normalize()
+
+	return cfg
+}
+
+func TestValidateDefaults(t *testing.T) {
+	require.NoError(t, valid(t).Validate())
+}
+
+func TestValidateProblems(t *testing.T) {
+	cfg := valid(t)
+	cfg.Auth.Mode = "external"
+	cfg.Authz.Mode = "external"
+	cfg.Queue.Driver = "nats"
+	cfg.RateLimit.Enabled = true
+	cfg.RateLimit.Driver = "redis"
+	cfg.Admin.Create = true
+	cfg.Admin.PasswordPolicy = "enforce"
+	cfg.I18n.Default = "fr"
+
+	err := cfg.Validate()
+	require.Error(t, err)
+
+	for _, msg := range []string{
+		"auth.providers needs at least one provider",
+		"authz.api is required",
+		"queue.address is required",
+		"ratelimit.address is required",
+		"admin.password is required",
+		"i18n.default",
+	} {
+		assert.ErrorContains(t, err, msg)
+	}
+}
+
+func TestValidateEnums(t *testing.T) {
+	cfg := valid(t)
+	cfg.Auth.Provision = "jit"
+	cfg.Auth.LinkBy = []string{"sub", "phone"}
+
+	err := cfg.Validate()
+
+	assert.ErrorContains(t, err, "auth.provision")
+	assert.ErrorContains(t, err, "auth.link_by")
+}
+
+func TestReplicaSafety(t *testing.T) {
+	cfg := valid(t)
+	cfg.Server.Replicas = 3
+
+	err := cfg.Validate()
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "database.driver=sqlite3")
+	assert.ErrorContains(t, err, "queue.driver=embedded")
+	assert.ErrorContains(t, err, "authorization datastore")
+
+	cfg.Server.Strict = false
+	require.NoError(t, cfg.Validate())
+	assert.Len(t, cfg.ReplicaWarnings(), 3)
+
+	cfg.Database.Driver = "postgres"
+	cfg.Queue.Driver = "nats"
+	cfg.Queue.Address = "nats://nats:4222"
+	cfg.Authz = Authz{Mode: "embedded"}
+	cfg.Normalize()
+
+	assert.Empty(t, cfg.ReplicaWarnings())
+}
+
+func TestValidateProviders(t *testing.T) {
+	good := AuthProvider{Driver: "oidc", Name: "a", ClientID: "id", ClientSecret: "s", Endpoints: AuthEndpoints{Issuer: "https://issuer"}}
+
+	require.NoError(t, ValidateProviders([]AuthProvider{good, {Driver: "entraid", Name: "b", ClientID: "id", ClientSecret: "s"}}))
+
+	dup := good
+	bad := AuthProvider{Driver: "ldap", Name: "x"}
+	err := ValidateProviders([]AuthProvider{good, dup, bad})
+	require.Error(t, err)
+
+	for _, msg := range []string{"not unique", `driver "ldap" is unknown`, "needs client_id and client_secret"} {
+		assert.Contains(t, err.Error(), msg)
+	}
+}
+
+func TestValidateConnectors(t *testing.T) {
+	assert.Empty(t, validateConnectors([]AuthDexConnector{{Type: "github", ID: "a"}, {Type: "ldap", ID: "b"}}))
+
+	problems := strings.Join(validateConnectors([]AuthDexConnector{{Type: "github", ID: "a"}, {Type: "ldap", ID: "a"}, {ID: "c"}}), ";")
+	assert.Contains(t, problems, "not unique")
+	assert.Contains(t, problems, "type is required")
+}

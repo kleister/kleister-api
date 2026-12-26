@@ -1,4 +1,10 @@
 mise.local.toml
+.semrel-analytics.jsonl
+.semrel/
+
+.claude/*
+!.claude/agents/
+!.claude/skills/
 
 .task/
 coverage.out
@@ -12,3 +18,7 @@ pkg/frontend/files/
 node_modules/
 npm-debug.log*
 *.log
+
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal

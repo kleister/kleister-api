@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Generate chart/values.schema.json from chart/values.yaml"
+#MISE sources=["chart/values.yaml", "chart/Chart.yaml", "hack/chart/schema.py"]
+#MISE outputs=["chart/values.schema.json"]
+set -euo pipefail
+
+exec python3 -I hack/chart/schema.py chart

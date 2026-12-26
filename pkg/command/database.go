@@ -2,6 +2,8 @@ package command
 
 import (
 	"context"
+	"github.com/kleister/kleister-api/pkg/command/flags"
+	"github.com/kleister/kleister-api/pkg/config"
 	"os"
 	"strings"
 	"time"
@@ -10,7 +12,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var (
@@ -80,33 +81,7 @@ func init() {
 	dbCmd.AddCommand(dbStatusCmd)
 	dbCmd.AddCommand(dbCreateCmd)
 
-	dbCmd.PersistentFlags().String("database-driver", defaultDatabaseDriver, "Driver for the database")
-	viper.SetDefault("database.driver", defaultDatabaseDriver)
-	_ = viper.BindPFlag("database.driver", serverCmd.PersistentFlags().Lookup("database-driver"))
-
-	dbCmd.PersistentFlags().String("database-address", defaultDatabaseAddress, "Address for the database")
-	viper.SetDefault("database.address", defaultDatabaseAddress)
-	_ = viper.BindPFlag("database.address", serverCmd.PersistentFlags().Lookup("database-address"))
-
-	dbCmd.PersistentFlags().String("database-port", defaultDatabasePort, "Port for the database")
-	viper.SetDefault("database.port", defaultDatabasePort)
-	_ = viper.BindPFlag("database.port", serverCmd.PersistentFlags().Lookup("database-port"))
-
-	dbCmd.PersistentFlags().String("database-username", defaultDatabaseUsername, "Username for the database")
-	viper.SetDefault("database.username", defaultDatabaseUsername)
-	_ = viper.BindPFlag("database.username", serverCmd.PersistentFlags().Lookup("database-username"))
-
-	dbCmd.PersistentFlags().String("database-password", defaultDatabasePassword, "Password for the database")
-	viper.SetDefault("database.password", defaultDatabasePassword)
-	_ = viper.BindPFlag("database.password", serverCmd.PersistentFlags().Lookup("database-password"))
-
-	dbCmd.PersistentFlags().String("database-name", defaultDatabaseName, "Name of the database or path for local databases")
-	viper.SetDefault("database.name", defaultDatabaseName)
-	_ = viper.BindPFlag("database.name", serverCmd.PersistentFlags().Lookup("database-name"))
-
-	dbCmd.PersistentFlags().StringToString("database-options", defaultDatabaseOptions, "Options for the database connection")
-	viper.SetDefault("database.options", defaultDatabaseOptions)
-	_ = viper.BindPFlag("database.options", serverCmd.PersistentFlags().Lookup("database-options"))
+	flags.Database(dbCmd, config.Defaults())
 }
 
 func dbCleanupAction(ccmd *cobra.Command, _ []string) {

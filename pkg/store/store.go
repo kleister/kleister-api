@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -387,38 +388,20 @@ func (s *Store) open() error {
 			sqldb *sql.DB
 		)
 
-		if s.password != "" {
-			sqldb = sql.OpenDB(
-				pgdriver.NewConnector(
-					pgdriver.WithDSN(
-						fmt.Sprintf(
-							"%s:%s@(%s:%s)/%s?%s",
-							s.username,
-							s.password,
-							s.host,
-							s.port,
-							s.database,
-							s.meta.Encode(),
-						),
+		sqldb = sql.OpenDB(
+			pgdriver.NewConnector(
+				pgdriver.WithDSN(
+					postgresDSN(
+						s.username,
+						s.password,
+						s.host,
+						s.port,
+						s.database,
+						s.meta,
 					),
 				),
-			)
-		} else {
-			sqldb = sql.OpenDB(
-				pgdriver.NewConnector(
-					pgdriver.WithDSN(
-						fmt.Sprintf(
-							"%s@(%s:%s)/%s?%s",
-							s.username,
-							s.host,
-							s.port,
-							s.database,
-							s.meta.Encode(),
-						),
-					),
-				),
-			)
-		}
+			),
+		)
 
 		s.handle = bun.NewDB(
 			sqldb,
@@ -431,6 +414,26 @@ func (s *Store) open() error {
 	}
 
 	return ErrUnknownDriver
+}
+
+// postgresDSN builds the connection URL for the postgres driver, which
+// takes nothing else than a URL.
+func postgresDSN(username, password, host, port, database string, meta url.Values) string {
+	dsn := &url.URL{
+		Scheme:   "postgres",
+		Host:     net.JoinHostPort(host, port),
+		Path:     "/" + database,
+		RawQuery: meta.Encode(),
+	}
+
+	switch {
+	case password != "":
+		dsn.User = url.UserPassword(username, password)
+	case username != "":
+		dsn.User = url.User(username)
+	}
+
+	return dsn.String()
 }
 
 // NewStore initializes a new Bun

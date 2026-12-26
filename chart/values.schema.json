@@ -1,0 +1,1579 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values of the kleister-api chart",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nameOverride": {
+      "type": "string",
+      "description": "Override the name"
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "description": "Override the fullname"
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "description": "Create a new service account"
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional name for an existing service account"
+        },
+        "annotations": {
+          "type": "object",
+          "description": "Define annotations for the service account"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Service account of the pods"
+    },
+    "updateStrategy": {
+      "type": "object",
+      "description": "Update strategy for deployment, empty selects Recreate for the standalone profile (a ReadWriteOnce volume cannot be attached twice) and RollingUpdate for the ha profile"
+    },
+    "labels": {
+      "type": "object",
+      "description": "Define additional labels"
+    },
+    "annotations": {
+      "type": "object",
+      "description": "Define additional annotations"
+    },
+    "httpRoute": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable http route from gateway API"
+        },
+        "annotations": {
+          "type": "object",
+          "description": "Additional annotations for the http route"
+        },
+        "labels": {
+          "type": "object",
+          "description": "Additional labels for the http route"
+        },
+        "parentRefs": {
+          "type": "array",
+          "description": "Parent refs to attach the http route"
+        },
+        "hostnames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hostnames used for the http route"
+        },
+        "rules": {
+          "type": "array",
+          "description": "Rules used to define routing rules"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Route of the Gateway API to the server"
+    },
+    "pullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Names of pull secrets if using a private registry"
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "standalone",
+        "ha"
+      ],
+      "description": "Deployment profile, standalone or ha. standalone: one replica, everything embedded, one volume for the data. ha: several replicas, external database, queue and object storage; the chart refuses unsafe combinations for either profile."
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Create a volume for the data (SQLite files, local uploads, embedded queue), only used by the standalone profile"
+        },
+        "mountPath": {
+          "type": "string",
+          "description": "Path where the volume is mounted, everything below is writable"
+        },
+        "size": {
+          "type": "string",
+          "description": "Size of the volume"
+        },
+        "storageClass": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Storage class of the volume"
+        },
+        "existingClaim": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Existing claim to use instead of creating one"
+        },
+        "accessModes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Access modes of the volume"
+        },
+        "annotations": {
+          "type": "object",
+          "description": "Annotations for the claim"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Volume for the data of the standalone profile"
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Replicas for the deployment, must be 1 in the standalone profile"
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "type": "string",
+              "description": "Image repository used by deployment"
+            },
+            "tag": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ],
+              "description": "Optional tag for the repository"
+            },
+            "pullPolicy": {
+              "type": "string",
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never"
+              ],
+              "description": "Image pull policy, Always, IfNotPresent or Never"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Image of the server"
+        },
+        "extraInitContainers": {
+          "type": "array",
+          "description": "List of extra init containers"
+        },
+        "extraSidecarContainers": {
+          "type": "array",
+          "description": "List of extra sidecar containers"
+        },
+        "extraVolumes": {
+          "type": "array",
+          "description": "List of extra volumes"
+        },
+        "extraVolumeMounts": {
+          "type": "array",
+          "description": "List of extra volume mounts"
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "ClusterIP",
+                "NodePort",
+                "LoadBalancer"
+              ],
+              "description": "Type of the service"
+            },
+            "annotations": {
+              "type": "object",
+              "description": "Additional annotations for the service"
+            },
+            "labels": {
+              "type": "object",
+              "description": "Additional labels for the service"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Port of the service"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Service of the server"
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable metrics"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Metrics port of the service"
+            },
+            "internalPort": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Internal metrics port of the service"
+            },
+            "serviceMonitor": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Enable service monitor"
+                },
+                "namespace": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Namespace for ServiceMonitor, defaults to release namespace"
+                },
+                "jobLabel": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Optional job label for the target service in Prometheus"
+                },
+                "interval": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Interval at which metrics should be scraped"
+                },
+                "scrapeTimeout": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Timeout after which the scrape is ended"
+                },
+                "honorLabels": {
+                  "type": "boolean",
+                  "description": "HonorLabels chooses the metric’s labels on collisions with target labels"
+                },
+                "metricRelabelings": {
+                  "type": "array",
+                  "description": "List of metric relabel configs to apply to samples before ingestion"
+                },
+                "relabelings": {
+                  "type": "array",
+                  "description": "List of relabel configs to apply to samples before scraping"
+                },
+                "annotations": {
+                  "type": "object",
+                  "description": "Additional annotations for the service monitor"
+                },
+                "labels": {
+                  "type": "object",
+                  "description": "Additional labels for the service monitor"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Service monitor of the Prometheus operator"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Metrics of the server"
+        },
+        "extraEnvVariables": {
+          "type": "array",
+          "description": "Extra environment variables for the container"
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "limits": {
+              "type": "object"
+            },
+            "requests": {
+              "type": "object"
+            }
+          },
+          "description": "Resources for the deployment"
+        },
+        "podAnnotations": {
+          "type": "object",
+          "description": "Annotations specific for the pod"
+        },
+        "affinity": {
+          "type": "object",
+          "description": "Affinity for the pod, the ha profile adds a preferred pod anti-affinity across nodes if empty"
+        },
+        "nodeSelector": {
+          "type": "object",
+          "description": "Node selector for the pod"
+        },
+        "tolerations": {
+          "type": "array",
+          "description": "Tolerations for the pod"
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Create a pod disruption budget, only with the ha profile and more than one replica"
+            },
+            "minAvailable": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Minimum of available pods"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Pod disruption budget of the server"
+        },
+        "podSecurityContext": {
+          "type": "object",
+          "properties": {
+            "readOnlyRootFilesystem": {
+              "type": "boolean"
+            },
+            "allowPrivilegeEscalation": {
+              "type": "boolean"
+            },
+            "capabilities": {
+              "type": "object",
+              "properties": {
+                "drop": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "description": "Security context of the container"
+        },
+        "securityContext": {
+          "type": "object",
+          "properties": {
+            "runAsNonRoot": {
+              "type": "boolean"
+            },
+            "runAsUser": {
+              "type": "integer"
+            },
+            "fsGroup": {
+              "type": "integer"
+            },
+            "seccompProfile": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Security context of the pod"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Settings of the server deployment"
+    },
+    "migrate": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install, see the chart README."
+        },
+        "annotations": {
+          "type": "object",
+          "description": "Additional annotations for the migrate hook job"
+        },
+        "labels": {
+          "type": "object",
+          "description": "Additional labels for the migrate hook job"
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "type": "string",
+              "description": "Image repository used by deployment"
+            },
+            "tag": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ],
+              "description": "Optional tag for the repository"
+            },
+            "pullPolicy": {
+              "type": "string",
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never"
+              ],
+              "description": "Image pull policy, Always, IfNotPresent or Never"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Image of the migrate job"
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "limits": {
+              "type": "object"
+            },
+            "requests": {
+              "type": "object"
+            }
+          },
+          "description": "Resources for the deployment"
+        },
+        "podSecurityContext": {
+          "type": "object",
+          "properties": {
+            "readOnlyRootFilesystem": {
+              "type": "boolean"
+            },
+            "allowPrivilegeEscalation": {
+              "type": "boolean"
+            },
+            "capabilities": {
+              "type": "object",
+              "properties": {
+                "drop": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "description": "Security context of the container"
+        },
+        "securityContext": {
+          "type": "object",
+          "properties": {
+            "runAsNonRoot": {
+              "type": "boolean"
+            },
+            "runAsUser": {
+              "type": "integer"
+            },
+            "seccompProfile": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Security context of the pod"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Settings of the migrate hook job, only rendered with a networked database"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "description": "Public URL of the server, also the base of the Dex issuer"
+            },
+            "root": {
+              "type": "string",
+              "description": "Root path for the server address"
+            },
+            "docs": {
+              "type": "boolean",
+              "description": "Enable OpenAPI docs for the server"
+            },
+            "strict": {
+              "type": "boolean",
+              "description": "Refuse unsafe combinations at start (more than one replica with SQLite or the embedded queue), otherwise they are only logged"
+            },
+            "trusted_proxies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Proxies whose forwarding headers are trusted"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Settings of the web server"
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "pprof": {
+              "type": "boolean",
+              "description": "Enable pprof for the server"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Settings of the metrics endpoint"
+        },
+        "log": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "panic",
+                "fatal",
+                "error",
+                "warn",
+                "info",
+                "debug",
+                "trace"
+              ],
+              "description": "Log level for the server, one of panic, fatal, error, warn, info, debug or trace"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Settings of the log output"
+        },
+        "database": {
+          "type": "object",
+          "properties": {
+            "driver": {
+              "type": "string",
+              "enum": [
+                "sqlite3",
+                "postgres",
+                "postgresql",
+                "mysql",
+                "mariadb"
+              ],
+              "description": "Database driver, one of sqlite3, postgres, mysql or mariadb"
+            },
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Database address (networked drivers only)"
+            },
+            "port": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ],
+              "description": "Database port (networked drivers only)"
+            },
+            "name": {
+              "type": "string",
+              "description": "Database name, or the path of the SQLite file"
+            },
+            "username": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Database username (networked drivers only)"
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Additional driver options as key and value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Main database of the application"
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "embedded",
+                "external"
+              ],
+              "description": "Authentication mode, embedded (Dex in process) or external (providers from the top level auth.providers)"
+            },
+            "provision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "require-preprovisioned"
+              ],
+              "description": "User provisioning, allow or require-preprovisioned"
+            },
+            "link_by": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "sub",
+                  "email",
+                  "username",
+                  "upn"
+                ]
+              },
+              "description": "Ordered attributes to link a login to a user: sub, email, username, upn"
+            },
+            "providers": {
+              "type": "array",
+              "description": "External providers, drivers oidc and entraid, all active at the same time. The client secrets are file references below /etc/secrets/providers/<name>, see secrets.providers"
+            },
+            "session": {
+              "type": "object",
+              "properties": {
+                "expire": {
+                  "type": "string",
+                  "description": "Lifetime of a browser session and of its tokens"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Session settings, the signing secret is in secrets.session"
+            },
+            "dex": {
+              "type": "object",
+              "properties": {
+                "local_users": {
+                  "type": "boolean",
+                  "description": "Enable local password users in the embedded Dex"
+                },
+                "development": {
+                  "type": "boolean",
+                  "description": "Enable the Dex development mode"
+                },
+                "connectors": {
+                  "type": "array",
+                  "description": "Additional Dex connectors, each an object with type, id, name and config"
+                },
+                "static_users": {
+                  "type": "array",
+                  "description": "Read-only users seeded into Dex, each with id, username, email and a bcrypt hash, for development only"
+                },
+                "storage": {
+                  "type": "object",
+                  "properties": {
+                    "driver": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Storage driver of Dex"
+                    },
+                    "address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Storage address of Dex"
+                    },
+                    "port": {
+                      "type": [
+                        "string",
+                        "number",
+                        "null"
+                      ],
+                      "description": "Storage port of Dex"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Storage name or path of Dex"
+                    },
+                    "username": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Storage username of Dex"
+                    },
+                    "options": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Additional storage options of Dex"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Storage of Dex, an empty driver uses the main database"
+                },
+                "theme": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Name of the login page theme"
+                    },
+                    "logo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "URL of the logo"
+                    },
+                    "favicon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "URL of the favicon"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Look of the Dex login pages"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Embedded Dex"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Authentication"
+        },
+        "authz": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "embedded",
+                "external"
+              ],
+              "description": "Authorization mode, embedded (OpenFGA in process) or external"
+            },
+            "driver": {
+              "type": "string",
+              "enum": [
+                "sqlite3",
+                "postgres",
+                "postgresql",
+                "mysql",
+                "mariadb"
+              ],
+              "description": "Driver of the embedded datastore (sqlite3, mysql, mariadb, postgres, postgresql). With more than one replica use a networked driver pointed at the SAME database for every replica, or mode external. The store and model are bootstrapped once by the migrate hook job."
+            },
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Authorization datastore address (networked embedded drivers only)"
+            },
+            "port": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ],
+              "description": "Authorization datastore port (networked embedded drivers only)"
+            },
+            "name": {
+              "type": "string",
+              "description": "Authorization datastore name or SQLite path"
+            },
+            "username": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Authorization datastore username (networked embedded drivers only)"
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Additional driver options as key and value"
+            },
+            "api": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "API URL for an external OpenFGA service"
+            },
+            "store": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Pre-provisioned store ID for an external OpenFGA service, leave empty to auto-provision and discover a store named \"kleister\""
+            },
+            "tls": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Use TLS"
+                },
+                "ca": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Path of the CA certificate"
+                },
+                "cert": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Path of the client certificate"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Path of the client key"
+                },
+                "skip_verify": {
+                  "type": "boolean",
+                  "description": "Skip the verification of the server certificate, only for tests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "TLS to the external OpenFGA service"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Authorization"
+        },
+        "queue": {
+          "type": "object",
+          "properties": {
+            "driver": {
+              "type": "string",
+              "enum": [
+                "embedded",
+                "nats",
+                "redis"
+              ],
+              "description": "Queue driver, embedded, nats or redis"
+            },
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Address of an external queue (nats or redis)"
+            },
+            "username": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Username of an external queue"
+            },
+            "tls": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Use TLS"
+                },
+                "ca": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Path of the CA certificate"
+                },
+                "cert": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Path of the client certificate"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Path of the client key"
+                },
+                "skip_verify": {
+                  "type": "boolean",
+                  "description": "Skip the verification of the server certificate, only for tests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "TLS to an external queue"
+            },
+            "embedded": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Directory of the embedded queue state, on the persistent volume"
+                },
+                "store": {
+                  "type": "string",
+                  "enum": [
+                    "file",
+                    "memory"
+                  ],
+                  "description": "Store of the embedded queue, file or memory"
+                }
+              },
+              "additionalProperties": false,
+              "description": "The embedded queue"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Job queue and broker"
+        },
+        "upload": {
+          "type": "object",
+          "properties": {
+            "driver": {
+              "type": "string",
+              "enum": [
+                "file",
+                "s3"
+              ],
+              "description": "Upload driver, file or s3"
+            },
+            "endpoint": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Upload endpoint"
+            },
+            "pathstyle": {
+              "type": "boolean",
+              "description": "Upload path style"
+            },
+            "path": {
+              "type": "string",
+              "description": "Upload path"
+            },
+            "bucket": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Upload bucket"
+            },
+            "region": {
+              "type": "string",
+              "description": "Upload region"
+            },
+            "perms": {
+              "type": "string",
+              "description": "Upload permission"
+            },
+            "proxy": {
+              "type": "boolean",
+              "description": "Upload proxy"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Storage of uploaded files"
+        },
+        "ratelimit": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable optional rate limiting"
+            },
+            "driver": {
+              "type": "string",
+              "enum": [
+                "memory",
+                "redis"
+              ],
+              "description": "Rate limit driver, memory or redis"
+            },
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Redis address for the rate limiter"
+            },
+            "username": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Redis username for the rate limiter"
+            },
+            "fail": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ],
+              "description": "Behavior if the store is down, open or closed"
+            },
+            "auth": {
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "Requests per second"
+                },
+                "burst": {
+                  "type": "integer",
+                  "description": "Burst of requests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Limit of the authentication endpoints"
+            },
+            "read": {
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "Requests per second"
+                },
+                "burst": {
+                  "type": "integer",
+                  "description": "Burst of requests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Limit of the read requests"
+            },
+            "write": {
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "Requests per second"
+                },
+                "burst": {
+                  "type": "integer",
+                  "description": "Burst of requests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Limit of the write requests"
+            },
+            "upload": {
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "Requests per second"
+                },
+                "burst": {
+                  "type": "integer",
+                  "description": "Burst of requests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Limit of the uploads"
+            },
+            "scim": {
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "Requests per second"
+                },
+                "burst": {
+                  "type": "integer",
+                  "description": "Burst of requests"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Limit of the SCIM endpoints"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Optional rate limiting"
+        },
+        "admin": {
+          "type": "object",
+          "properties": {
+            "create": {
+              "type": "boolean",
+              "description": "Create the bootstrap admin"
+            },
+            "password_policy": {
+              "type": "string",
+              "enum": [
+                "initial",
+                "enforce"
+              ],
+              "description": "Password policy of the bootstrap admin, initial or enforce"
+            },
+            "subjects": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Subjects promoted to platform admin"
+            },
+            "emails": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "E-mails promoted to platform admin"
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Groups promoted to platform admin"
+            },
+            "demo": {
+              "type": "boolean",
+              "description": "Seed demo data"
+            },
+            "username": {
+              "type": "string",
+              "description": "Username of the bootstrap admin"
+            },
+            "email": {
+              "type": "string",
+              "description": "Email of the bootstrap admin"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Platform admins and the bootstrap admin"
+        },
+        "scim": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable SCIM provisioning"
+            }
+          },
+          "additionalProperties": false,
+          "description": "SCIM provisioning"
+        },
+        "i18n": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "string",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "description": "Default locale"
+            },
+            "locales": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "de"
+                ]
+              },
+              "description": "Enabled locales"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Locales"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The configuration file, rendered from these keys"
+    },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "database": {
+          "type": "object",
+          "properties": {
+            "password": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Password of the database"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Password of the database, not needed for sqlite3"
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Signing secret, generated if empty"
+            },
+            "secretKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Secret that signs the session tokens"
+        },
+        "encrypt": {
+          "type": "object",
+          "properties": {
+            "passphrase": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Passphrase, generated if empty. Keep it, a lost passphrase makes encrypted values unreadable."
+            },
+            "passphraseKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Encryption of secrets at rest"
+        },
+        "admin": {
+          "type": "object",
+          "properties": {
+            "password": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Password of the admin user, generated if empty"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Password of the bootstrap admin"
+        },
+        "scim": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Token of the SCIM client, generated if empty"
+            },
+            "tokenKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Token of the SCIM client"
+        },
+        "upload": {
+          "type": "object",
+          "properties": {
+            "access": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Access key of the object storage"
+            },
+            "accessKey": {
+              "type": "string",
+              "description": "Key within the secret for the access key"
+            },
+            "secret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Secret key of the object storage"
+            },
+            "secretKey": {
+              "type": "string",
+              "description": "Key within the secret for the secret key"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of values"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Credentials of the object storage"
+        },
+        "dex": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Secret of the static client, generated if empty"
+            },
+            "secretKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Secret of the static client of the embedded Dex"
+        },
+        "authz": {
+          "type": "object",
+          "properties": {
+            "password": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Password of the datastore of the embedded OpenFGA"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Key within the secret for the password"
+            },
+            "token": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Token of an external OpenFGA"
+            },
+            "tokenKey": {
+              "type": "string",
+              "description": "Key within the secret for the token"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of values"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Credentials of the embedded authorization datastore or of an external OpenFGA"
+        },
+        "queue": {
+          "type": "object",
+          "properties": {
+            "password": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Password of the external queue"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Key within the secret for the password, empty to not use one"
+            },
+            "token": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Token of the external queue"
+            },
+            "tokenKey": {
+              "type": "string",
+              "description": "Key within the secret for the token, empty to not use one"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of values"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Credentials of an external queue"
+        },
+        "ratelimit": {
+          "type": "object",
+          "properties": {
+            "password": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Password of Redis"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Key within the secret for the password, empty to not use one"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Password of the Redis of the rate limiter"
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Token of the metrics endpoint, not protected if empty"
+            },
+            "tokenKey": {
+              "type": "string",
+              "description": "Key within the secret to use"
+            },
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret to use instead of a value"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Token that protects the metrics endpoint"
+        },
+        "providers": {
+          "type": "object",
+          "properties": {
+            "existingSecret": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Existing secret whose keys are mounted as files below /etc/secrets/providers, refer to them from auth.providers with file:///etc/secrets/providers/<key>"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Secrets the authentication providers refer to"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Sources of the secret values"
+    },
+    "authFile": {
+      "type": "object",
+      "properties": {
+        "providers": {
+          "type": "array",
+          "description": "Providers of the file, same entries as config.auth.providers"
+        },
+        "connectors": {
+          "type": "array",
+          "description": "Dex connectors of the file, same entries as config.auth.dex.connectors"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors."
+    }
+  }
+}

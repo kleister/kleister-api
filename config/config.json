@@ -1,81 +1,172 @@
 {
+  "$schema": "https://dl.kleister.eu/schema/config.schema.json",
   "server": {
     "addr": "0.0.0.0:8080",
     "host": "http://localhost:8080",
     "root": "/",
-    "cert": "",
-    "key": "",
-    "templates": "",
-    "frontend": "",
-    "docs": true
+    "cert": null,
+    "key": null,
+    "templates": null,
+    "frontend": null,
+    "docs": true,
+    "trusted_proxies": null,
+    "replicas": 1,
+    "strict": true
   },
   "metrics": {
     "addr": "0.0.0.0:8000",
-    "token": "",
+    "token": null,
     "pprof": false
   },
-  "logs": {
+  "log": {
     "level": "info",
     "pretty": true,
     "color": true
   },
-  "cleanup": {
-    "enabled": true,
-    "interval": "30m"
-  },
   "auth": {
-    "config": ""
+    "mode": "embedded",
+    "provision": "allow",
+    "link_by": null,
+    "config": null,
+    "providers": null,
+    "session": {
+      "secret": null,
+      "expire": "24h"
+    },
+    "dex": {
+      "connectors": null,
+      "storage": {
+        "driver": null,
+        "address": null,
+        "port": null,
+        "username": null,
+        "password": null,
+        "name": null,
+        "options": null
+      },
+      "static_users": null,
+      "local_users": true,
+      "development": false,
+      "theme": {
+        "name": null,
+        "logo": null,
+        "favicon": null
+      },
+      "client": {
+        "secret": null
+      }
+    }
   },
   "database": {
     "driver": "sqlite3",
-    "address": "",
-    "port": "",
-    "username": "",
-    "password": "",
-    "name": "storage/kleister.sqlite3",
-    "options": {}
+    "address": null,
+    "port": null,
+    "username": null,
+    "password": null,
+    "name": "kleister.sqlite3",
+    "options": null
   },
   "upload": {
     "driver": "file",
-    "endpoint": "",
-    "path": "storage/uploads/",
-    "access": "",
-    "secret": "",
-    "bucket": "",
+    "endpoint": null,
+    "pathstyle": false,
+    "path": "storage/uploads",
+    "access": null,
+    "secret": null,
+    "bucket": null,
     "region": "us-east-1",
     "perms": "0755",
-    "pathstyle": false,
     "proxy": true
-  },
-  "token": {
-    "secret": "hgJKKJrSzI8pOxCjCnJHvNvK",
-    "expire": "1h0m0s"
   },
   "scim": {
     "enabled": false,
-    "token": ""
-  },
-  "authz": {
-    "driver": "sqlite3",
-    "address": "",
-    "port": "",
-    "username": "",
-    "password": "",
-    "name": "storage/authz.sqlite3",
-    "options": {},
-    "api": "",
-    "store": "",
-    "token": ""
+    "token": null
   },
   "admin": {
     "create": true,
     "username": "admin",
-    "password": "p455w0rd",
+    "password": null,
+    "password_policy": "initial",
     "email": "admin@localhost",
-    "users": [
-      "username1",
-      "username2",
-      "username3"
+    "subjects": null,
+    "emails": null,
+    "groups": null,
+    "demo": false
+  },
+  "authz": {
+    "mode": "embedded",
+    "driver": null,
+    "address": null,
+    "port": null,
+    "username": null,
+    "password": null,
+    "name": null,
+    "options": null,
+    "api": null,
+    "store": null,
+    "token": null,
+    "tls": {
+      "enabled": false,
+      "ca": null,
+      "cert": null,
+      "key": null,
+      "skip_verify": false
+    }
+  },
+  "queue": {
+    "driver": "embedded",
+    "address": null,
+    "username": null,
+    "password": null,
+    "token": null,
+    "tls": {
+      "enabled": false,
+      "ca": null,
+      "cert": null,
+      "key": null,
+      "skip_verify": false
+    },
+    "embedded": {
+      "store": "file",
+      "path": "storage/queue"
+    }
+  },
+  "ratelimit": {
+    "enabled": false,
+    "driver": "memory",
+    "address": null,
+    "username": null,
+    "password": null,
+    "fail": "open",
+    "auth": {
+      "rate": 1,
+      "burst": 5
+    },
+    "read": {
+      "rate": 20,
+      "burst": 60
+    },
+    "write": {
+      "rate": 5,
+      "burst": 20
+    },
+    "upload": {
+      "rate": 1,
+      "burst": 5
+    },
+    "scim": {
+      "rate": 10,
+      "burst": 30
+    }
+  },
+  "i18n": {
+    "default": "en",
+    "locales": [
+      "en",
+      "de"
     ]
+  },
+  "encrypt": {
+    "passphrase": null
   }
 }

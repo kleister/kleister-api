@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Lint and render the Helm chart for every profile in chart/ci"
+set -euo pipefail
+
+release="kleister-api"
+
+for values in chart/ci/*-values.yaml; do
+  echo "==> ${values}"
+  helm lint chart -f "${values}"
+  helm template "${release}" chart -f "${values}" >/dev/null
+done
