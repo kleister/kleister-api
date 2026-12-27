@@ -541,6 +541,27 @@
           "additionalProperties": false,
           "description": "Settings of the metrics endpoint"
         },
+        "tracing": {
+          "type": "object",
+          "properties": {
+            "endpoint": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "OTLP/HTTP URL of the trace collector like http://otel-collector:4318, empty exports no traces, trace contexts are still propagated and logged"
+            },
+            "sample_ratio": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "description": "Share of new traces that is recorded, 0 to 1"
+            }
+          },
+          "additionalProperties": false,
+          "description": "OpenTelemetry export of traces"
+        },
         "log": {
           "type": "object",
           "properties": {
@@ -880,17 +901,16 @@
               "type": "string",
               "enum": [
                 "embedded",
-                "nats",
-                "redis"
+                "nats"
               ],
-              "description": "Queue driver, embedded, nats or redis"
+              "description": "Queue driver, embedded or nats"
             },
             "address": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "Address of an external queue (nats or redis)"
+              "description": "Address of an external queue (nats)"
             },
             "username": {
               "type": [

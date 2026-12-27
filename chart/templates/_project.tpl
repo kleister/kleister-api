@@ -14,6 +14,7 @@ lists equal, change them together.
   "log.level"
   "log.pretty"
   "log.color"
+  "tracing.sample_ratio"
   "ratelimit.fail"
   "ratelimit.auth.rate"
   "ratelimit.auth.burst"

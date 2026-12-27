@@ -85,7 +85,7 @@ per problem, like the server does with server.strict.
 {{- $problems = append $problems "config.authz embedded on sqlite3 cannot be shared by several replicas, use a networked driver or config.authz.mode external" -}}
 {{- end -}}
 {{- if eq $c.queue.driver "embedded" -}}
-{{- $problems = append $problems "config.queue.driver embedded cannot be shared by several replicas, use nats or redis" -}}
+{{- $problems = append $problems "config.queue.driver embedded cannot be shared by several replicas, use nats" -}}
 {{- end -}}
 {{- if and (eq $c.upload.driver "file") (not .Values.persistence.existingClaim) -}}
 {{- $problems = append $problems "config.upload.driver file needs an object store (s3) or persistence.existingClaim on a shared volume" -}}
@@ -97,7 +97,7 @@ per problem, like the server does with server.strict.
 {{- if and (eq $c.authz.mode "external") (not $c.authz.api) -}}
 {{- $problems = append $problems "config.authz.api is required for config.authz.mode external" -}}
 {{- end -}}
-{{- if and (has $c.queue.driver (list "nats" "redis")) (not $c.queue.address) -}}
+{{- if and (eq $c.queue.driver "nats") (not $c.queue.address) -}}
 {{- $problems = append $problems "config.queue.address is required for an external queue" -}}
 {{- end -}}
 {{- if and $c.ratelimit.enabled (eq $c.ratelimit.driver "redis") (not $c.ratelimit.address) -}}

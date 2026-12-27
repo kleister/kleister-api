@@ -298,6 +298,16 @@ config:
     # -- (bool) Enable pprof for the server
     pprof: false
 
+  # -- (object) OpenTelemetry export of traces
+  tracing:
+    # -- (string) OTLP/HTTP URL of the trace collector like
+    # http://otel-collector:4318, empty exports no traces, trace contexts are
+    # still propagated and logged
+    endpoint: ~
+
+    # -- (float) Share of new traces that is recorded, 0 to 1
+    sample_ratio: 0.1
+
   # -- (object) Settings of the log output
   log:
     # -- (string) Log level for the server, one of panic, fatal, error, warn, info, debug or trace
@@ -443,10 +453,10 @@ config:
 
   # -- (object) Job queue and broker
   queue:
-    # -- (string) Queue driver, embedded, nats or redis
+    # -- (string) Queue driver, embedded or nats
     driver: embedded
 
-    # -- (string) Address of an external queue (nats or redis)
+    # -- (string) Address of an external queue (nats)
     address: ~
 
     # -- (string) Username of an external queue

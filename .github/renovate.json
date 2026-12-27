@@ -2,5 +2,18 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>kleister/.github//renovate/preset"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images of the throwaway test containers (hack/containers.env)",
+      "managerFilePatterns": [
+        "/^hack/containers\\.env$/"
+      ],
+      "matchStrings": [
+        "^[A-Z_]+_IMAGE=(?<depName>[^:\\s]+):(?<currentValue>\\S+)$"
+      ],
+      "datasourceTemplate": "docker"
+    }
   ]
 }

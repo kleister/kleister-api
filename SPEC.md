@@ -80,7 +80,7 @@ the generated TypeScript client used by the embedded frontend.
                        │      ├─ REST handlers (generated from OpenAPI) ─► services ─► store (bun)   │ ──► SQL database
                        │      ├─ embedded Vue SPA (static assets)                                    │
                        │      ├─ SCIM 2.0 pre-provisioning                                           │
-                       │      └─ job workers ◄──────────────────────────── queue ────────────────────┤ ──► Redis / NATS
+                       │      └─ job workers ◄──────────────────────────── queue ────────────────────┤ ──► NATS
                        │                                                                             │
                        │  embedded, replaceable:  OpenFGA · Dex · queue · upload driver              │ ──► Object storage
                        └──────────────────────────────────────────────────────────────────────────────┘
@@ -268,13 +268,13 @@ Asynchronous work (metadata sync from upstream mod/loader sources, build and
 manifest generation, hash and scan of uploads, cleanup, webhook delivery, SCIM
 propagation) runs on a queue.
 
-**Durability and delivery.** Work is carried by a durable queue (NATS JetStream work-queue streams, or Redis Streams), not by polling database rows. Three layers:
+**Durability and delivery.** Work is carried by a durable queue (NATS JetStream work-queue streams), not by polling database rows. Three layers:
 
 | Layer | Holds | Technology |
 |---|---|---|
-| **Queue** (durable) | Jobs: name, small versioned payload, delay, unique key, delivery count, dead letters | JetStream streams with ack, redelivery and `max_deliver`; Redis Streams with consumer groups |
+| **Queue** (durable) | Jobs: name, small versioned payload, delay, unique key, delivery count, dead letters | JetStream streams with ack, redelivery and `max_deliver` |
 | **Outbox** (database) | Work that must commit atomically with a domain change, such as authorization tuple writes and deprovisioning | small table `outbox`, drained by a relay |
-| **Broker** (plain pub/sub) | Wake-ups, cancellation requests, cache invalidation, presence and live fan-out, at-most-once | core NATS or Redis Pub/Sub |
+| **Broker** (plain pub/sub) | Wake-ups, cancellation requests, cache invalidation, presence and live fan-out, at-most-once | core NATS |
 
 - **Enqueue.** A handler publishes directly when no atomicity is needed. Otherwise it writes an `outbox` row in the same transaction as the domain change; a relay publishes it after commit with the outbox id as the de-duplication key (`Nats-Msg-Id`) and deletes the row once the queue has acknowledged it. Rows live for seconds, so the table stays tiny and jobs add no claim, heartbeat or retention churn to the database. This matters most on SQLite, where the single writer is shared with document persistence.
 - **Consume.** Workers use pull consumers. The ack wait is the lease, a failure is retried with backoff and jitter until `max_deliver` is reached, then the message goes to a dead-letter subject that admins can list and replay. **Handlers must be idempotent.**
@@ -287,9 +287,8 @@ Drivers:
 |---|---|---|
 | `embedded` (default) | JetStream inside the process, in-process connection, **no listener**, file store | single replica, development |
 | `nats` | external NATS cluster with JetStream (`queue.address`, credentials/token, TLS), replicated streams | multiple replicas, HA |
-| `redis` | external Redis/Valkey/Sentinel/Cluster (Streams plus Pub/Sub) | multiple replicas, HA, for operators who already run Redis |
 
-Redis is **never embedded**. Simple mode needs *some* built-in queue and that is NATS, because it is a Go library with the same semantics as the external one.
+There is no Redis queue driver: JetStream covers the embedded, the external and the clustered setup, Redis is only used for rate limiting.
 
 **State directory.** `queue.embedded.store` defaults to `file`: the embedded server keeps its streams on the **local filesystem** at `queue.embedded.path` (default `storage/queue`), never on object storage or an unlocked network share. In the chart this is the same PersistentVolume as SQLite and local uploads, so it costs no extra volume. `memory` is for tests and ephemeral setups: queued jobs are lost on restart and the outbox and the reconcile jobs recover the state that matters. The embedded queue is **refused with more than one replica** because it only reaches its own process (`server.strict`). Redis and external NATS need no directory on the application side.
 
@@ -369,11 +368,13 @@ User-generated content (pack names, descriptions) is not translated.
 
 ### 4.10 Observability
 
-- `/healthz` (liveness) and `/readyz` (readiness: DB, authz, queue, storage).
+- `/healthz` (liveness) and `/readyz` (readiness report of DB, authz, queue and storage; it always answers 200 and names the failing
+  dependencies in the body, so a short outage does not take every pod out of the Service).
 - Prometheus metrics on a separate, optionally protected listener: HTTP,
   jobs, queue depth, authz checks, rate-limit rejections, DB pool.
 - Structured `slog` logs with request and trace IDs; OpenTelemetry tracing
-  MAY be enabled via config.
+  MAY be enabled via config (`tracing.*`): spans for requests, database queries (placeholders only),
+  authorization calls (no ids) and background jobs.
 - Audit log of security-relevant mutations (membership, ownership, tokens,
   admin actions).
 
@@ -388,7 +389,7 @@ The same binary runs in every profile; only configuration changes.
 | Database | SQLite file on a volume | PostgreSQL or MariaDB/MySQL |
 | Authentication | embedded Dex (`auth.mode=embedded`) | embedded Dex on the shared database, or an external OIDC provider (Keycloak, Authentik, Entra ID, …) |
 | Authorization | embedded OpenFGA, SQLite (`authz.mode=embedded`) | embedded on the shared database, or external OpenFGA |
-| Queue | embedded JetStream, file store under `storage/` | external NATS or Redis |
+| Queue | embedded JetStream, file store under `storage/` | external NATS |
 | Files | local directory on a volume | S3 compatible object store (or an RWX volume) |
 | Rate limit | off / `memory` | `redis` |
 | Replicas | 1 | N (+ optional worker-only) |
@@ -476,7 +477,7 @@ default scenario needs **no** daemon: everything is embedded.
   | `mariadb` | MariaDB compatibility (database, embedded OpenFGA, Dex storage) | 3306 |
   | `rustfs` + `bucket` | S3 compatible store; `bucket` creates the bucket after start | 9100 / 9101 |
   | `nats` | external queue, JetStream enabled | 14220 |
-  | `redis` | external queue and shared rate limiting | 6379 |
+  | `redis` | shared rate limiting | 6379 |
   | `openfga` | external authorization mode | 8081 / 8082 |
   | `keycloak` | external OIDC provider, realm imported from `hack/keycloak` | 8180 |
   | `mailpit` | mail capture, once notifications exist | 8025 / 1025 |
@@ -554,11 +555,12 @@ combination names the offending key and stops the process.
 |---|---|
 | `server` | `addr`, `host` (public URL, also the base of the Dex issuer), `root`, `cert`, `key`, `templates`, `frontend` (override of the embedded UI), `docs`, `trusted_proxies`, `replicas` (`1`, a hint set by the chart), `strict` (`true`: refuse unsafe combinations; `false`: log loudly) |
 | `metrics` | `addr`, `token`, `pprof` |
+| `tracing` | `endpoint`, `sample_ratio` |
 | `log` | `level` (`info`), `pretty`, `color` |
 | `database` | `driver` (`sqlite3`; `postgres`, `mysql`, `mariadb`), `address`, `port`, `username`, `password`, `name`, `options` |
 | `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `session.secret` (signs session and state tokens, generated if empty), `session.expire` (lifetime of a session and its tokens), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
 | `authz` | `mode` (`embedded`; `external`); embedded datastore `driver`, `address`, `port`, `username`, `password`, `name`, `options` (empty: the main database, SQLite gets its own file); external `api`, `store`, `token`, `tls.*` |
-| `queue` | `driver` (`embedded`; `nats`, `redis`), `address`, `username`, `password`, `token`, `tls.*`; embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
+| `queue` | `driver` (`embedded`; `nats`), `address`, `username`, `password`, `token`, `tls.*`; embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
 | `upload` | `driver` (`file`; `s3`), `path` (`storage/uploads`), `perms`, `endpoint`, `bucket`, `region`, `access`, `secret`, `pathstyle`, `proxy` |
 | `ratelimit` | `enabled` (`false`), `driver` (`memory`; `redis`), `address`, `username`, `password`, `fail` (`open`; `closed`), per class `<class>.rate` and `<class>.burst` |
 | `scim` | `enabled` (`false`), `token` |
@@ -581,7 +583,7 @@ with the same contract test as its external alternative.
 |---|---|---|
 | Authentication | Dex as a Go library under `/dex` | any OIDC issuer (Keycloak, authentik, Kanidm, an external Dex), native Entra ID |
 | Authorization | OpenFGA as a Go library, datastore on the main database | external OpenFGA |
-| Queue | NATS inside the process, state on the filesystem if persistent | external NATS, Redis (never embedded) |
+| Queue | NATS inside the process, state on the filesystem if persistent | external NATS |
 | Database | SQLite | PostgreSQL, MySQL, MariaDB |
 | Files | local filesystem | S3 API (AWS S3, RustFS, MinIO-compatible) |
 | Rate limiter | memory | Redis |
@@ -650,7 +652,7 @@ and the fallback. CI checks key parity and placeholders.
 | P5 | SCIM pre-provisions users and groups, linked at first sign-in by `auth.link_by`. |
 | P6 | OpenFGA is derived state with a rebuild command; handlers write tuples through one service. |
 | P7 | OpenFGA on MariaDB works through `patches/openfga/*.patch` applied to the pinned upstream at build time, only for the embedded server, dropped when upstream fixes it; fallback is an embedded datastore on SQLite or PostgreSQL. |
-| P8 | Work is carried by a **durable queue**, not by polling database rows. The queue is NATS JetStream (work-queue streams with ack, redelivery and dead letters) or Redis Streams behind one `queue` interface: `embedded` (JetStream in process, no listener, file store at `queue.embedded.path`, default `storage/queue`, on the same volume as SQLite and local uploads), `nats` (external cluster, replicated streams) or `redis`; Redis is never embedded. A change that must commit atomically with a domain change (tuple writes, deprovisioning) writes a small **outbox** row in the same transaction; a relay publishes it and deletes it. Wake-ups, cancellation, invalidation and live fan-out use the plain broker with at-most-once semantics. Handlers are idempotent, schedules fire once through a unique key, and a periodic reconcile re-derives state so a lost job heals. `queue.embedded.store` is `file` by default; `memory` is for tests and ephemeral setups. The embedded queue is refused with more than one replica. |
+| P8 | Work is carried by a **durable queue**, not by polling database rows. The queue is NATS JetStream (work-queue streams with ack, redelivery and dead letters) behind one `queue` interface: `embedded` (JetStream in process, no listener, file store at `queue.embedded.path`, default `storage/queue`, on the same volume as SQLite and local uploads), or `nats` (external cluster, replicated streams). A change that must commit atomically with a domain change (tuple writes, deprovisioning) writes a small **outbox** row in the same transaction; a relay publishes it and deletes it. Wake-ups, cancellation, invalidation and live fan-out use the plain broker with at-most-once semantics. Handlers are idempotent, schedules fire once through a unique key, and a periodic reconcile re-derives state so a lost job heals. `queue.embedded.store` is `file` by default; `memory` is for tests and ephemeral setups. The embedded queue is refused with more than one replica. |
 | P9 | Files go through `upload` with `file` and `s3`. |
 | P10 | Rate limiting is optional and off by default. |
 | P11 | English and German in backend and frontend, shared `locales/`. |
@@ -678,8 +680,8 @@ and the fallback. CI checks key parity and placeholders.
 ## 9. Quality and delivery
 
 - Tests: Go unit tests with in-memory SQLite for stores, mocks via mockgen;
-  integration tests per deployment profile (external OpenFGA, Redis/NATS, S3)
-  using mise daemons; Vitest for the frontend.
+  integration tests per deployment profile (external OpenFGA, NATS, S3)
+  using mise daemons (developers) or throwaway test containers (`mise run test:container`, agents); Vitest for the frontend.
 - CI gates: gofmt, vet, revive, golangci-lint, eslint, tests, OpenAPI
   validation, generated-code drift check, i18n key parity, Helm lint.
 - Commits carry a DCO sign-off; PRs are squashed.
@@ -717,7 +719,8 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-25 | In embedded mode Dex's built-in password connector (`enablePasswordDB`, `auth.dex.local_users`) holds the credentials and does the authentication for local users; Kleister keeps the user record and manages Dex's password entries in process. Pre-provisioned users link by verified e-mail or username because Dex's `sub` is opaque. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |
-| 2026-12-25 | Durable queue on NATS JetStream (Redis Streams for Redis), embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically; Redis is external-only. |
+| 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |
+| 2026-12-28 | Periodic background work (the cleanup of expired tokens) runs as jobs of `pkg/jobs` on the durable JetStream queue with one enqueue id per period, so several replicas work it once; the commands have no tickers. Tracing (`pkg/tracing`, `tracing.endpoint`, `tracing.sample_ratio`) is part of the baseline. Redis is no queue driver, it stays for rate limiting only. `/readyz` reports each dependency and always answers 200, `<namespace>_dependency_up` exposes them as metrics. |
 | 2026-12-25 | Bootstrap admin is a local Dex user from `admin.*` with `admin.password_policy` (`initial`, `enforce`); local users are managed with the `kleister-api user` subcommand. |
 | 2026-12-24 | CLI and SDKs live in their own repositories, generated from the published OpenAPI document. |
 | 2026-12-24 | Rate limiting is optional and off by default. |

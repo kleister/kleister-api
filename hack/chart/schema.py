@@ -82,7 +82,7 @@ ENUMS = {
     "config.auth.provision": ["allow", "require-preprovisioned"],
     "config.authz.mode": ["embedded", "external"],
     "config.authz.driver": ["sqlite3", "postgres", "postgresql", "mysql", "mariadb"],
-    "config.queue.driver": ["embedded", "nats", "redis"],
+    "config.queue.driver": ["embedded", "nats"],
     "config.queue.embedded.store": ["file", "memory"],
     "config.upload.driver": ["file", "s3"],
     "config.ratelimit.driver": ["memory", "redis"],

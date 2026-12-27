@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: automerge
+name: Automerge Dependabot
 
 "on":
   workflow_dispatch:
@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   dependabot:
+    name: Automerge Dependabot
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
 
@@ -45,12 +46,12 @@ jobs:
           gh: latest
 
       - name: Approve request
-        run: gh pr review --approve "${{github.event.pull_request.html_url}}"
+        run: gh pr review --approve "${{ github.event.pull_request.html_url }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Enable automerge
-        run: gh pr merge --rebase --auto "${{github.event.pull_request.html_url}}"
+        run: gh pr merge --rebase --auto "${{ github.event.pull_request.html_url }}"
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
 

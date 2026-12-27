@@ -18,6 +18,10 @@
     "token": null,
     "pprof": false
   },
+  "tracing": {
+    "endpoint": null,
+    "sample_ratio": 1
+  },
   "log": {
     "level": "info",
     "pretty": true,

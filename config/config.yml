@@ -35,6 +35,13 @@ metrics:
   # Enable the pprof endpoints.
   pprof: false
 
+# Tracing.
+tracing:
+  # OTLP/HTTP URL of the trace collector like http://otel-collector:4318, empty exports no traces (trace contexts are still propagated and logged).
+  endpoint: ~
+  # Share of new traces that is recorded, 0 to 1.
+  sample_ratio: 1
+
 # Logging.
 log:
   # Log level: panic, fatal, error, warn, info, debug or trace.
@@ -208,8 +215,8 @@ authz:
 
 # Job queue and broker.
 queue:
-  # Queue driver: embedded, nats or redis.
-  driver: embedded # embedded|nats|redis
+  # Queue driver: embedded or nats.
+  driver: embedded # embedded|nats
   # Address of the external queue.
   address: ~
   # Username of the external queue.

@@ -946,11 +946,10 @@
           ]
         },
         "driver": {
-          "description": "Queue driver: embedded, nats or redis.",
+          "description": "Queue driver: embedded or nats.",
           "enum": [
             "embedded",
             "nats",
-            "redis",
             null
           ],
           "type": [
@@ -1319,6 +1318,27 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "tracing": {
+      "additionalProperties": false,
+      "description": "Tracing.",
+      "properties": {
+        "endpoint": {
+          "description": "OTLP/HTTP URL of the trace collector like http://otel-collector:4318, empty exports no traces (trace contexts are still propagated and logged).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sample_ratio": {
+          "description": "Share of new traces that is recorded, 0 to 1.",
+          "type": [
+            "number",
             "null"
           ]
         }

@@ -19,6 +19,10 @@ metrics:
   token: ~
   pprof: false
 
+tracing:
+  endpoint: ~
+  sample_ratio: 1
+
 log:
   level: info # panic|fatal|error|warn|info|debug|trace
   pretty: true
@@ -109,7 +113,7 @@ authz:
     skip_verify: false
 
 queue:
-  driver: embedded # embedded|nats|redis
+  driver: embedded # embedded|nats
   address: ~
   username: ~
   password: ~

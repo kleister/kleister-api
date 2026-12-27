@@ -332,8 +332,12 @@ openapi/
 pkg/
   api/              API request/response types and handlers
   authn/            Authentication (OIDC, local, token)
+  authz/            Authorization (OpenFGA checker with an embedded and an external engine, tuple migration)
+  health/           Liveness and readiness checks of the metrics listener
+  jobs/             Periodic background jobs on the durable queue
   command/          Cobra sub-command implementations (including `user` for local user CRUD)
   config/           Configuration structs (mapped from env / file)
+  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream)
   frontend/         Embeds the compiled frontend assets into the binary
   handler/          HTTP handler wiring
   identicon/        Avatar generation helpers
@@ -349,6 +353,7 @@ pkg/
   store/            Database access layer (thin wrappers around bun)
   templates/        Server-side HTML templates
   token/            JWT token issuance and validation
+  tracing/          OpenTelemetry setup, request tracing and trace context propagation
   upload/           File upload drivers (local filesystem + S3)
   validate/         Input validation helpers (ozzo-validation)
   version/          Build-time version, revision, date
@@ -546,6 +551,20 @@ and `kleister-api.project.hot` in `chart/templates/_project.tpl` must list exact
 invalid file or a change of a restart key (the pods roll through
 `checksum/restart`). A key is hot only together with the code that applies it.
 
+**Moving the authorization data.** Switching `authz.mode` or the datastore of
+the embedded engine does not move the relationship tuples: `kleister-api authz migrate`
+copies them from one backend to another (`--from-*` and `--to-*` flags with the
+shape of the `authz` section, an `--*-api` URL selects an external OpenFGA).
+It is a snapshot taken while the server is stopped and safe to run again. The
+copy itself is `authz.Migrate`.
+
+**Background jobs.** Periodic work (the cleanup of expired tokens, in gexec also the dispatch
+watchdog) is a `jobs.Job` of `pkg/jobs`, registered in the start command and carried by the durable
+queue (`Broker.Enqueue` and `Broker.Work`, JetStream): every replica asks for a job when it is due,
+the queue keeps one per period and one replica works it. A job is idempotent. Do not add tickers to
+`pkg/command`. Work that belongs to the domain, like the execution of a job by a runner in gexec, is
+not a background job.
+
 **Adding a key** (all of it, in one change): the field in `pkg/config` (with a
 doc comment, which becomes the description in the schema, a
 `jsonschema:"enum=…"` tag when values are constrained and `secret:"true"` for a
@@ -570,13 +589,14 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | `database` | `KLEISTER_API_DATABASE_*` | Driver, host, credentials (SQLite by default) |
 | `auth` | `KLEISTER_API_AUTH_*` | `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `KLEISTER_API_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
-| `queue` | `KLEISTER_API_QUEUE_*` | `driver` embedded, nats or redis; `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
+| `queue` | `KLEISTER_API_QUEUE_*` | `driver` embedded or nats; `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `KLEISTER_API_UPLOAD_*` | File storage (`file` or `s3`) |
 | `ratelimit` | `KLEISTER_API_RATELIMIT_*` | Optional rate limiting (`memory` or `redis`) |
 | `scim` | `KLEISTER_API_SCIM_*` | SCIM provisioning |
 | `encrypt` | `KLEISTER_API_ENCRYPT_*` | Encryption passphrase for secrets at rest |
 | `admin` | `KLEISTER_API_ADMIN_*` | Platform admins (subjects, emails, groups) and the bootstrap local admin (`create`, `username`, `email`, `password`, `password_policy` `initial`\|`enforce`) |
 | `metrics` | `KLEISTER_API_METRICS_*` | Prometheus metrics endpoint |
+| `tracing` | `KLEISTER_API_TRACING_*` | OTLP/HTTP endpoint of the trace collector and the sample ratio (`sample_ratio` is hot) |
 | `log` | `KLEISTER_API_LOG_*` | Log level, pretty printing, colour |
 | `i18n` | `KLEISTER_API_I18N_*` | Default locale and enabled locales |
 
@@ -604,6 +624,29 @@ go test -coverprofile coverage.out ./...
 - Tests use `stretchr/testify`
 - Mocks are generated with `mockgen` and placed in files named `mock.go`
 - In-memory SQLite is used for store tests
+
+**Test services of agents (containers, random ports).** The mise daemons (`mise daemons start …`)
+are the developer's own; agents and teammates never start or stop them. A test run that needs a
+service (PostgreSQL, MariaDB, Redis, NATS, OpenFGA, RustFS for S3) gets a **throwaway container of its own** with a random
+port bound to `127.0.0.1`, never the daemon and never a fixed port such as 5432:
+
+```bash
+mise run test:container up postgres      # prints NAME=… and the KLEISTER_API_* settings (random port)
+# export the printed KLEISTER_API_* lines for the run, then the tests
+mise run test:container down <NAME>      # remove what you started, when the run is over
+```
+
+- The images are exact tags in `hack/containers.env` (`library/postgres`, `library/mariadb`,
+  `library/redis`, `library/nats`, `openfga/openfga`, `rustfs/rustfs`); Renovate keeps them current like the tools of `mise.toml`. Never write an
+  image or a tag anywhere else.
+  OpenFGA runs with an in-memory datastore.
+- `up` takes several services (`up postgres nats`), keeps no volume (the data is gone with the
+  container) and prints `NAME=` plus the `KEY=value` settings of the service. `down` removes only
+  containers of this task, by the names `up` printed; stop and remove only what you started.
+- A test that needs a service reads its address from the environment keys `up` prints; add such
+  a test with the key and never with a fixed port.
+- The containers need Docker, which is not a mise tool: without it say so in the issue comment and
+  do not claim the suite passed.
 
 ### Frontend
 
@@ -766,7 +809,7 @@ generated files (including `config/config.schema.json` and
 `be:fmt`, `be:vet`, `be:lint`, `be:golangci`, `be:test`, `fe:fmt`, `fe:lint`,
 `fe:test`, `fe:build`. Plus, where touched: `helm lint chart` and `helm template
 chart` for both profiles (`standalone` and `ha`), the tests against PostgreSQL or
-MariaDB through the mise daemons for migrations, stores and queries, and a start
+MariaDB for migrations, stores and queries (agents: throwaway containers of `mise run test:container`, never the daemons), and a start
 of the server for start-up behaviour. New or changed behaviour has tests (every
 piece of frontend code has a Vitest test); `chart/`, `config/` and `mise.toml`
 are updated for new flags; the contract is valid; the issue has its progress
@@ -817,8 +860,8 @@ run.
 
 **Destructive and external actions**
 - Do not run commands against real databases, identity providers, object
-  stores or any non-local environment. Use the local mise daemons, in-memory
-  SQLite and fakes only.
+  stores or any non-local environment. Use throwaway test containers, in-memory
+  SQLite and fakes only; the mise daemons are the developer's, never start or stop them.
 - Never drop or truncate databases or delete `storage/` without explicit
   permission. Do not run `helm uninstall` or `kubectl delete` outside a
   throwaway local cluster created by the work.
@@ -860,6 +903,9 @@ run.
   errors with context, no panics in request or job paths, `context` first,
   table-driven tests. TypeScript: strict types, composition API with
   `<script setup>`.
+- Log with `log/slog` and write every call with one argument per line: the message first, then one
+  `slog.*` attribute per line, an error as `slog.Any("error", err)`. A failure that stops the process
+  logs at error level and calls `os.Exit(1)`; there is no fatal or panic level.
 
 **Hygiene**
 - `task check` is the only "done" signal; never self-certify.
@@ -882,7 +928,7 @@ run.
 
 ## Queue, Admin Bootstrap and Users
 
-- Background work goes through the durable queue (JetStream or Redis Streams,
+- Background work goes through the durable queue (JetStream,
   `SPEC.md` P8). Changes that must commit atomically with a domain change write
   an `outbox` row in the same transaction; do not add a job table that is
   claimed by polling. Handlers must be idempotent.
