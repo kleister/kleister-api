@@ -3,12 +3,12 @@ package v1
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/rs/zerolog/log"
 )
 
 // contextKey provides a type for use with context.WithValue.
@@ -49,11 +49,12 @@ func (a *API) MinecraftToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "MinecraftToContext").
-				Str("minecraft", id).
-				Msg("Failed to load minecraft")
+			slog.Error(
+				"Failed to load minecraft",
+				slog.Any("error", err),
+				slog.String("action", "MinecraftToContext"),
+				slog.String("minecraft", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load minecraft"),
@@ -105,11 +106,12 @@ func (a *API) ForgeToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "ForgeToContext").
-				Str("forge", id).
-				Msg("Failed to load forge")
+			slog.Error(
+				"Failed to load forge",
+				slog.Any("error", err),
+				slog.String("action", "ForgeToContext"),
+				slog.String("forge", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load forge"),
@@ -161,11 +163,12 @@ func (a *API) NeoforgeToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "NeoforgeToContext").
-				Str("neoforge", id).
-				Msg("Failed to load neoforge")
+			slog.Error(
+				"Failed to load neoforge",
+				slog.Any("error", err),
+				slog.String("action", "NeoforgeToContext"),
+				slog.String("neoforge", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load neoforge"),
@@ -217,11 +220,12 @@ func (a *API) QuiltToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "QuiltToContext").
-				Str("quilt", id).
-				Msg("Failed to load quilt")
+			slog.Error(
+				"Failed to load quilt",
+				slog.Any("error", err),
+				slog.String("action", "QuiltToContext"),
+				slog.String("quilt", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load quilt"),
@@ -273,11 +277,12 @@ func (a *API) FabricToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "FabricToContext").
-				Str("fabric", id).
-				Msg("Failed to load fabric")
+			slog.Error(
+				"Failed to load fabric",
+				slog.Any("error", err),
+				slog.String("action", "FabricToContext"),
+				slog.String("fabric", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load fabric"),
@@ -329,11 +334,12 @@ func (a *API) PackToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "PackToContext").
-				Str("pack", id).
-				Msg("Failed to load pack")
+			slog.Error(
+				"Failed to load pack",
+				slog.Any("error", err),
+				slog.String("action", "PackToContext"),
+				slog.String("pack", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load pack"),
@@ -397,12 +403,13 @@ func (a *API) BuildToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "BuildToContext").
-				Str("pack", pack.ID).
-				Str("build", id).
-				Msg("Failed to load build")
+			slog.Error(
+				"Failed to load build",
+				slog.Any("error", err),
+				slog.String("action", "BuildToContext"),
+				slog.String("pack", pack.ID),
+				slog.String("build", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load build"),
@@ -454,11 +461,12 @@ func (a *API) ModToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "ModToContext").
-				Str("mod", id).
-				Msg("Failed to load mod")
+			slog.Error(
+				"Failed to load mod",
+				slog.Any("error", err),
+				slog.String("action", "ModToContext"),
+				slog.String("mod", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load mod"),
@@ -522,11 +530,12 @@ func (a *API) VersionToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "VersionToContext").
-				Str("version", id).
-				Msg("Failed to load version")
+			slog.Error(
+				"Failed to load version",
+				slog.Any("error", err),
+				slog.String("action", "VersionToContext"),
+				slog.String("version", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load version"),
@@ -578,11 +587,12 @@ func (a *API) GroupToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "GroupToContext").
-				Str("group", id).
-				Msg("Failed to load group")
+			slog.Error(
+				"Failed to load group",
+				slog.Any("error", err),
+				slog.String("action", "GroupToContext"),
+				slog.String("group", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load group"),
@@ -634,11 +644,12 @@ func (a *API) UserToContext(next http.Handler) http.Handler {
 				return
 			}
 
-			log.Error().
-				Err(err).
-				Str("action", "UserToContext").
-				Str("user", id).
-				Msg("Failed to load user")
+			slog.Error(
+				"Failed to load user",
+				slog.Any("error", err),
+				slog.String("action", "UserToContext"),
+				slog.String("user", id),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to load user"),

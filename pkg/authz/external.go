@@ -3,8 +3,13 @@ package authz
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"os"
+	"strings"
 
 	fgaSdk "github.com/openfga/go-sdk"
 	fgaClient "github.com/openfga/go-sdk/client"
@@ -14,8 +19,8 @@ import (
 	"github.com/kleister/kleister-api/pkg/config"
 )
 
-// external wraps a client talking to a standalone OpenFGA service, used for
-// larger deployments that run OpenFGA as its own service.
+// external implements Checker by talking to a standalone OpenFGA service over
+// the official SDK, used for larger deployments that run OpenFGA on its own.
 type external struct {
 	client  *fgaClient.OpenFgaClient
 	storeID string
@@ -29,27 +34,33 @@ func newExternal(cfg config.Authz) (Checker, error) {
 		return nil, fmt.Errorf("authz: api is required for the external driver")
 	}
 
-	clientCfg := &fgaClient.ClientConfiguration{
-		ApiUrl:  cfg.API,
-		StoreId: cfg.Store,
+	httpClient, err := externalHTTPClient(cfg)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// The token is used as it is: secrets (file:// and base64://) are
+	// resolved once, centrally, by config.ResolveSecrets.
+	creds := &credentials.Credentials{
+		Method: credentials.CredentialsMethodNone,
 	}
 
 	if cfg.Token != "" {
-		token, err := config.Value(cfg.Token)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to parse authz token secret: %w", err)
-		}
-
-		clientCfg.Credentials = &credentials.Credentials{
+		creds = &credentials.Credentials{
 			Method: credentials.CredentialsMethodApiToken,
 			Config: &credentials.Config{
-				ApiToken: token,
+				ApiToken: cfg.Token,
 			},
 		}
 	}
 
-	client, err := fgaClient.NewSdkClient(clientCfg)
+	client, err := fgaClient.NewSdkClient(&fgaClient.ClientConfiguration{
+		ApiUrl:      cfg.API,
+		StoreId:     cfg.Store,
+		Credentials: creds,
+		HTTPClient:  httpClient,
+	})
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to create authz client: %w", err)
@@ -67,7 +78,72 @@ func newExternal(cfg config.Authz) (Checker, error) {
 	return e, nil
 }
 
-type compiledModel struct {
+// externalHTTPClient builds the HTTP client of the external service from the
+// TLS settings. It returns nil when TLS is not enabled, so the SDK default
+// applies (which still verifies certificates of an https url). Settings that
+// would be ignored without tls.enabled are refused, as is tls.enabled with a
+// plain http url, instead of silently talking unencrypted.
+func externalHTTPClient(cfg config.Authz) (*http.Client, error) {
+	settings := cfg.TLS
+
+	if !settings.Enabled {
+		if settings.CA != "" || settings.Cert != "" || settings.Key != "" || settings.SkipVerify {
+			return nil, fmt.Errorf("authz: tls settings require tls.enabled")
+		}
+
+		return nil, nil
+	}
+
+	if !strings.HasPrefix(strings.ToLower(cfg.API), "https://") {
+		return nil, fmt.Errorf("authz: tls.enabled requires an https api url")
+	}
+
+	if (settings.Cert == "") != (settings.Key == "") {
+		return nil, fmt.Errorf("authz: tls.cert and tls.key must be set together")
+	}
+
+	tlsConfig := &tls.Config{
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: settings.SkipVerify, //nolint:gosec // opt-in setting that is documented as being for tests only
+	}
+
+	if settings.CA != "" {
+		bundle, err := os.ReadFile(settings.CA)
+
+		if err != nil {
+			return nil, fmt.Errorf("failed to read authz tls ca: %w", err)
+		}
+
+		pool := x509.NewCertPool()
+
+		if !pool.AppendCertsFromPEM(bundle) {
+			return nil, fmt.Errorf("failed to parse authz tls ca: no certificate found")
+		}
+
+		tlsConfig.RootCAs = pool
+	}
+
+	if settings.Cert != "" {
+		pair, err := tls.LoadX509KeyPair(settings.Cert, settings.Key)
+
+		if err != nil {
+			return nil, fmt.Errorf("failed to load authz tls client certificate: %w", err)
+		}
+
+		tlsConfig.Certificates = []tls.Certificate{pair}
+	}
+
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = tlsConfig
+
+	return &http.Client{
+		Transport: transport,
+	}, nil
+}
+
+// externalModel is the JSON form of a compiled authorization model, which is
+// what the SDK talks and what the digest is computed over.
+type externalModel struct {
 	SchemaVersion   string                       `json:"schema_version"`
 	TypeDefinitions []fgaSdk.TypeDefinition      `json:"type_definitions"`
 	Conditions      *map[string]fgaSdk.Condition `json:"conditions,omitempty"`
@@ -84,13 +160,17 @@ func (e *external) bootstrap(ctx context.Context) error {
 		e.storeID = storeID
 	}
 
+	if err := e.client.SetStoreId(e.storeID); err != nil {
+		return fmt.Errorf("failed to set authz store id: %w", err)
+	}
+
 	data, err := transformer.TransformDSLToJSON(modelDSL)
 
 	if err != nil {
 		return fmt.Errorf("failed to compile authorization model: %w", err)
 	}
 
-	var compiled compiledModel
+	var compiled externalModel
 
 	if err := json.Unmarshal([]byte(data), &compiled); err != nil {
 		return fmt.Errorf("failed to parse compiled authorization model: %w", err)
@@ -104,15 +184,15 @@ func (e *external) bootstrap(ctx context.Context) error {
 
 	one := int32(1)
 
+	// Only the newest model counts, see the embedded engine.
 	existing, err := e.client.ReadAuthorizationModels(ctx).
 		Options(fgaClient.ClientReadAuthorizationModelsOptions{
 			PageSize: &one,
-			StoreId:  &e.storeID,
 		}).
 		Execute()
 
 	if err != nil {
-		return fmt.Errorf("failed to read existing authorization models: %w", err)
+		return fmt.Errorf("failed to read authz models: %w", err)
 	}
 
 	if models := existing.GetAuthorizationModels(); len(models) > 0 {
@@ -126,7 +206,7 @@ func (e *external) bootstrap(ctx context.Context) error {
 		if latestDigest == digest {
 			e.modelID = latest.Id
 
-			return nil
+			return e.client.SetAuthorizationModelId(e.modelID)
 		}
 	}
 
@@ -136,29 +216,30 @@ func (e *external) bootstrap(ctx context.Context) error {
 			TypeDefinitions: compiled.TypeDefinitions,
 			Conditions:      compiled.Conditions,
 		}).
-		Options(fgaClient.ClientWriteAuthorizationModelOptions{
-			StoreId: &e.storeID,
-		}).
 		Execute()
 
 	if err != nil {
-		return fmt.Errorf("failed to write authorization model: %w", err)
+		return fmt.Errorf("failed to write authz model: %w", err)
 	}
 
 	e.modelID = written.AuthorizationModelId
+
+	if err := e.client.SetAuthorizationModelId(e.modelID); err != nil {
+		return fmt.Errorf("failed to set authz model id: %w", err)
+	}
 
 	return nil
 }
 
 func canonicalDigest(schemaVersion string, typeDefinitions []fgaSdk.TypeDefinition, conditions *map[string]fgaSdk.Condition) (string, error) {
-	data, err := json.Marshal(compiledModel{
+	data, err := json.Marshal(externalModel{
 		SchemaVersion:   schemaVersion,
 		TypeDefinitions: typeDefinitions,
 		Conditions:      conditions,
 	})
 
 	if err != nil {
-		return "", fmt.Errorf("failed to marshal authorization model: %w", err)
+		return "", fmt.Errorf("failed to marshal authz model: %w", err)
 	}
 
 	sum := sha256.Sum256(data)
@@ -166,22 +247,38 @@ func canonicalDigest(schemaVersion string, typeDefinitions []fgaSdk.TypeDefiniti
 	return fmt.Sprintf("%x", sum[:]), nil
 }
 
+// resolveStore finds the store by its name, across all pages, and creates it
+// when it does not exist yet, see the embedded engine.
 func (e *external) resolveStore(ctx context.Context) (string, error) {
 	name := storeName
 
-	existing, err := e.client.ListStores(ctx).
-		Options(fgaClient.ClientListStoresOptions{
+	var token string
+
+	for {
+		opts := fgaClient.ClientListStoresOptions{
 			Name: &name,
-		}).
-		Execute()
+		}
 
-	if err != nil {
-		return "", fmt.Errorf("failed to list authz stores: %w", err)
-	}
+		if token != "" {
+			opts.ContinuationToken = &token
+		}
 
-	for _, s := range existing.GetStores() {
-		if s.Name == storeName {
-			return s.Id, nil
+		existing, err := e.client.ListStores(ctx).Options(opts).Execute()
+
+		if err != nil {
+			return "", fmt.Errorf("failed to list authz stores: %w", err)
+		}
+
+		for _, s := range existing.GetStores() {
+			if s.Name == storeName {
+				return s.Id, nil
+			}
+		}
+
+		token = existing.GetContinuationToken()
+
+		if token == "" {
+			break
 		}
 	}
 
@@ -212,72 +309,76 @@ func (e *external) Check(ctx context.Context, subject, relation, object string) 
 		Execute()
 
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("failed to check authorization: %w", err)
 	}
 
 	return resp.GetAllowed(), nil
 }
 
 func (e *external) Write(ctx context.Context, tuples ...TupleKey) error {
-	if len(tuples) == 0 {
-		return nil
+	for _, batch := range batches(tuples) {
+		writes := make([]fgaClient.ClientTupleKey, 0, len(batch))
+
+		for _, t := range batch {
+			writes = append(writes, fgaClient.ClientTupleKey{
+				User:     t.Subject,
+				Relation: t.Relation,
+				Object:   t.Object,
+			})
+		}
+
+		_, err := e.client.Write(ctx).
+			Body(fgaClient.ClientWriteRequest{
+				Writes: writes,
+			}).
+			Options(fgaClient.ClientWriteOptions{
+				StoreId:              &e.storeID,
+				AuthorizationModelId: &e.modelID,
+				Conflict: fgaClient.ClientWriteConflictOptions{
+					OnDuplicateWrites: fgaClient.CLIENT_WRITE_REQUEST_ON_DUPLICATE_WRITES_IGNORE,
+				},
+			}).
+			Execute()
+
+		if err != nil {
+			return fmt.Errorf("failed to write authz tuples: %w", err)
+		}
 	}
 
-	writes := make([]fgaClient.ClientTupleKey, 0, len(tuples))
-
-	for _, t := range tuples {
-		writes = append(writes, fgaClient.ClientTupleKey{
-			User:     t.Subject,
-			Relation: t.Relation,
-			Object:   t.Object,
-		})
-	}
-
-	_, err := e.client.Write(ctx).
-		Body(fgaClient.ClientWriteRequest{
-			Writes: writes,
-		}).
-		Options(fgaClient.ClientWriteOptions{
-			StoreId:              &e.storeID,
-			AuthorizationModelId: &e.modelID,
-			Conflict: fgaClient.ClientWriteConflictOptions{
-				OnDuplicateWrites: fgaClient.CLIENT_WRITE_REQUEST_ON_DUPLICATE_WRITES_IGNORE,
-			},
-		}).
-		Execute()
-
-	return err
+	return nil
 }
 
 func (e *external) Delete(ctx context.Context, tuples ...TupleKey) error {
-	if len(tuples) == 0 {
-		return nil
+	for _, batch := range batches(tuples) {
+		deletes := make([]fgaClient.ClientTupleKeyWithoutCondition, 0, len(batch))
+
+		for _, t := range batch {
+			deletes = append(deletes, fgaClient.ClientTupleKeyWithoutCondition{
+				User:     t.Subject,
+				Relation: t.Relation,
+				Object:   t.Object,
+			})
+		}
+
+		_, err := e.client.Write(ctx).
+			Body(fgaClient.ClientWriteRequest{
+				Deletes: deletes,
+			}).
+			Options(fgaClient.ClientWriteOptions{
+				StoreId:              &e.storeID,
+				AuthorizationModelId: &e.modelID,
+				Conflict: fgaClient.ClientWriteConflictOptions{
+					OnMissingDeletes: fgaClient.CLIENT_WRITE_REQUEST_ON_MISSING_DELETES_IGNORE,
+				},
+			}).
+			Execute()
+
+		if err != nil {
+			return fmt.Errorf("failed to delete authz tuples: %w", err)
+		}
 	}
 
-	deletes := make([]fgaClient.ClientTupleKeyWithoutCondition, 0, len(tuples))
-
-	for _, t := range tuples {
-		deletes = append(deletes, fgaClient.ClientTupleKeyWithoutCondition{
-			User:     t.Subject,
-			Relation: t.Relation,
-			Object:   t.Object,
-		})
-	}
-
-	_, err := e.client.Write(ctx).
-		Body(fgaClient.ClientWriteRequest{
-			Deletes: deletes,
-		}).
-		Options(fgaClient.ClientWriteOptions{
-			StoreId:              &e.storeID,
-			AuthorizationModelId: &e.modelID,
-			Conflict: fgaClient.ClientWriteConflictOptions{
-				OnMissingDeletes: fgaClient.CLIENT_WRITE_REQUEST_ON_MISSING_DELETES_IGNORE,
-			},
-		}).
-		Execute()
-
-	return err
+	return nil
 }
 
 func (e *external) Read(ctx context.Context, object string, relations ...string) ([]TupleKey, error) {
@@ -294,6 +395,8 @@ func (e *external) ReadAll(ctx context.Context) ([]TupleKey, error) {
 	return e.read(ctx, fgaClient.ClientReadRequest{})
 }
 
+// read pages through every tuple matching body, keeping only the given
+// relations when any are provided.
 func (e *external) read(ctx context.Context, body fgaClient.ClientReadRequest, relations ...string) ([]TupleKey, error) {
 	wanted := make(map[string]bool, len(relations))
 
@@ -301,10 +404,9 @@ func (e *external) read(ctx context.Context, body fgaClient.ClientReadRequest, r
 		wanted[r] = true
 	}
 
-	var (
-		token string
-		out   []TupleKey
-	)
+	results := make([]TupleKey, 0)
+
+	var token string
 
 	for {
 		opts := fgaClient.ClientReadOptions{
@@ -321,7 +423,7 @@ func (e *external) read(ctx context.Context, body fgaClient.ClientReadRequest, r
 			Execute()
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to read authz tuples: %w", err)
 		}
 
 		for _, tuple := range resp.Tuples {
@@ -331,7 +433,7 @@ func (e *external) read(ctx context.Context, body fgaClient.ClientReadRequest, r
 				continue
 			}
 
-			out = append(out, TupleKey{
+			results = append(results, TupleKey{
 				Object:    key.Object,
 				Relation:  key.Relation,
 				Subject:   key.User,
@@ -342,11 +444,9 @@ func (e *external) read(ctx context.Context, body fgaClient.ClientReadRequest, r
 		token = resp.ContinuationToken
 
 		if token == "" {
-			break
+			return results, nil
 		}
 	}
-
-	return out, nil
 }
 
 func (e *external) ListObjects(ctx context.Context, subject, relation, objectType string) ([]string, error) {
@@ -363,18 +463,18 @@ func (e *external) ListObjects(ctx context.Context, subject, relation, objectTyp
 		Execute()
 
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list authz objects: %w", err)
 	}
 
 	return resp.Objects, nil
 }
 
 func (e *external) Ready(ctx context.Context) error {
-	_, err := e.client.ListStores(ctx).
-		Options(fgaClient.ClientListStoresOptions{}).
-		Execute()
+	if _, err := e.client.ListStores(ctx).Options(fgaClient.ClientListStoresOptions{}).Execute(); err != nil {
+		return fmt.Errorf("authz server is not ready: %w", err)
+	}
 
-	return err
+	return nil
 }
 
 func (e *external) Close() error {

@@ -42,6 +42,20 @@ func (m *MockUpload) EXPECT() *MockUploadMockRecorder {
 	return m.recorder
 }
 
+// Check mocks base method.
+func (m *MockUpload) Check(arg0 context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Check", arg0)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Check indicates an expected call of Check.
+func (mr *MockUploadMockRecorder) Check(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Check", reflect.TypeOf((*MockUpload)(nil).Check), arg0)
+}
+
 // Close mocks base method.
 func (m *MockUpload) Close() error {
 	m.ctrl.T.Helper()
@@ -85,10 +99,10 @@ func (mr *MockUploadMockRecorder) Handler(arg0 any) *gomock.Call {
 }
 
 // Info mocks base method.
-func (m *MockUpload) Info() map[string]any {
+func (m *MockUpload) Info() []any {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Info")
-	ret0, _ := ret[0].(map[string]any)
+	ret0, _ := ret[0].([]any)
 	return ret0
 }
 

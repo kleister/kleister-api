@@ -16,6 +16,17 @@ var (
 	generatedEncryptPassphrase = secret.Generate(32)
 )
 
+// The defaults of the tracing section.
+const (
+	// DefaultTracingEndpoint is the OTLP/HTTP URL of the trace collector, empty
+	// exports no traces.
+	DefaultTracingEndpoint = ""
+
+	// DefaultTracingSampleRatio is the share of new traces that is recorded,
+	// all of them (the chart records 10%).
+	DefaultTracingSampleRatio = 1.0
+)
+
 // Defaults returns the default of every setting, the single source of truth
 // for flags, viper and the example configuration. The first block is the
 // shared platform baseline, the second one what this project changes or adds.
@@ -33,6 +44,7 @@ func Defaults() *Config {
 	}
 
 	c.Metrics = Metrics{Addr: "0.0.0.0:8000"}
+	c.Tracing = Tracing{Endpoint: DefaultTracingEndpoint, SampleRatio: DefaultTracingSampleRatio}
 	c.Logs = Logs{Level: "info", Pretty: true, Color: true}
 
 	c.Auth = Auth{

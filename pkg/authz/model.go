@@ -13,6 +13,10 @@ import (
 //go:embed model.fga
 var modelDSL string
 
+// storeName is the deterministic OpenFGA store name, looked up (or created)
+// by name on boot rather than persisting a generated store id.
+const storeName = "kleister"
+
 // compileModel compiles the embedded DSL authorization model (model.fga)
 // into its proto representation. The DSL file is the single source of truth
 // for the authorization model and is checked into git like a migration; the

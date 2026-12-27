@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 
@@ -13,7 +14,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 	"github.com/vincent-petithory/dataurl"
 )
 
@@ -38,11 +38,12 @@ func (a *API) ListVersions(w http.ResponseWriter, r *http.Request, _ ModID, para
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("action", "ListVersions").
-			Msg("Failed to load mods")
+		slog.Error(
+			"Failed to load mods",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("action", "ListVersions"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load mods"),
@@ -83,11 +84,12 @@ func (a *API) CreateVersion(w http.ResponseWriter, r *http.Request, _ ModID) {
 	body := &CreateVersionBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("action", "CreateVersion").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("action", "CreateVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -115,11 +117,12 @@ func (a *API) CreateVersion(w http.ResponseWriter, r *http.Request, _ ModID) {
 		)
 
 		if err != nil {
-			log.Error().
-				Err(err).
-				Str("mod", mod.ID).
-				Str("action", "CreateVersion").
-				Msg("Failed to decode upload")
+			slog.Error(
+				"Failed to decode upload",
+				slog.Any("error", err),
+				slog.String("mod", mod.ID),
+				slog.String("action", "CreateVersion"),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to decode upload"),
@@ -161,11 +164,12 @@ func (a *API) CreateVersion(w http.ResponseWriter, r *http.Request, _ ModID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("action", "CreateVersion").
-			Msg("Failed to create version")
+		slog.Error(
+			"Failed to create version",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("action", "CreateVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to create version"),
@@ -190,12 +194,13 @@ func (a *API) UpdateVersion(w http.ResponseWriter, r *http.Request, _ ModID, _ V
 	body := &UpdateVersionBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("action", "UpdateVersion").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("action", "UpdateVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -219,11 +224,12 @@ func (a *API) UpdateVersion(w http.ResponseWriter, r *http.Request, _ ModID, _ V
 		)
 
 		if err != nil {
-			log.Error().
-				Err(err).
-				Str("mod", mod.ID).
-				Str("action", "CreateVersion").
-				Msg("Failed to decode upload")
+			slog.Error(
+				"Failed to decode upload",
+				slog.Any("error", err),
+				slog.String("mod", mod.ID),
+				slog.String("action", "CreateVersion"),
+			)
 
 			a.RenderNotify(w, r, Notification{
 				Message: ToPtr("Failed to decode upload"),
@@ -265,12 +271,13 @@ func (a *API) UpdateVersion(w http.ResponseWriter, r *http.Request, _ ModID, _ V
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("action", "UpdateVersion").
-			Msg("Failed to update version")
+		slog.Error(
+			"Failed to update version",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("action", "UpdateVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update version"),
@@ -298,12 +305,13 @@ func (a *API) DeleteVersion(w http.ResponseWriter, r *http.Request, _ ModID, _ V
 		mod,
 		record.ID,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("action", "DeleteVersion").
-			Msg("Failed to delete version")
+		slog.Error(
+			"Failed to delete version",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("action", "DeleteVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete version"),
@@ -342,12 +350,13 @@ func (a *API) ListVersionBuilds(w http.ResponseWriter, r *http.Request, _ ModID,
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("action", "ListVersionBuilds").
-			Msg("Failed to load version builds")
+		slog.Error(
+			"Failed to load version builds",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("action", "ListVersionBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load version builds"),
@@ -380,12 +389,13 @@ func (a *API) AttachVersionToBuild(w http.ResponseWriter, r *http.Request, _ Mod
 	body := &VersionBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("action", "AttachVersionToBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("action", "AttachVersionToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -433,14 +443,15 @@ func (a *API) AttachVersionToBuild(w http.ResponseWriter, r *http.Request, _ Mod
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "AttachVersionToBuild").
-			Msg("Failed to attach version to build")
+		slog.Error(
+			"Failed to attach version to build",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "AttachVersionToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach version to build"),
@@ -464,12 +475,13 @@ func (a *API) DeleteVersionFromBuild(w http.ResponseWriter, r *http.Request, _ M
 	body := &VersionBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("action", "DeleteVersionFromBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("action", "DeleteVersionFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -517,14 +529,15 @@ func (a *API) DeleteVersionFromBuild(w http.ResponseWriter, r *http.Request, _ M
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", mod.ID).
-			Str("version", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "DeleteUserFromGroup").
-			Msg("Failed to drop version from build")
+		slog.Error(
+			"Failed to drop version from build",
+			slog.Any("error", err),
+			slog.String("mod", mod.ID),
+			slog.String("version", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "DeleteUserFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -600,10 +613,11 @@ func (a *API) convertVersionFile(record *model.VersionFile) VersionFile {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("avataer", record.ID).
-			Msg("Failed to generate version link")
+		slog.Error(
+			"Failed to generate version link",
+			slog.Any("error", err),
+			slog.String("avataer", record.ID),
+		)
 	}
 
 	result := VersionFile{

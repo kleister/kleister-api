@@ -13,7 +13,6 @@ const (
 
 	QueueDriverEmbedded = "embedded"
 	QueueDriverNATS     = "nats"
-	QueueDriverRedis    = "redis"
 
 	QueueStoreFile   = "file"
 	QueueStoreMemory = "memory"
@@ -69,6 +68,14 @@ type Metrics struct {
 	Pprof bool `mapstructure:"pprof"`
 }
 
+// Tracing defines the OpenTelemetry export.
+type Tracing struct {
+	// OTLP/HTTP URL of the trace collector like http://otel-collector:4318, empty exports no traces (trace contexts are still propagated and logged).
+	Endpoint string `mapstructure:"endpoint"`
+	// Share of new traces that is recorded, 0 to 1.
+	SampleRatio float64 `mapstructure:"sample_ratio"`
+}
+
 // Logs defines the level and color for log configuration.
 type Logs struct {
 	// Log level: panic, fatal, error, warn, info, debug or trace.
@@ -103,8 +110,8 @@ type QueueEmbedded struct {
 
 // Queue defines the job queue and broker configuration.
 type Queue struct {
-	// Queue driver: embedded, nats or redis.
-	Driver string `mapstructure:"driver" jsonschema:"enum=embedded,enum=nats,enum=redis"`
+	// Queue driver: embedded or nats.
+	Driver string `mapstructure:"driver" jsonschema:"enum=embedded,enum=nats"`
 	// Address of the external queue.
 	Address string `mapstructure:"address"`
 	// Username of the external queue.

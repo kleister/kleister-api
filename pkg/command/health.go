@@ -2,12 +2,14 @@ package command
 
 import (
 	"fmt"
-	"github.com/kleister/kleister-api/pkg/command/flags"
-	"github.com/kleister/kleister-api/pkg/config"
+	"log/slog"
 	"net/http"
 	"os"
 
-	"github.com/rs/zerolog/log"
+	"github.com/kleister/kleister-api/pkg/command/common"
+	"github.com/kleister/kleister-api/pkg/command/flags"
+	"github.com/kleister/kleister-api/pkg/config"
+
 	"github.com/spf13/cobra"
 )
 
@@ -35,24 +37,22 @@ func healthAction(_ *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Msg("Failed to request health check")
-
-		os.Exit(1)
+		common.Fail(err, "Failed to request health check")
 	}
 
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != 200 {
-		log.Error().
-			Int("code", resp.StatusCode).
-			Msg("Health seems to be in bad state")
+		slog.Error(
+			"Health seems to be in bad state",
+			slog.Int("code", resp.StatusCode),
+		)
 
 		os.Exit(1)
 	}
 
-	log.Debug().
-		Int("code", resp.StatusCode).
-		Msg("Health check seems to be fine")
+	slog.Debug(
+		"Health check seems to be fine",
+		slog.Int("code", resp.StatusCode),
+	)
 }

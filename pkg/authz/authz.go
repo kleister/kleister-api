@@ -1,6 +1,6 @@
-// Package authz provides the authorization abstraction used to replace the
-// former flat-role permission mapping tables with OpenFGA relationship
-// tuples.
+// Package authz provides the authorization abstraction on top of OpenFGA
+// relationship tuples, backed either by an embedded in-process engine or by
+// an external OpenFGA service.
 package authz
 
 //go:generate mockgen -source authz.go -destination mock.go -package authz
@@ -14,7 +14,7 @@ import (
 
 // TupleKey defines a relationship tuple between a subject and an object.
 type TupleKey struct {
-	// Object is the target of the relation, e.g. "pack:01ABC".
+	// Object is the target of the relation, e.g. "<type>:01ABC".
 	Object string
 
 	// Relation is the relation name, e.g. "owner", "admin", "user" or
@@ -76,9 +76,64 @@ type Checker interface {
 // the database engine of the embedded one (sqlite3, mysql, mariadb, postgres,
 // postgresql, the same names config.Database accepts).
 func New(cfg config.Authz) (Checker, error) {
+	var (
+		checker Checker
+		err     error
+	)
+
 	if cfg.IsExternal() {
-		return newExternal(cfg)
+		checker, err = newExternal(cfg)
+	} else {
+		checker, err = newEmbedded(cfg)
 	}
 
-	return newEmbedded(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	return traced{Checker: checker}, nil
+}
+
+// maxTuplesPerWrite is the per-request limit of tuple writes and deletes the
+// authorization server applies by default; larger batches are split into
+// several requests (each one atomic, the batch as a whole is not).
+const maxTuplesPerWrite = 100
+
+// uniqueTuples drops repeated tuples while keeping the order, since the
+// authorization server rejects a request that names the same tuple twice even
+// though writing an already stored tuple is fine.
+func uniqueTuples(tuples []TupleKey) []TupleKey {
+	seen := make(map[TupleKey]struct{}, len(tuples))
+	out := make([]TupleKey, 0, len(tuples))
+
+	for _, tuple := range tuples {
+		key := TupleKey{
+			Object:   tuple.Object,
+			Relation: tuple.Relation,
+			Subject:  tuple.Subject,
+		}
+
+		if _, ok := seen[key]; ok {
+			continue
+		}
+
+		seen[key] = struct{}{}
+		out = append(out, key)
+	}
+
+	return out
+}
+
+// batches splits tuples into chunks the authorization server accepts in one
+// request, after removing duplicates.
+func batches(tuples []TupleKey) [][]TupleKey {
+	tuples = uniqueTuples(tuples)
+
+	out := make([][]TupleKey, 0, len(tuples)/maxTuplesPerWrite+1)
+
+	for i := 0; i < len(tuples); i += maxTuplesPerWrite {
+		out = append(out, tuples[i:min(i+maxTuplesPerWrite, len(tuples))])
+	}
+
+	return out
 }

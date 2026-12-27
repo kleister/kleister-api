@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,10 +23,11 @@ type FileUpload struct {
 }
 
 // Info prepares some informational message about the handler.
-func (u *FileUpload) Info() map[string]interface{} {
-	result := make(map[string]interface{})
-	result["driver"] = "file"
-	result["path"] = u.path
+func (u *FileUpload) Info() []any {
+	result := []any{
+		slog.String("driver", "file"),
+		slog.String("path", u.path),
+	}
 
 	return result
 }
@@ -54,6 +56,25 @@ func (u *FileUpload) Prepare() (Upload, error) {
 // Close simply closes the upload handler.
 func (u *FileUpload) Close() error {
 	return u.root.Close()
+}
+
+// Check verifies that the upload path is still reachable and writable.
+func (u *FileUpload) Check(_ context.Context) error {
+	file, err := os.CreateTemp(u.root.Name(), ".check-*")
+
+	if err != nil {
+		return err
+	}
+
+	name := file.Name()
+
+	if err := file.Close(); err != nil {
+		_ = os.Remove(name)
+
+		return err
+	}
+
+	return os.Remove(name)
 }
 
 // Upload stores an attachment within the defined S3 bucket.

@@ -2,9 +2,9 @@ package forge
 
 import (
 	"errors"
+	"log/slog"
 
 	"github.com/kleister/go-forge/version"
-	"github.com/rs/zerolog/log"
 )
 
 var (
@@ -17,11 +17,12 @@ func FetchRemote() (version.Versions, error) {
 	result, err := version.FromDefault()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("service", "forge").
-			Str("method", "fetch").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("service", "forge"),
+			slog.String("method", "fetch"),
+		)
 
 		return nil, ErrSyncUnavailable
 	}

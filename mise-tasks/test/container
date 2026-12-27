@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+#MISE description="Start or remove a throwaway test service in a container on a random loopback port"
+#USAGE arg "<command>" help="up or down"
+#USAGE arg "<service>" var=#true help="up: postgres, mariadb, redis, nats, openfga or rustfs; down: container names"
+#
+# The mise daemons (`mise daemons start …`) belong to the developer's own work.
+# Agents and their test runs use this task instead: a container of its own with
+# a random port bound to 127.0.0.1, an exact image from hack/containers.env,
+# no volumes (the data lives in the container and is gone with it) and static
+# credentials for local use only.
+#
+#   mise run test:container up postgres   prints the container name and the
+#                                         settings to hand to the test run
+#   mise run test:container down NAME…    removes containers of this task only
+#
+# stdout carries `NAME=…` (the container) and `KEY=value` lines (the settings),
+# everything else goes to stderr. The caller removes what it started.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck disable=SC1091
+. "$root/hack/containers.env"
+
+prefix="kleister-api-test-"
+label="kleister-api.test=1"
+
+log() { printf '%s\n' "$*" >&2; }
+
+random() { od -An -N3 -tx1 /dev/urandom | tr -d ' \n'; }
+
+hostport() { docker port "$1" "$2/tcp" | head -n1 | sed 's/.*://'; }
+
+waittcp() {
+  local port="$1" i
+  for i in $(seq 1 120); do
+    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then return 0; fi
+    sleep 1
+  done
+  log "port $port did not open in time"
+  return 1
+}
+
+waitfor() {
+  local i
+  for i in $(seq 1 120); do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  log "service did not become ready in time"
+  return 1
+}
+
+run() {
+  local name="$1"
+  shift
+  docker run -d --rm --name "$name" --label "$label" "$@" >/dev/null
+}
+
+up() {
+  local service="$1" name port
+  name="${prefix}${service}-$(random)"
+
+  case "$service" in
+    postgres)
+      run "$name" -p 127.0.0.1::5432 \
+        -e POSTGRES_USER=kleister -e POSTGRES_PASSWORD=kleister -e POSTGRES_DB=kleister \
+        --tmpfs /var/lib/postgresql \
+        "$POSTGRES_IMAGE" -c max_connections=1000 -c fsync=off
+      port="$(hostport "$name" 5432)"
+      waitfor docker exec "$name" pg_isready -h 127.0.0.1 -U kleister
+      # The second ready check: the first one passes during the init restart.
+      sleep 2
+      waitfor docker exec "$name" pg_isready -h 127.0.0.1 -U kleister
+      printf 'NAME=%s\nKLEISTER_API_TEST_POSTGRES_PORT=%s\n' "$name" "$port"
+      printf 'KLEISTER_API_DATABASE_DRIVER=postgres\nKLEISTER_API_DATABASE_ADDRESS=127.0.0.1\nKLEISTER_API_DATABASE_PORT=%s\n' "$port"
+      printf 'KLEISTER_API_DATABASE_USERNAME=kleister\nKLEISTER_API_DATABASE_PASSWORD=kleister\nKLEISTER_API_DATABASE_NAME=kleister\nKLEISTER_API_DATABASE_OPTIONS=sslmode=disable\n'
+      printf 'KLEISTER_API_AUTHZ_DRIVER=postgres\nKLEISTER_API_AUTHZ_ADDRESS=127.0.0.1\nKLEISTER_API_AUTHZ_PORT=%s\n' "$port"
+      printf 'KLEISTER_API_AUTHZ_USERNAME=kleister\nKLEISTER_API_AUTHZ_PASSWORD=kleister\nKLEISTER_API_AUTHZ_NAME=kleister\nKLEISTER_API_AUTHZ_OPTIONS=sslmode=disable\n'
+      ;;
+    mariadb)
+      run "$name" -p 127.0.0.1::3306 \
+        -e MARIADB_USER=kleister -e MARIADB_PASSWORD=kleister -e MARIADB_ROOT_PASSWORD=kleister -e MARIADB_DATABASE=kleister \
+        --tmpfs /var/lib/mysql \
+        "$MARIADB_IMAGE"
+      port="$(hostport "$name" 3306)"
+      waitfor docker exec "$name" healthcheck.sh --connect --innodb_initialized
+      printf 'NAME=%s\nKLEISTER_API_TEST_MARIADB_PORT=%s\n' "$name" "$port"
+      printf 'KLEISTER_API_DATABASE_DRIVER=mariadb\nKLEISTER_API_DATABASE_ADDRESS=127.0.0.1\nKLEISTER_API_DATABASE_PORT=%s\n' "$port"
+      printf 'KLEISTER_API_DATABASE_USERNAME=kleister\nKLEISTER_API_DATABASE_PASSWORD=kleister\nKLEISTER_API_DATABASE_NAME=kleister\n'
+      ;;
+    redis)
+      run "$name" -p 127.0.0.1::6379 "$REDIS_IMAGE"
+      port="$(hostport "$name" 6379)"
+      waitfor docker exec "$name" redis-cli ping
+      printf 'NAME=%s\nKLEISTER_API_RATELIMIT_ENABLED=true\nKLEISTER_API_RATELIMIT_DRIVER=redis\nKLEISTER_API_RATELIMIT_ADDRESS=127.0.0.1:%s\n' "$name" "$port"
+      ;;
+    openfga)
+      # In-memory datastore: the data is gone with the container, like the others.
+      run "$name" -p 127.0.0.1::8080 -e OPENFGA_DATASTORE_ENGINE=memory "$OPENFGA_IMAGE" run
+      port="$(hostport "$name" 8080)"
+      waitfor curl -fsS "http://127.0.0.1:$port/healthz"
+      printf 'NAME=%s\nKLEISTER_API_AUTHZ_MODE=external\nKLEISTER_API_AUTHZ_API=http://127.0.0.1:%s\n' "$name" "$port"
+      ;;
+    nats)
+      run "$name" -p 127.0.0.1::4222 "$NATS_IMAGE" -js
+      port="$(hostport "$name" 4222)"
+      waittcp "$port"
+      printf 'NAME=%s\nKLEISTER_API_QUEUE_DRIVER=nats\nKLEISTER_API_QUEUE_ADDRESS=nats://127.0.0.1:%s\n' "$name" "$port"
+      ;;
+    rustfs)
+      run "$name" -p 127.0.0.1::9100 \
+        -e RUSTFS_ACCESS_KEY=WMHJQCKGKWUW1CRGPQ8Y \
+        -e RUSTFS_SECRET_KEY=CKchNYh6D1mn1Vs6XMfnDmuK76PZ3XE3vF56LDS0 \
+        -e RUSTFS_ADDRESS=:9100 \
+        "$RUSTFS_IMAGE"
+      port="$(hostport "$name" 9100)"
+      waittcp "$port"
+      AWS_ACCESS_KEY_ID=WMHJQCKGKWUW1CRGPQ8Y \
+        AWS_SECRET_ACCESS_KEY=CKchNYh6D1mn1Vs6XMfnDmuK76PZ3XE3vF56LDS0 \
+        AWS_DEFAULT_REGION=us-east-1 \
+        waitfor s5cmd --endpoint-url "http://127.0.0.1:$port" mb s3://kleister
+      printf 'NAME=%s\nKLEISTER_API_UPLOAD_DRIVER=s3\nKLEISTER_API_UPLOAD_ENDPOINT=http://127.0.0.1:%s\n' "$name" "$port"
+      printf 'KLEISTER_API_UPLOAD_REGION=us-east-1\nKLEISTER_API_UPLOAD_BUCKET=kleister\nKLEISTER_API_UPLOAD_PATHSTYLE=true\nKLEISTER_API_UPLOAD_PATH=uploads/\n'
+      printf 'KLEISTER_API_UPLOAD_ACCESS=WMHJQCKGKWUW1CRGPQ8Y\nKLEISTER_API_UPLOAD_SECRET=CKchNYh6D1mn1Vs6XMfnDmuK76PZ3XE3vF56LDS0\n'
+      ;;
+    *)
+      log "unknown service: $service (postgres, mariadb, redis, nats, openfga, rustfs)"
+      return 2
+      ;;
+  esac
+}
+
+down() {
+  local name
+  for name in "$@"; do
+    case "$name" in
+      "${prefix}"*) ;;
+      *)
+        log "refusing $name: not a container of this task"
+        return 2
+        ;;
+    esac
+    if [ -n "$(docker ps -aq --filter "name=^${name}\$" --filter "label=$label")" ]; then
+      docker rm -f "$name" >/dev/null
+      log "removed $name"
+    else
+      log "no container $name of this task"
+    fi
+  done
+}
+
+command="${usage_command:-${1:-}}"
+shift || true
+
+case "$command" in
+  up)
+    [ "$#" -ge 1 ] || { log "usage: test:container up <service>…"; exit 2; }
+    for service in "$@"; do up "$service" || { log "start of $service failed"; exit 1; }; done
+    ;;
+  down)
+    [ "$#" -ge 1 ] || { log "usage: test:container down <name>… (a name of the up output)"; exit 2; }
+    down "$@"
+    ;;
+  *)
+    log "usage: test:container up <service>… | down <name>…"
+    exit 2
+    ;;
+esac

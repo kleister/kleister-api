@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 
@@ -12,7 +13,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 )
 
 // ListPacks implements the v1.ServerInterface.
@@ -34,10 +34,11 @@ func (a *API) ListPacks(w http.ResponseWriter, r *http.Request, params ListPacks
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListPacks").
-			Msg("Failed to load packs")
+		slog.Error(
+			"Failed to load packs",
+			slog.Any("error", err),
+			slog.String("action", "ListPacks"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load packs"),
@@ -76,10 +77,11 @@ func (a *API) CreatePack(w http.ResponseWriter, r *http.Request) {
 	body := &CreatePackBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "CreatePack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("action", "CreatePack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -135,10 +137,11 @@ func (a *API) CreatePack(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("action", "CreatePack").
-			Msg("Failed to create pack")
+		slog.Error(
+			"Failed to create pack",
+			slog.Any("error", err),
+			slog.String("action", "CreatePack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to create pack"),
@@ -160,11 +163,12 @@ func (a *API) UpdatePack(w http.ResponseWriter, r *http.Request, _ PackID) {
 	body := &UpdatePackBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "UpdatePack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "UpdatePack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -218,11 +222,12 @@ func (a *API) UpdatePack(w http.ResponseWriter, r *http.Request, _ PackID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "UpdatePack").
-			Msg("Failed to update pack")
+		slog.Error(
+			"Failed to update pack",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "UpdatePack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update pack"),
@@ -248,11 +253,12 @@ func (a *API) DeletePack(w http.ResponseWriter, r *http.Request, _ PackID) {
 		ctx,
 		record.ID,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "DeletePack").
-			Msg("Failed to delete pack")
+		slog.Error(
+			"Failed to delete pack",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "DeletePack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete pack"),
@@ -274,11 +280,12 @@ func (a *API) CreatePackAvatar(w http.ResponseWriter, r *http.Request, _ PackID)
 	record := a.PackFromContext(ctx)
 
 	if err := r.ParseMultipartForm(5 << 20); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "CreatePackAvatar").
-			Msg("Failed to parse multipart")
+		slog.Error(
+			"Failed to parse multipart",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "CreatePackAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to parse multipart"),
@@ -291,11 +298,12 @@ func (a *API) CreatePackAvatar(w http.ResponseWriter, r *http.Request, _ PackID)
 	file, meta, err := r.FormFile("file")
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "CreatePackAvatar").
-			Msg("Failed to load avatar")
+		slog.Error(
+			"Failed to load avatar",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "CreatePackAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load avatar"),
@@ -309,11 +317,12 @@ func (a *API) CreatePackAvatar(w http.ResponseWriter, r *http.Request, _ PackID)
 	buffer, err := a.resizeAvatar(file, meta)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "CreatePackAvatar").
-			Msg("Failed resize avatar")
+		slog.Error(
+			"Failed resize avatar",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "CreatePackAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed resize avatar"),
@@ -332,11 +341,12 @@ func (a *API) CreatePackAvatar(w http.ResponseWriter, r *http.Request, _ PackID)
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "CreatePackAvatar").
-			Msg("Failed to store avatar")
+		slog.Error(
+			"Failed to store avatar",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "CreatePackAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to store avatar"),
@@ -364,11 +374,12 @@ func (a *API) DeletePackAvatar(w http.ResponseWriter, r *http.Request, _ PackID)
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "DeletePackAvatar").
-			Msg("Failed to delete pack avatar")
+		slog.Error(
+			"Failed to delete pack avatar",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "DeletePackAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete pack avatar"),
@@ -406,11 +417,12 @@ func (a *API) ListPackGroups(w http.ResponseWriter, r *http.Request, _ UserID, p
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListPackGroups").
-			Msg("Failed to load pack groups")
+		slog.Error(
+			"Failed to load pack groups",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListPackGroups"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load pack groups"),
@@ -441,11 +453,12 @@ func (a *API) AttachPackToGroup(w http.ResponseWriter, r *http.Request, _ PackID
 	body := &PackGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "AttachPackToGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "AttachPackToGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -514,12 +527,13 @@ func (a *API) AttachPackToGroup(w http.ResponseWriter, r *http.Request, _ PackID
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("group", body.Group).
-			Str("action", "AttachPackToGroup").
-			Msg("Failed to attach user to group")
+		slog.Error(
+			"Failed to attach user to group",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "AttachPackToGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach pack to group"),
@@ -542,11 +556,12 @@ func (a *API) PermitPackGroup(w http.ResponseWriter, r *http.Request, _ UserID) 
 	body := &PackGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "PermitPackGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "PermitPackGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -615,12 +630,13 @@ func (a *API) PermitPackGroup(w http.ResponseWriter, r *http.Request, _ UserID) 
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("group", body.Group).
-			Str("action", "PermitPackGroup").
-			Msg("Failed to update pack group perms")
+		slog.Error(
+			"Failed to update pack group perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "PermitPackGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update pack group perms"),
@@ -643,11 +659,12 @@ func (a *API) DeletePackFromGroup(w http.ResponseWriter, r *http.Request, _ User
 	body := &PackGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "DeletePackFromGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "DeletePackFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -693,12 +710,13 @@ func (a *API) DeletePackFromGroup(w http.ResponseWriter, r *http.Request, _ User
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("group", body.Group).
-			Str("action", "DeletePackFromGroup").
-			Msg("Failed to drop pack from group")
+		slog.Error(
+			"Failed to drop pack from group",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "DeletePackFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -737,11 +755,12 @@ func (a *API) ListPackUsers(w http.ResponseWriter, r *http.Request, _ UserID, pa
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListPackUsers").
-			Msg("Failed to load pack users")
+		slog.Error(
+			"Failed to load pack users",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListPackUsers"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load pack users"),
@@ -772,11 +791,12 @@ func (a *API) AttachPackToUser(w http.ResponseWriter, r *http.Request, _ PackID)
 	body := &PackUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "AttachPackToUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "AttachPackToUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -845,12 +865,13 @@ func (a *API) AttachPackToUser(w http.ResponseWriter, r *http.Request, _ PackID)
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("user", body.User).
-			Str("action", "AttachPackToUser").
-			Msg("Failed to attach user to user")
+		slog.Error(
+			"Failed to attach user to user",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "AttachPackToUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach pack to user"),
@@ -873,11 +894,12 @@ func (a *API) PermitPackUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &PackUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "PermitPackUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "PermitPackUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -946,12 +968,13 @@ func (a *API) PermitPackUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("user", body.User).
-			Str("action", "PermitPackUser").
-			Msg("Failed to update pack user perms")
+		slog.Error(
+			"Failed to update pack user perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "PermitPackUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update pack user perms"),
@@ -974,11 +997,12 @@ func (a *API) DeletePackFromUser(w http.ResponseWriter, r *http.Request, _ UserI
 	body := &PackUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("action", "DeletePackFromUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("action", "DeletePackFromUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1024,12 +1048,13 @@ func (a *API) DeletePackFromUser(w http.ResponseWriter, r *http.Request, _ UserI
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", record.ID).
-			Str("user", body.User).
-			Str("action", "DeletePackFromUser").
-			Msg("Failed to drop pack from user")
+		slog.Error(
+			"Failed to drop pack from user",
+			slog.Any("error", err),
+			slog.String("pack", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "DeletePackFromUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -1093,10 +1118,11 @@ func (a *API) convertPackAvatar(record *model.PackAvatar) PackAvatar {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("avataer", record.ID).
-			Msg("Failed to generate avatar link")
+		slog.Error(
+			"Failed to generate avatar link",
+			slog.Any("error", err),
+			slog.String("avataer", record.ID),
+		)
 	}
 
 	result := PackAvatar{

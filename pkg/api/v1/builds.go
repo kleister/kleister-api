@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -11,7 +12,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 )
 
 // ListBuilds implements the v1.ServerInterface.
@@ -35,11 +35,12 @@ func (a *API) ListBuilds(w http.ResponseWriter, r *http.Request, _ PackID, param
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("action", "ListBuilds").
-			Msg("Failed to load builds")
+		slog.Error(
+			"Failed to load builds",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("action", "ListBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load builds"),
@@ -80,11 +81,12 @@ func (a *API) CreateBuild(w http.ResponseWriter, r *http.Request, _ PackID) {
 	body := &CreateBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("action", "CreateBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("action", "CreateBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -171,11 +173,12 @@ func (a *API) CreateBuild(w http.ResponseWriter, r *http.Request, _ PackID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("action", "CreateBuild").
-			Msg("Failed to create build")
+		slog.Error(
+			"Failed to create build",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("action", "CreateBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to create build"),
@@ -198,12 +201,13 @@ func (a *API) UpdateBuild(w http.ResponseWriter, r *http.Request, _ PackID, _ Bu
 	body := &UpdateBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("action", "UpdateBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("action", "UpdateBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -286,12 +290,13 @@ func (a *API) UpdateBuild(w http.ResponseWriter, r *http.Request, _ PackID, _ Bu
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("action", "UpdateBuild").
-			Msg("Failed to update build")
+		slog.Error(
+			"Failed to update build",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("action", "UpdateBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update build"),
@@ -319,12 +324,13 @@ func (a *API) DeleteBuild(w http.ResponseWriter, r *http.Request, _ PackID, _ Bu
 		pack,
 		record.ID,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("action", "DeleteBuild").
-			Msg("Failed to delete build")
+		slog.Error(
+			"Failed to delete build",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("action", "DeleteBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete build"),
@@ -363,12 +369,13 @@ func (a *API) ListBuildVersions(w http.ResponseWriter, r *http.Request, _ PackID
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("action", "ListBuildVersions").
-			Msg("Failed to load build versions")
+		slog.Error(
+			"Failed to load build versions",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("action", "ListBuildVersions"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load build versions"),
@@ -401,12 +408,13 @@ func (a *API) AttachBuildToVersion(w http.ResponseWriter, r *http.Request, _ Pac
 	body := &BuildVersionBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("action", "AttachBuildToVersion").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("action", "AttachBuildToVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -454,14 +462,15 @@ func (a *API) AttachBuildToVersion(w http.ResponseWriter, r *http.Request, _ Pac
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("mod", body.Mod).
-			Str("version", body.Version).
-			Str("action", "AttachBuildToVersion").
-			Msg("Failed to attach build to version")
+		slog.Error(
+			"Failed to attach build to version",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("version", body.Version),
+			slog.String("action", "AttachBuildToVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach build to version"),
@@ -485,12 +494,13 @@ func (a *API) DeleteBuildFromVersion(w http.ResponseWriter, r *http.Request, _ P
 	body := &BuildVersionBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("action", "DeleteBuildFromVersion").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("action", "DeleteBuildFromVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -538,14 +548,15 @@ func (a *API) DeleteBuildFromVersion(w http.ResponseWriter, r *http.Request, _ P
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("pack", pack.ID).
-			Str("build", record.ID).
-			Str("mod", body.Mod).
-			Str("version", body.Version).
-			Str("action", "DeleteBuildFromVersion").
-			Msg("Failed to drop build from version")
+		slog.Error(
+			"Failed to drop build from version",
+			slog.Any("error", err),
+			slog.String("pack", pack.ID),
+			slog.String("build", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("version", body.Version),
+			slog.String("action", "DeleteBuildFromVersion"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

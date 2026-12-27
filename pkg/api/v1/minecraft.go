@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/rs/zerolog/log"
 )
 
 // ListMinecrafts implements the v1.ServerInterface.
@@ -27,10 +27,11 @@ func (a *API) ListMinecrafts(w http.ResponseWriter, r *http.Request, params List
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListMinecrafts").
-			Msg("Failed to load minecrafts")
+		slog.Error(
+			"Failed to load minecrafts",
+			slog.Any("error", err),
+			slog.String("action", "ListMinecrafts"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load minecrafts"),
@@ -57,10 +58,11 @@ func (a *API) UpdateMinecraft(w http.ResponseWriter, r *http.Request) {
 	versions, err := minecraft.FetchRemote()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateMinecraft").
-			Msg("Failed to fetch versions")
+		slog.Error(
+			"Failed to fetch versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateMinecraft"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to fetch versions"),
@@ -74,10 +76,11 @@ func (a *API) UpdateMinecraft(w http.ResponseWriter, r *http.Request) {
 		ctx,
 		versions,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateMinecraft").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateMinecraft"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to sync versions"),
@@ -114,11 +117,12 @@ func (a *API) ListMinecraftBuilds(w http.ResponseWriter, r *http.Request, _ Mine
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("minecraft", record.ID).
-			Str("action", "ListMinecraftBuilds").
-			Msg("Failed to load minecraft builds")
+		slog.Error(
+			"Failed to load minecraft builds",
+			slog.Any("error", err),
+			slog.String("minecraft", record.ID),
+			slog.String("action", "ListMinecraftBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load minecraft builds"),
@@ -149,11 +153,12 @@ func (a *API) AttachMinecraftToBuild(w http.ResponseWriter, r *http.Request, _ M
 	body := &MinecraftBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("minecraft", record.ID).
-			Str("action", "AttachMinecraftToBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("minecraft", record.ID),
+			slog.String("action", "AttachMinecraftToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -200,13 +205,14 @@ func (a *API) AttachMinecraftToBuild(w http.ResponseWriter, r *http.Request, _ M
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("minecraft", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "AttachMinecraftToBuild").
-			Msg("Failed to attach minecraft to build")
+		slog.Error(
+			"Failed to attach minecraft to build",
+			slog.Any("error", err),
+			slog.String("minecraft", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "AttachMinecraftToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach minecraft to build"),
@@ -229,11 +235,12 @@ func (a *API) DeleteMinecraftFromBuild(w http.ResponseWriter, r *http.Request, _
 	body := &MinecraftBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteMinecraftFromBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteMinecraftFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -280,13 +287,14 @@ func (a *API) DeleteMinecraftFromBuild(w http.ResponseWriter, r *http.Request, _
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("minecraft", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "DeleteMinecraftFromBuild").
-			Msg("Failed to drop minecraft from build")
+		slog.Error(
+			"Failed to drop minecraft from build",
+			slog.Any("error", err),
+			slog.String("minecraft", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "DeleteMinecraftFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

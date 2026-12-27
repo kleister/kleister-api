@@ -10,6 +10,7 @@ import (
 func All(cmd *cobra.Command, d *config.Config) {
 	Server(cmd, d)
 	Metrics(cmd, d)
+	Tracing(cmd, d)
 	Log(cmd, d)
 	Database(cmd, d)
 	Auth(cmd, d)

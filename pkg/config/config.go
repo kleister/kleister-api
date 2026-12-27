@@ -16,6 +16,8 @@ type Config struct {
 	Server Server `mapstructure:"server"`
 	// Metrics server.
 	Metrics Metrics `mapstructure:"metrics"`
+	// Tracing.
+	Tracing Tracing `mapstructure:"tracing"`
 	// Logging.
 	Logs Logs `mapstructure:"log"`
 	// Authentication.

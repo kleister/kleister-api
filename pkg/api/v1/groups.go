@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 )
 
 // ListGroups implements the v1.ServerInterface.
@@ -32,10 +32,11 @@ func (a *API) ListGroups(w http.ResponseWriter, r *http.Request, params ListGrou
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListGroups").
-			Msg("Failed to load groups")
+		slog.Error(
+			"Failed to load groups",
+			slog.Any("error", err),
+			slog.String("action", "ListGroups"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load groups"),
@@ -74,10 +75,11 @@ func (a *API) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	body := &CreateGroupBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "CreateGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("action", "CreateGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -125,10 +127,11 @@ func (a *API) CreateGroup(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("action", "CreateGroup").
-			Msg("Failed to create group")
+		slog.Error(
+			"Failed to create group",
+			slog.Any("error", err),
+			slog.String("action", "CreateGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to create group"),
@@ -150,11 +153,12 @@ func (a *API) UpdateGroup(w http.ResponseWriter, r *http.Request, _ GroupID) {
 	body := &CreateGroupBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "UpdateGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "UpdateGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -200,11 +204,12 @@ func (a *API) UpdateGroup(w http.ResponseWriter, r *http.Request, _ GroupID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "UpdateGroup").
-			Msg("Failed to update group")
+		slog.Error(
+			"Failed to update group",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "UpdateGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update group"),
@@ -230,11 +235,12 @@ func (a *API) DeleteGroup(w http.ResponseWriter, r *http.Request, _ GroupID) {
 		ctx,
 		record.ID,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "DeleteGroup").
-			Msg("Failed to delete group")
+		slog.Error(
+			"Failed to delete group",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "DeleteGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusBadRequest),
@@ -273,11 +279,12 @@ func (a *API) ListGroupUsers(w http.ResponseWriter, r *http.Request, _ GroupID, 
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "ListGroupUsers").
-			Msg("Failed to load group users")
+		slog.Error(
+			"Failed to load group users",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "ListGroupUsers"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load group users"),
@@ -308,11 +315,12 @@ func (a *API) AttachGroupToUser(w http.ResponseWriter, r *http.Request, _ GroupI
 	body := &GroupUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "AttachGroupToUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "AttachGroupToUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -381,12 +389,13 @@ func (a *API) AttachGroupToUser(w http.ResponseWriter, r *http.Request, _ GroupI
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("user", body.User).
-			Str("action", "AttachGroupToUser").
-			Msg("Failed to attach group to user")
+		slog.Error(
+			"Failed to attach group to user",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "AttachGroupToUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -409,11 +418,12 @@ func (a *API) PermitGroupUser(w http.ResponseWriter, r *http.Request, _ GroupID)
 	body := &GroupUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "PermitGroupUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "PermitGroupUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -482,12 +492,13 @@ func (a *API) PermitGroupUser(w http.ResponseWriter, r *http.Request, _ GroupID)
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("user", body.User).
-			Str("action", "PermitGroupUser").
-			Msg("Failed to update group user perms")
+		slog.Error(
+			"Failed to update group user perms",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "PermitGroupUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -510,11 +521,12 @@ func (a *API) DeleteGroupFromUser(w http.ResponseWriter, r *http.Request, _ Grou
 	body := &GroupUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "DeleteGroupFromUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "DeleteGroupFromUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -560,12 +572,13 @@ func (a *API) DeleteGroupFromUser(w http.ResponseWriter, r *http.Request, _ Grou
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("user", body.User).
-			Str("action", "DeleteGroupFromUser").
-			Msg("Failed to drop group from user")
+		slog.Error(
+			"Failed to drop group from user",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "DeleteGroupFromUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -604,11 +617,12 @@ func (a *API) ListGroupMods(w http.ResponseWriter, r *http.Request, _ GroupID, p
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "ListGroupMods").
-			Msg("Failed to load group mods")
+		slog.Error(
+			"Failed to load group mods",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "ListGroupMods"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load group mods"),
@@ -639,11 +653,12 @@ func (a *API) AttachGroupToMod(w http.ResponseWriter, r *http.Request, _ GroupID
 	body := &GroupModPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "AttachGroupToMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "AttachGroupToMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -712,12 +727,13 @@ func (a *API) AttachGroupToMod(w http.ResponseWriter, r *http.Request, _ GroupID
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("mod", body.Mod).
-			Str("action", "AttachGroupToMod").
-			Msg("Failed to attach group to mod")
+		slog.Error(
+			"Failed to attach group to mod",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("action", "AttachGroupToMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -740,11 +756,12 @@ func (a *API) PermitGroupMod(w http.ResponseWriter, r *http.Request, _ GroupID) 
 	body := &GroupModPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "PermitGroupMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "PermitGroupMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -813,12 +830,13 @@ func (a *API) PermitGroupMod(w http.ResponseWriter, r *http.Request, _ GroupID) 
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("mod", body.Mod).
-			Str("action", "PermitGroupMod").
-			Msg("Failed to update group mod perms")
+		slog.Error(
+			"Failed to update group mod perms",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("action", "PermitGroupMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -841,11 +859,12 @@ func (a *API) DeleteGroupFromMod(w http.ResponseWriter, r *http.Request, _ Group
 	body := &GroupModPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "DeleteGroupFromMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "DeleteGroupFromMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -891,12 +910,13 @@ func (a *API) DeleteGroupFromMod(w http.ResponseWriter, r *http.Request, _ Group
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("mod", body.Mod).
-			Str("action", "DeleteGroupFromMod").
-			Msg("Failed to drop group from mod")
+		slog.Error(
+			"Failed to drop group from mod",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("action", "DeleteGroupFromMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -935,11 +955,12 @@ func (a *API) ListGroupPacks(w http.ResponseWriter, r *http.Request, _ GroupID, 
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "ListGroupPacks").
-			Msg("Failed to load group packs")
+		slog.Error(
+			"Failed to load group packs",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "ListGroupPacks"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load group packs"),
@@ -970,11 +991,12 @@ func (a *API) AttachGroupToPack(w http.ResponseWriter, r *http.Request, _ GroupI
 	body := &GroupPackPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "AttachGroupToPack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "AttachGroupToPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1043,12 +1065,13 @@ func (a *API) AttachGroupToPack(w http.ResponseWriter, r *http.Request, _ GroupI
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("pack", body.Pack).
-			Str("action", "AttachGroupToPack").
-			Msg("Failed to attach group to pack")
+		slog.Error(
+			"Failed to attach group to pack",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("action", "AttachGroupToPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -1071,11 +1094,12 @@ func (a *API) PermitGroupPack(w http.ResponseWriter, r *http.Request, _ GroupID)
 	body := &GroupPackPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "PermitGroupPack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "PermitGroupPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1144,12 +1168,13 @@ func (a *API) PermitGroupPack(w http.ResponseWriter, r *http.Request, _ GroupID)
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("pack", body.Pack).
-			Str("action", "PermitGroupPack").
-			Msg("Failed to update group pack perms")
+		slog.Error(
+			"Failed to update group pack perms",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("action", "PermitGroupPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -1172,11 +1197,12 @@ func (a *API) DeleteGroupFromPack(w http.ResponseWriter, r *http.Request, _ Grou
 	body := &GroupPackPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("action", "DeleteGroupFromPack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("action", "DeleteGroupFromPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1222,12 +1248,13 @@ func (a *API) DeleteGroupFromPack(w http.ResponseWriter, r *http.Request, _ Grou
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("group", record.ID).
-			Str("pack", body.Pack).
-			Str("action", "DeleteGroupFromPack").
-			Msg("Failed to drop group from pack")
+		slog.Error(
+			"Failed to drop group from pack",
+			slog.Any("error", err),
+			slog.String("group", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("action", "DeleteGroupFromPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

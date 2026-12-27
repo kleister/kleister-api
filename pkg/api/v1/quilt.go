@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/rs/zerolog/log"
 )
 
 // ListQuilts implements the v1.ServerInterface.
@@ -27,10 +27,11 @@ func (a *API) ListQuilts(w http.ResponseWriter, r *http.Request, params ListQuil
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListQuilts").
-			Msg("Failed to load quilts")
+		slog.Error(
+			"Failed to load quilts",
+			slog.Any("error", err),
+			slog.String("action", "ListQuilts"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load quilts"),
@@ -57,10 +58,11 @@ func (a *API) UpdateQuilt(w http.ResponseWriter, r *http.Request) {
 	versions, err := quilt.FetchRemote()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateQuilt").
-			Msg("Failed to fetch versions")
+		slog.Error(
+			"Failed to fetch versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateQuilt"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to fetch versions"),
@@ -74,10 +76,11 @@ func (a *API) UpdateQuilt(w http.ResponseWriter, r *http.Request) {
 		ctx,
 		versions,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateQuilt").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateQuilt"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to sync versions"),
@@ -114,11 +117,12 @@ func (a *API) ListQuiltBuilds(w http.ResponseWriter, r *http.Request, _ QuiltID,
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("quilt", record.ID).
-			Str("action", "ListQuiltBuilds").
-			Msg("Failed to load quilt builds")
+		slog.Error(
+			"Failed to load quilt builds",
+			slog.Any("error", err),
+			slog.String("quilt", record.ID),
+			slog.String("action", "ListQuiltBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load quilt builds"),
@@ -149,11 +153,12 @@ func (a *API) AttachQuiltToBuild(w http.ResponseWriter, r *http.Request, _ Quilt
 	body := &QuiltBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("quilt", record.ID).
-			Str("action", "AttachQuiltToBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("quilt", record.ID),
+			slog.String("action", "AttachQuiltToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -200,13 +205,14 @@ func (a *API) AttachQuiltToBuild(w http.ResponseWriter, r *http.Request, _ Quilt
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("quilt", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "AttachQuiltToBuild").
-			Msg("Failed to attach quilt to build")
+		slog.Error(
+			"Failed to attach quilt to build",
+			slog.Any("error", err),
+			slog.String("quilt", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "AttachQuiltToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach quilt to build"),
@@ -229,11 +235,12 @@ func (a *API) DeleteQuiltFromBuild(w http.ResponseWriter, r *http.Request, _ Qui
 	body := &QuiltBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteQuiltFromBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteQuiltFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -280,13 +287,14 @@ func (a *API) DeleteQuiltFromBuild(w http.ResponseWriter, r *http.Request, _ Qui
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("quilt", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "DeleteQuiltFromBuild").
-			Msg("Failed to drop quilt from build")
+		slog.Error(
+			"Failed to drop quilt from build",
+			slog.Any("error", err),
+			slog.String("quilt", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "DeleteQuiltFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

@@ -2,8 +2,7 @@ package fabric
 
 import (
 	"errors"
-
-	"github.com/rs/zerolog/log"
+	"log/slog"
 )
 
 var (
@@ -16,11 +15,12 @@ func FetchRemote() (Versions, error) {
 	result, err := FromDefault()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("service", "fabric").
-			Str("method", "fetch").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("service", "fabric"),
+			slog.String("method", "fetch"),
+		)
 
 		return nil, ErrSyncUnavailable
 	}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"strings"
@@ -21,7 +22,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/upload"
-	"github.com/rs/zerolog/log"
 )
 
 //go:generate oapi-codegen --config=config.yaml ../../../openapi/v1.yaml
@@ -166,11 +166,12 @@ func (a *API) allowObject(relation string, object func(ctx context.Context) stri
 			)
 
 			if err != nil {
-				log.Error().
-					Err(err).
-					Str("subject", subject).
-					Str("relation", relation).
-					Msg("Failed to check authorization")
+				slog.Error(
+					"Failed to check authorization",
+					slog.Any("error", err),
+					slog.String("subject", subject),
+					slog.String("relation", relation),
+				)
 
 				a.RenderNotify(w, r, Notification{
 					Message: ToPtr("Failed to check authorization"),
@@ -200,10 +201,10 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 	scheme := input.SecuritySchemeName
 	operation := input.RequestValidationInput.Route.Operation.OperationID
 
-	logger := log.With().
-		Str("scheme", scheme).
-		Str("operation", operation).
-		Logger()
+	logger := slog.With(
+		slog.String("scheme", scheme),
+		slog.String("operation", operation),
+	)
 
 	switch scheme {
 	case "Header":
@@ -232,17 +233,19 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		)
 
 		if err != nil {
-			logger.Error().
-				Err(err).
-				Str("user", t.Ident).
-				Msg("Failed to find user")
+			logger.Error(
+				"Failed to find user",
+				slog.Any("error", err),
+				slog.String("user", t.Ident),
+			)
 
 			return fmt.Errorf("failed to find user")
 		}
 
-		logger.Trace().
-			Str("user", t.Login).
-			Msg("Authentication")
+		logger.Debug(
+			"Authentication",
+			slog.String("user", t.Login),
+		)
 
 		authenticating = user
 
@@ -277,17 +280,19 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		)
 
 		if err != nil {
-			logger.Error().
-				Err(err).
-				Str("user", t.Ident).
-				Msg("Failed to find user")
+			logger.Error(
+				"Failed to find user",
+				slog.Any("error", err),
+				slog.String("user", t.Ident),
+			)
 
 			return fmt.Errorf("failed to find user")
 		}
 
-		logger.Trace().
-			Str("user", t.Login).
-			Msg("Authentication")
+		logger.Debug(
+			"Authentication",
+			slog.String("user", t.Login),
+		)
 
 		authenticating = user
 
@@ -305,17 +310,19 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		)
 
 		if err != nil {
-			logger.Error().
-				Err(err).
-				Str("user", username).
-				Msg("Wrong credentials")
+			logger.Error(
+				"Wrong credentials",
+				slog.Any("error", err),
+				slog.String("user", username),
+			)
 
 			return fmt.Errorf("wrong credentials")
 		}
 
-		logger.Trace().
-			Str("user", username).
-			Msg("Authentication")
+		logger.Debug(
+			"Authentication",
+			slog.String("user", username),
+		)
 
 		authenticating = user
 
@@ -323,10 +330,11 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		return fmt.Errorf("unknown security scheme: %s", scheme)
 	}
 
-	log.Trace().
-		Str("username", authenticating.Username).
-		Str("operation", operation).
-		Msg("Authenticated")
+	slog.Debug(
+		"Authenticated",
+		slog.String("username", authenticating.Username),
+		slog.String("operation", operation),
+	)
 
 	current.SetUser(
 		input.RequestValidationInput.Request.Context(),

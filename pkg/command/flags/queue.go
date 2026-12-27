@@ -7,7 +7,7 @@ import (
 
 var queueTexts = map[string]string{
 	"queue.address":         "Address of an external queue",
-	"queue.driver":          "Queue driver, embedded, nats or redis",
+	"queue.driver":          "Queue driver, embedded or nats",
 	"queue.embedded.path":   "Directory of the embedded queue state",
 	"queue.embedded.store":  "Store of the embedded queue, file or memory",
 	"queue.password":        "Password of an external queue",

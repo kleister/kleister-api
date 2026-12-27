@@ -53,10 +53,10 @@ func (c *Config) Validate() error {
 		problem("authz.api is required with authz.mode=external")
 	}
 
-	oneOf("queue.driver", c.Queue.Driver, QueueDriverEmbedded, QueueDriverNATS, QueueDriverRedis)
+	oneOf("queue.driver", c.Queue.Driver, QueueDriverEmbedded, QueueDriverNATS)
 	oneOf("queue.embedded.store", c.Queue.Embedded.Store, QueueStoreFile, QueueStoreMemory)
 
-	if c.Queue.Driver == QueueDriverNATS || c.Queue.Driver == QueueDriverRedis {
+	if c.Queue.Driver == QueueDriverNATS {
 		if c.Queue.Address == "" {
 			problem("queue.address is required with queue.driver=%s", c.Queue.Driver)
 		}
@@ -66,6 +66,10 @@ func (c *Config) Validate() error {
 		c.Queue.Embedded.Store == QueueStoreFile &&
 		c.Queue.Embedded.Path == "" {
 		problem("queue.embedded.path is required with queue.embedded.store=file")
+	}
+
+	if c.Tracing.SampleRatio < 0 || c.Tracing.SampleRatio > 1 {
+		problem("tracing.sample_ratio must be from 0 to 1, got %v", c.Tracing.SampleRatio)
 	}
 
 	oneOf("upload.driver", c.Upload.Driver, "file", "s3")

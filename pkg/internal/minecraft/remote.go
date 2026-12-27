@@ -2,9 +2,9 @@ package minecraft
 
 import (
 	"errors"
+	"log/slog"
 
 	"github.com/kleister/go-minecraft/version"
-	"github.com/rs/zerolog/log"
 )
 
 var (
@@ -17,11 +17,12 @@ func FetchRemote() (version.Versions, error) {
 	result, err := version.FromDefault()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("service", "minecraft").
-			Str("method", "fetch").
-			Msg("Failed to fetch versions")
+		slog.Error(
+			"Failed to fetch versions",
+			slog.Any("error", err),
+			slog.String("service", "minecraft"),
+			slog.String("method", "fetch"),
+		)
 
 		return nil, ErrSyncUnavailable
 	}

@@ -7,127 +7,73 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"sync/atomic"
-	"time"
 
-	"github.com/kleister/kleister-api/pkg/authz"
+	"github.com/jeffry-luqman/zlog"
+	"github.com/kleister/kleister-api/pkg/command/common"
 	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/metrics"
-	"github.com/kleister/kleister-api/pkg/upload"
+	"github.com/kleister/kleister-api/pkg/tracing"
+	"github.com/mattn/go-colorable"
 	"github.com/oklog/run"
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
 )
 
+// logLevel is the level of the logger, it is changed live when the
+// configuration file is reloaded.
+var logLevel slog.LevelVar
+
+// logOut is where the logs go, tests replace it.
+var logOut io.Writer = os.Stdout
+
 func setupLogger() error {
-	applyLogger(
-		viper.GetString("log.level"),
-		viper.GetBool("log.pretty"),
-		viper.GetBool("log.color"),
-	)
+	applyLogging(config.Logs{
+		Level:  viper.GetString("log.level"),
+		Pretty: viper.GetBool("log.pretty"),
+		Color:  viper.GetBool("log.color"),
+	})
 
 	return nil
 }
 
-// logOutput is the writer behind the global logger. The logger is set up once
-// and never replaced: a change of the format swaps what the writer writes to,
-// atomically, so no goroutine reads a logger that another one is assigning.
-type logOutput struct {
-	target atomic.Pointer[io.Writer]
-}
-
-// Write passes the line on to the current format.
-func (o *logOutput) Write(p []byte) (int, error) {
-	return (*o.target.Load()).Write(p)
-}
-
-// use switches the format.
-func (o *logOutput) use(w io.Writer) {
-	o.target.Store(&w)
-}
-
-var logWriter = newLogOutput()
-
-// slogLevel is the level of the structured logs of the libraries and of the
-// config watcher, it follows the level of the global logger.
-var slogLevel slog.LevelVar
-
-func newLogOutput() *logOutput {
-	o := &logOutput{}
-	o.use(os.Stderr)
-
-	log.Logger = zerolog.New(o).With().Timestamp().Logger()
-
-	// The watcher of the configuration logs with log/slog: bring those
-	// records into the format and the writer of the global logger.
-	slog.SetDefault(slog.New(slog.NewJSONHandler(o, &slog.HandlerOptions{
-		Level: &slogLevel,
-		ReplaceAttr: func(_ []string, attr slog.Attr) slog.Attr {
-			switch attr.Key {
-			case slog.MessageKey:
-				attr.Key = "message"
-			case slog.LevelKey:
-				attr.Value = slog.StringValue(strings.ToLower(attr.Value.String()))
-			case slog.TimeKey:
-				attr.Value = slog.StringValue(attr.Value.Time().Format(time.RFC3339))
-			}
-
-			return attr
-		},
-	})))
-
-	return o
-}
-
-// slogLevelOf maps the configured level to the one of log/slog.
-func slogLevelOf(level string) slog.Level {
-	switch strings.ToLower(level) {
+// applyLogging sets the level and the format of the logger, it is used at
+// start and again for every reload that changes log.*.
+func applyLogging(logs config.Logs) {
+	switch strings.ToLower(logs.Level) {
 	case "panic", "fatal", "error":
-		return slog.LevelError
+		logLevel.Set(slog.LevelError)
 	case "warn":
-		return slog.LevelWarn
+		logLevel.Set(slog.LevelWarn)
 	case "debug", "trace":
-		return slog.LevelDebug
-	}
-
-	return slog.LevelInfo
-}
-
-// applyLogger sets the level and the format of the global logger, at start
-// and again whenever the configuration reloads.
-func applyLogger(level string, pretty, color bool) {
-	slogLevel.Set(slogLevelOf(level))
-
-	switch strings.ToLower(level) {
-	case "panic":
-		zerolog.SetGlobalLevel(zerolog.PanicLevel)
-	case "fatal":
-		zerolog.SetGlobalLevel(zerolog.FatalLevel)
-	case "error":
-		zerolog.SetGlobalLevel(zerolog.ErrorLevel)
-	case "warn":
-		zerolog.SetGlobalLevel(zerolog.WarnLevel)
-	case "info":
-		zerolog.SetGlobalLevel(zerolog.InfoLevel)
-	case "debug":
-		zerolog.SetGlobalLevel(zerolog.DebugLevel)
-	case "trace":
-		zerolog.SetGlobalLevel(zerolog.TraceLevel)
+		logLevel.Set(slog.LevelDebug)
 	default:
-		zerolog.SetGlobalLevel(zerolog.InfoLevel)
+		logLevel.Set(slog.LevelInfo)
 	}
 
-	if pretty {
-		logWriter.use(zerolog.ConsoleWriter{
-			Out:     os.Stderr,
-			NoColor: !color,
-		})
+	if logs.Pretty {
+		zlog.HandlerOptions = &slog.HandlerOptions{
+			Level: &logLevel,
+		}
+
+		if logs.Color {
+			zlog.Writer = logOut
+		} else {
+			zlog.Writer = colorable.NewNonColorable(logOut)
+		}
+
+		slog.SetDefault(
+			zlog.New(),
+		)
 
 		return
 	}
 
-	logWriter.use(os.Stderr)
+	slog.SetDefault(
+		slog.New(
+			slog.NewJSONHandler(logOut, &slog.HandlerOptions{
+				Level: &logLevel,
+			}),
+		),
+	)
 }
 
 func setupConfig() {
@@ -149,21 +95,24 @@ func setupConfig() {
 	}
 
 	if err := readConfig(); err != nil {
-		log.Error().
-			Err(err).
-			Msg("Failed to read config file")
+		slog.Error(
+			"Failed to read config file",
+			slog.Any("error", err),
+		)
 	}
 
 	if err := viper.Unmarshal(cfg, config.DecodeOption()); err != nil {
-		log.Error().
-			Err(err).
-			Msg("Failed to parse config file")
+		slog.Error(
+			"Failed to parse config file",
+			slog.Any("error", err),
+		)
 	}
 
 	if _, err := config.ResolveSecrets(cfg); err != nil {
-		log.Error().
-			Err(err).
-			Msg("Failed to resolve secrets")
+		slog.Error(
+			"Failed to resolve secrets",
+			slog.Any("error", err),
+		)
 
 		os.Exit(1)
 	}
@@ -174,34 +123,38 @@ func setupConfig() {
 // checkConfig stops the start of a process that serves requests when the
 // configuration is invalid, and logs the unsafe combinations for several
 // replicas as long as server.strict does not refuse them.
-func checkConfig() {
-	if !cfg.Server.Strict {
-		for _, warning := range cfg.ReplicaWarnings() {
-			log.Warn().
-				Str("problem", warning).
-				Msg("Unsafe combination for several replicas")
-		}
-	}
-
+func checkConfig(cfg *config.Config) {
 	if len(cfg.Encrypt.Passphrase) != 32 {
-		log.Error().
-			Msg("Encryption passphrase got to be 32 chars")
+		slog.Error(
+			"Encryption passphrase got to be 32 chars",
+		)
 
 		os.Exit(1)
 	}
 
+	if !cfg.Server.Strict {
+		for _, warning := range cfg.ReplicaWarnings() {
+			slog.Warn(
+				"Unsafe combination for several replicas",
+				slog.String("problem", warning),
+			)
+		}
+	}
+
 	if err := cfg.MergeAuthFile(); err != nil {
-		log.Error().
-			Err(err).
-			Msg("Invalid configuration")
+		slog.Error(
+			"Invalid configuration",
+			slog.Any("error", err),
+		)
 
 		os.Exit(1)
 	}
 
 	if err := cfg.Validate(); err != nil {
-		log.Error().
-			Err(err).
-			Msg("Invalid configuration")
+		slog.Error(
+			"Invalid configuration",
+			slog.Any("error", err),
+		)
 
 		os.Exit(1)
 	}
@@ -218,20 +171,18 @@ func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
 	)
 
 	if err != nil {
-		log.Fatal().
-			Err(err).
-			Msg("Failed to set up the reload of the configuration")
+		common.Fail(err, "Failed to set up the reload of the configuration")
 	}
 
 	watcher.Subscribe(func(change config.Change) {
+		if slices.Contains(change.Keys, "tracing.sample_ratio") {
+			tracing.SetSampleRatio(change.New.Tracing.SampleRatio)
+		}
+
 		if slices.ContainsFunc(change.Keys, func(key string) bool {
 			return strings.HasPrefix(key, "log.")
 		}) {
-			applyLogger(
-				change.New.Logs.Level,
-				change.New.Logs.Pretty,
-				change.New.Logs.Color,
-			)
+			applyLogging(change.New.Logs)
 		}
 	})
 
@@ -243,7 +194,6 @@ func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
 
 	gr.Add(func() error {
 		watcher.Run(ctx)
-
 		return nil
 	}, func(_ error) {
 		cancel()
@@ -268,21 +218,4 @@ func readConfig() error {
 	}
 
 	return err
-}
-
-func setupUploads(cfg *config.Config) (upload.Upload, error) {
-	switch cfg.Upload.Driver {
-	case "file":
-		return upload.NewFileUpload(cfg.Upload)
-	case "s3":
-		return upload.NewS3Upload(cfg.Upload)
-	case "minio":
-		return upload.NewS3Upload(cfg.Upload)
-	}
-
-	return nil, upload.ErrUnknownDriver
-}
-
-func setupAuthz(cfg *config.Config) (authz.Checker, error) {
-	return authz.New(cfg.Authz)
 }

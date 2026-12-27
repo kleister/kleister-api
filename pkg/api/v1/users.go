@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 )
 
 // ListUsers implements the v1.ServerInterface.
@@ -32,10 +32,11 @@ func (a *API) ListUsers(w http.ResponseWriter, r *http.Request, params ListUsers
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListUsers").
-			Msg("Failed to load users")
+		slog.Error(
+			"Failed to load users",
+			slog.Any("error", err),
+			slog.String("action", "ListUsers"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load users"),
@@ -74,10 +75,11 @@ func (a *API) CreateUser(w http.ResponseWriter, r *http.Request) {
 	body := &CreateUserBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "CreateUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("action", "CreateUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -141,10 +143,11 @@ func (a *API) CreateUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("action", "CreateUser").
-			Msg("Failed to create user")
+		slog.Error(
+			"Failed to create user",
+			slog.Any("error", err),
+			slog.String("action", "CreateUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to create user"),
@@ -166,11 +169,12 @@ func (a *API) UpdateUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &UpdateUserBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "UpdateUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "UpdateUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -232,11 +236,12 @@ func (a *API) UpdateUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "UpdateUser").
-			Msg("Failed to update user")
+		slog.Error(
+			"Failed to update user",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "UpdateUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update user"),
@@ -262,11 +267,12 @@ func (a *API) DeleteUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 		ctx,
 		record.ID,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteUser").
-			Msg("Failed to delete user")
+		slog.Error(
+			"Failed to delete user",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete user"),
@@ -305,11 +311,12 @@ func (a *API) ListUserGroups(w http.ResponseWriter, r *http.Request, _ UserID, p
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListUserGroups").
-			Msg("Failed to load user groups")
+		slog.Error(
+			"Failed to load user groups",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListUserGroups"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load user groups"),
@@ -340,11 +347,12 @@ func (a *API) AttachUserToGroup(w http.ResponseWriter, r *http.Request, _ UserID
 	body := &UserGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "AttachUserToGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "AttachUserToGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -413,12 +421,13 @@ func (a *API) AttachUserToGroup(w http.ResponseWriter, r *http.Request, _ UserID
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("group", body.Group).
-			Str("action", "AttachUserToGroup").
-			Msg("Failed to attach user to group")
+		slog.Error(
+			"Failed to attach user to group",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "AttachUserToGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach user to group"),
@@ -441,11 +450,12 @@ func (a *API) PermitUserGroup(w http.ResponseWriter, r *http.Request, _ UserID) 
 	body := &UserGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "PermitUserGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "PermitUserGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -514,12 +524,13 @@ func (a *API) PermitUserGroup(w http.ResponseWriter, r *http.Request, _ UserID) 
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("group", body.Group).
-			Str("action", "PermitUserGroup").
-			Msg("Failed to update user group perms")
+		slog.Error(
+			"Failed to update user group perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "PermitUserGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update user group perms"),
@@ -542,11 +553,12 @@ func (a *API) DeleteUserFromGroup(w http.ResponseWriter, r *http.Request, _ User
 	body := &UserGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteUserFromGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteUserFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -592,12 +604,13 @@ func (a *API) DeleteUserFromGroup(w http.ResponseWriter, r *http.Request, _ User
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("group", body.Group).
-			Str("action", "DeleteUserFromGroup").
-			Msg("Failed to drop user from group")
+		slog.Error(
+			"Failed to drop user from group",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "DeleteUserFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -636,11 +649,12 @@ func (a *API) ListUserMods(w http.ResponseWriter, r *http.Request, _ UserID, par
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListUserMods").
-			Msg("Failed to load user mods")
+		slog.Error(
+			"Failed to load user mods",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListUserMods"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load user mods"),
@@ -671,11 +685,12 @@ func (a *API) AttachUserToMod(w http.ResponseWriter, r *http.Request, _ UserID) 
 	body := &UserModPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "AttachUserToMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "AttachUserToMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -744,12 +759,13 @@ func (a *API) AttachUserToMod(w http.ResponseWriter, r *http.Request, _ UserID) 
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("mod", body.Mod).
-			Str("action", "AttachUserToMod").
-			Msg("Failed to attach user to mod")
+		slog.Error(
+			"Failed to attach user to mod",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("action", "AttachUserToMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -772,11 +788,12 @@ func (a *API) PermitUserMod(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &UserModPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "PermitUserMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "PermitUserMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -845,12 +862,13 @@ func (a *API) PermitUserMod(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("mod", body.Mod).
-			Str("action", "PermitUserMod").
-			Msg("Failed to update user mod perms")
+		slog.Error(
+			"Failed to update user mod perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("action", "PermitUserMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -873,11 +891,12 @@ func (a *API) DeleteUserFromMod(w http.ResponseWriter, r *http.Request, _ UserID
 	body := &UserModPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteUserFromMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteUserFromMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -923,12 +942,13 @@ func (a *API) DeleteUserFromMod(w http.ResponseWriter, r *http.Request, _ UserID
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("mod", body.Mod).
-			Str("action", "DeleteUserFromMod").
-			Msg("Failed to drop user from mod")
+		slog.Error(
+			"Failed to drop user from mod",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("mod", body.Mod),
+			slog.String("action", "DeleteUserFromMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -967,11 +987,12 @@ func (a *API) ListUserPacks(w http.ResponseWriter, r *http.Request, _ UserID, pa
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListUserPacks").
-			Msg("Failed to load user packs")
+		slog.Error(
+			"Failed to load user packs",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListUserPacks"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load user packs"),
@@ -1002,11 +1023,12 @@ func (a *API) AttachUserToPack(w http.ResponseWriter, r *http.Request, _ UserID)
 	body := &UserPackPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "AttachUserToPack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "AttachUserToPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1075,12 +1097,13 @@ func (a *API) AttachUserToPack(w http.ResponseWriter, r *http.Request, _ UserID)
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("pack", body.Pack).
-			Str("action", "AttachUserToPack").
-			Msg("Failed to attach user to pack")
+		slog.Error(
+			"Failed to attach user to pack",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("action", "AttachUserToPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -1103,11 +1126,12 @@ func (a *API) PermitUserPack(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &UserPackPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "PermitUserPack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "PermitUserPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1176,12 +1200,13 @@ func (a *API) PermitUserPack(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("pack", body.Pack).
-			Str("action", "PermitUserPack").
-			Msg("Failed to update user pack perms")
+		slog.Error(
+			"Failed to update user pack perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("action", "PermitUserPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -1204,11 +1229,12 @@ func (a *API) DeleteUserFromPack(w http.ResponseWriter, r *http.Request, _ UserI
 	body := &UserPackPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteUserFromPack").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteUserFromPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1254,12 +1280,13 @@ func (a *API) DeleteUserFromPack(w http.ResponseWriter, r *http.Request, _ UserI
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("pack", body.Pack).
-			Str("action", "DeleteUserFromPack").
-			Msg("Failed to drop user from pack")
+		slog.Error(
+			"Failed to drop user from pack",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("action", "DeleteUserFromPack"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

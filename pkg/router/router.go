@@ -2,6 +2,7 @@ package router
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"path"
 	"time"
@@ -16,15 +17,15 @@ import (
 	"github.com/kleister/kleister-api/pkg/authn"
 	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/handler"
+	"github.com/kleister/kleister-api/pkg/health"
 	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/middleware/header"
 	"github.com/kleister/kleister-api/pkg/scim"
 	"github.com/kleister/kleister-api/pkg/store"
+	"github.com/kleister/kleister-api/pkg/tracing"
 	"github.com/kleister/kleister-api/pkg/upload"
 	cgmw "github.com/oapi-codegen/nethttp-middleware"
-	"github.com/rs/zerolog/hlog"
-	"github.com/rs/zerolog/log"
 )
 
 // Server initializes the routing of the server.
@@ -37,28 +38,42 @@ func Server(
 ) *chi.Mux {
 	mux := chi.NewRouter()
 
-	mux.Use(hlog.NewHandler(log.Logger))
-	mux.Use(hlog.RemoteAddrHandler("ip"))
-	mux.Use(hlog.URLHandler("path"))
-	mux.Use(hlog.MethodHandler("method"))
-	mux.Use(hlog.RequestIDHandler("request_id", "Request-Id"))
-
-	mux.Use(hlog.AccessHandler(func(r *http.Request, status, size int, duration time.Duration) {
-		hlog.FromRequest(r).Debug().
-			Int("status", status).
-			Int("size", size).
-			Dur("duration", duration).
-			Msg("Accesslog")
-	}))
-
-	mux.Use(render.SetContentType(render.ContentTypeJSON))
 	mux.Use(middleware.Timeout(60 * time.Second))
+	mux.Use(middleware.RequestID)
+	mux.Use(tracing.Middleware)
 	mux.Use(middleware.ClientIPFromRemoteAddr)
 	mux.Use(middleware.Recoverer)
 	mux.Use(header.Version)
 	mux.Use(header.Cache)
 	mux.Use(header.Secure)
 	mux.Use(header.Options)
+
+	mux.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			start := time.Now()
+
+			defer func() {
+				duration := time.Since(start)
+
+				slog.Debug(
+					"",
+					slog.Duration("duration", duration),
+					slog.String("ip", r.RemoteAddr),
+					slog.String("method", r.Method),
+					slog.String("path", r.URL.Path),
+					slog.String("request_id", middleware.GetReqID(r.Context())),
+					slog.Int("size", ww.BytesWritten()),
+					slog.Int("status", ww.Status()),
+					slog.String("trace_id", tracing.TraceID(r.Context())),
+				)
+			}()
+
+			next.ServeHTTP(ww, r)
+		})
+	})
+
+	mux.Use(render.SetContentType(render.ContentTypeJSON))
 	mux.Use(current.Middleware)
 
 	mux.Route(cfg.Server.Root, func(root chi.Router) {
@@ -81,9 +96,10 @@ func Server(
 			).Server()
 
 			if err != nil {
-				log.Error().
-					Err(err).
-					Msg("Failed to linitialize scim server")
+				slog.Error(
+					"Failed to linitialize scim server",
+					slog.Any("error", err),
+				)
 			}
 
 			root.Mount("/api/scim/v2", srv)
@@ -93,10 +109,11 @@ func Server(
 			swagger, err := v1.GetSpec()
 
 			if err != nil {
-				log.Error().
-					Err(err).
-					Str("version", "v1").
-					Msg("Failed to load openapi spec")
+				slog.Error(
+					"Failed to load openapi spec",
+					slog.Any("error", err),
+					slog.String("version", "v1"),
+				)
 			}
 
 			swagger.Servers = openapi3.Servers{
@@ -482,15 +499,21 @@ func Server(
 	return mux
 }
 
-// Metrics initializes the routing of metrics and health.
+// Metrics initializes the routing of metrics and health. The readiness probe
+// reports unavailable as long as any of the given checks fails.
 func Metrics(
 	cfg *config.Config,
 	registry *metrics.Metrics,
+	checks ...health.Check,
 ) *chi.Mux {
 	mux := chi.NewRouter()
 
+	registry.Registry.MustRegister(health.NewCollector(registry.Namespace, checks...))
+
 	mux.Use(middleware.Timeout(60 * time.Second))
+	mux.Use(middleware.RequestID)
 	mux.Use(middleware.ClientIPFromRemoteAddr)
+	mux.Use(middleware.Recoverer)
 	mux.Use(header.Version)
 	mux.Use(header.Cache)
 	mux.Use(header.Secure)
@@ -503,15 +526,8 @@ func Metrics(
 			root.Mount("/debug", middleware.Profiler())
 		}
 
-		root.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
-			render.Status(r, http.StatusOK)
-			render.PlainText(w, r, http.StatusText(http.StatusOK))
-		})
-
-		root.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
-			render.Status(r, http.StatusOK)
-			render.PlainText(w, r, http.StatusText(http.StatusOK))
-		})
+		root.Get("/healthz", health.Live())
+		root.Get("/readyz", health.Ready(checks...))
 	})
 
 	return mux

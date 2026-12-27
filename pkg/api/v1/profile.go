@@ -2,6 +2,7 @@ package v1
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 )
 
 // TokenProfile implements the v1.ServerInterface.
@@ -30,12 +30,13 @@ func (a *API) TokenProfile(w http.ResponseWriter, r *http.Request) {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "TokenProfile").
-			Str("username", principal.Username).
-			Str("uid", principal.ID).
-			Msg("Failed to generate a token")
+		slog.Error(
+			"Failed to generate a token",
+			slog.Any("error", err),
+			slog.String("action", "TokenProfile"),
+			slog.String("username", principal.Username),
+			slog.String("uid", principal.ID),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to generate a token"),
@@ -68,10 +69,11 @@ func (a *API) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	body := &UpdateProfileBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateProfile").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("action", "UpdateProfile"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -127,11 +129,12 @@ func (a *API) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "UpdateProfile").
-			Msg("Failed to update profile")
+		slog.Error(
+			"Failed to update profile",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "UpdateProfile"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update profile"),

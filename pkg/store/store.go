@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/url"
 	"strconv"
@@ -17,14 +18,14 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/upload"
 	"github.com/lrstanley/go-queryparser/v3"
-	"github.com/rs/zerolog"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/mysqldialect"
 	"github.com/uptrace/bun/dialect/pgdialect"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"github.com/uptrace/bun/driver/pgdriver"
 	"github.com/uptrace/bun/driver/sqliteshim"
-	"github.com/uptrace/bun/extra/bunzerolog"
+	"github.com/uptrace/bun/extra/bunotel"
+	"github.com/uptrace/bun/extra/bunslog"
 	"github.com/uptrace/bun/migrate"
 
 	// generally import the mysql driver.
@@ -38,9 +39,9 @@ var (
 
 // Store provides the general database abstraction layer.
 type Store struct {
-	scim   config.Scim
-	upload upload.Upload
-	authz  authz.Checker
+	scim    config.Scim
+	encrypt config.Encrypt
+	upload  upload.Upload
 
 	driver          string
 	username        string
@@ -54,6 +55,7 @@ type Store struct {
 	connMaxLifetime time.Duration
 	handle          *bun.DB
 	principal       *model.User
+	authz           authz.Checker
 
 	Minecraft *Minecraft
 	Forge     *Forge
@@ -74,13 +76,35 @@ func (s *Store) Handle() *bun.DB {
 	return s.handle
 }
 
-// WithPrincipal integrates the current user.
+// WithPrincipal returns a view of the store acting on behalf of the given
+// user. The original store is left untouched, so it is safe to call it for
+// every request concurrently, whatever is done with the store it was called
+// on has no principal. The view shares the database connection.
 func (s *Store) WithPrincipal(principal *model.User) *Store {
-	s.principal = principal
-	return s
+	view := *s
+	view.principal = principal
+	view.bind()
+
+	return &view
 }
 
-// Authz returns the authorization checker used for permission tuples.
+// bind points all domain stores to this store.
+func (s *Store) bind() {
+	s.Minecraft = &Minecraft{client: s}
+	s.Forge = &Forge{client: s}
+	s.Neoforge = &Neoforge{client: s}
+	s.Quilt = &Quilt{client: s}
+	s.Fabric = &Fabric{client: s}
+	s.Auth = &Auth{client: s}
+	s.Mods = &Mods{client: s}
+	s.Versions = &Versions{client: s}
+	s.Packs = &Packs{client: s}
+	s.Builds = &Builds{client: s}
+	s.Groups = &Groups{client: s}
+	s.Users = &Users{client: s}
+}
+
+// Authz returns the authorization checker.
 func (s *Store) Authz() authz.Checker {
 	return s.authz
 }
@@ -97,9 +121,8 @@ func (s *Store) SearchQuery(q *bun.SelectQuery, term string) *bun.SelectQuery {
 	opts := queryparser.Options{
 		CutFn: searchCut,
 		Allowed: []string{
-			"username",
-			"email",
-			"fullname",
+			"slug",
+			"name",
 		},
 	}
 
@@ -133,7 +156,7 @@ func (s *Store) SearchQuery(q *bun.SelectQuery, term string) *bun.SelectQuery {
 }
 
 // Admin creates an initial admin user within the database.
-func (s *Store) Admin(username, password, email string) error {
+func (s *Store) Admin(username, password, email, policy string) error {
 	ctx := context.Background()
 	admin := &model.User{}
 
@@ -145,7 +168,6 @@ func (s *Store) Admin(username, password, email string) error {
 	}
 
 	admin.Username = username
-	admin.Password = password
 	admin.Email = email
 	admin.Active = true
 	admin.Admin = true
@@ -155,6 +177,8 @@ func (s *Store) Admin(username, password, email string) error {
 	}
 
 	if admin.ID == "" {
+		admin.Password = password
+
 		_, err := s.handle.NewInsert().
 			Model(admin).
 			Exec(ctx)
@@ -163,6 +187,15 @@ func (s *Store) Admin(username, password, email string) error {
 			return fmt.Errorf("failed to create admin: %w", err)
 		}
 	} else {
+		switch policy {
+		case config.PasswordPolicyEnforce:
+			admin.Password = password
+		case config.PasswordPolicyInitial:
+			// Do nothing
+		default:
+			admin.Password = password
+		}
+
 		_, err := s.handle.NewUpdate().
 			Model(admin).
 			Where("username = ?", username).
@@ -177,21 +210,31 @@ func (s *Store) Admin(username, password, email string) error {
 }
 
 // Info returns some basic db informations.
-func (s *Store) Info() map[string]interface{} {
-	result := make(map[string]interface{})
-	result["driver"] = s.driver
-	result["database"] = s.database
+func (s *Store) Info() []any {
+	result := []any{
+		slog.String("driver", s.driver),
+		slog.String("database", s.database),
+	}
 
 	if s.host != "" {
-		result["host"] = s.host
+		result = append(
+			result,
+			slog.String("host", s.host),
+		)
 	}
 
 	if s.port != "" {
-		result["port"] = s.port
+		result = append(
+			result,
+			slog.String("port", s.port),
+		)
 	}
 
 	if s.username != "" {
-		result["username"] = s.username
+		result = append(
+			result,
+			slog.String("username", s.username),
+		)
 	}
 
 	return result
@@ -308,11 +351,17 @@ func (s *Store) Rollback(ctx context.Context) (*migrate.MigrationGroup, error) {
 }
 
 func (s *Store) open() error {
-	logging := bunzerolog.NewQueryHook(
-		bunzerolog.WithQueryLogLevel(zerolog.TraceLevel),
-		bunzerolog.WithSlowQueryLogLevel(zerolog.WarnLevel),
-		bunzerolog.WithErrorQueryLogLevel(zerolog.ErrorLevel),
-		bunzerolog.WithSlowQueryThreshold(3*time.Second),
+	logging := bunslog.NewQueryHook(
+		bunslog.WithQueryLogLevel(slog.LevelDebug),
+		bunslog.WithSlowQueryLogLevel(slog.LevelWarn),
+		bunslog.WithErrorQueryLogLevel(slog.LevelError),
+		bunslog.WithSlowQueryThreshold(3*time.Second),
+	)
+
+	// Queries become spans of the trace they run in. The span carries the
+	// query with its placeholders, never the values, which can be secrets.
+	tracing := bunotel.NewQueryHook(
+		bunotel.WithDBName(s.database),
 	)
 
 	switch s.driver {
@@ -335,6 +384,8 @@ func (s *Store) open() error {
 			sqlitedialect.New(),
 		).WithQueryHook(
 			logging,
+		).WithQueryHook(
+			tracing,
 		)
 
 		return nil
@@ -380,6 +431,8 @@ func (s *Store) open() error {
 			mysqldialect.New(),
 		).WithQueryHook(
 			logging,
+		).WithQueryHook(
+			tracing,
 		)
 
 		return nil
@@ -408,6 +461,8 @@ func (s *Store) open() error {
 			pgdialect.New(),
 		).WithQueryHook(
 			logging,
+		).WithQueryHook(
+			tracing,
 		)
 
 		return nil
@@ -437,7 +492,7 @@ func postgresDSN(username, password, host, port, database string, meta url.Value
 }
 
 // NewStore initializes a new Bun
-func NewStore(cfg config.Database, scim config.Scim, uploads upload.Upload, checker authz.Checker) (*Store, error) {
+func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload, checker authz.Checker) (*Store, error) {
 	username, err := config.Value(cfg.Username)
 
 	if err != nil {
@@ -452,6 +507,7 @@ func NewStore(cfg config.Database, scim config.Scim, uploads upload.Upload, chec
 
 	client := &Store{
 		scim:     scim,
+		encrypt:  encrypt,
 		upload:   uploads,
 		authz:    checker,
 		driver:   cfg.Driver,
@@ -555,60 +611,13 @@ func NewStore(cfg config.Database, scim config.Scim, uploads upload.Upload, chec
 		}
 	}
 
-	client.Minecraft = &Minecraft{
-		client: client,
-	}
-
-	client.Forge = &Forge{
-		client: client,
-	}
-
-	client.Neoforge = &Neoforge{
-		client: client,
-	}
-
-	client.Quilt = &Quilt{
-		client: client,
-	}
-
-	client.Fabric = &Fabric{
-		client: client,
-	}
-
-	client.Auth = &Auth{
-		client: client,
-	}
-
-	client.Mods = &Mods{
-		client: client,
-	}
-
-	client.Versions = &Versions{
-		client: client,
-	}
-
-	client.Packs = &Packs{
-		client: client,
-	}
-
-	client.Builds = &Builds{
-		client: client,
-	}
-
-	client.Groups = &Groups{
-		client: client,
-	}
-
-	client.Users = &Users{
-		client: client,
-	}
-
+	client.bind()
 	return client, nil
 }
 
 // MustStore simply calls NewStore and panics on an error.
-func MustStore(cfg config.Database, scim config.Scim, uploads upload.Upload, checker authz.Checker) *Store {
-	s, err := NewStore(cfg, scim, uploads, checker)
+func MustStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload, checker authz.Checker) *Store {
+	s, err := NewStore(cfg, scim, encrypt, uploads, checker)
 
 	if err != nil {
 		panic(err)

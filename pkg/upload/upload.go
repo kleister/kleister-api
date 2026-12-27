@@ -16,9 +16,10 @@ var (
 
 // Upload provides the interface for the upload implementations.
 type Upload interface {
-	Info() map[string]interface{}
+	Info() []any
 	Prepare() (Upload, error)
 	Close() error
+	Check(context.Context) error
 	Upload(context.Context, string, *bytes.Buffer) error
 	Delete(context.Context, string, bool) error
 	Handler(string) http.Handler

@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/rs/zerolog/log"
 )
 
 // ListForges implements the v1.ServerInterface.
@@ -27,10 +27,11 @@ func (a *API) ListForges(w http.ResponseWriter, r *http.Request, params ListForg
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListForges").
-			Msg("Failed to load forges")
+		slog.Error(
+			"Failed to load forges",
+			slog.Any("error", err),
+			slog.String("action", "ListForges"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load forges"),
@@ -57,10 +58,11 @@ func (a *API) UpdateForge(w http.ResponseWriter, r *http.Request) {
 	versions, err := forge.FetchRemote()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateForge").
-			Msg("Failed to fetch versions")
+		slog.Error(
+			"Failed to fetch versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateForge"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to fetch versions"),
@@ -74,10 +76,11 @@ func (a *API) UpdateForge(w http.ResponseWriter, r *http.Request) {
 		ctx,
 		versions,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateForge").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateForge"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to sync versions"),
@@ -114,11 +117,12 @@ func (a *API) ListForgeBuilds(w http.ResponseWriter, r *http.Request, _ ForgeID,
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("forge", record.ID).
-			Str("action", "ListForgeBuilds").
-			Msg("Failed to load forge builds")
+		slog.Error(
+			"Failed to load forge builds",
+			slog.Any("error", err),
+			slog.String("forge", record.ID),
+			slog.String("action", "ListForgeBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load forge builds"),
@@ -149,11 +153,12 @@ func (a *API) AttachForgeToBuild(w http.ResponseWriter, r *http.Request, _ Forge
 	body := &ForgeBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("forge", record.ID).
-			Str("action", "AttachForgeToBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("forge", record.ID),
+			slog.String("action", "AttachForgeToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -200,13 +205,14 @@ func (a *API) AttachForgeToBuild(w http.ResponseWriter, r *http.Request, _ Forge
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("forge", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "AttachForgeToBuild").
-			Msg("Failed to attach forge to build")
+		slog.Error(
+			"Failed to attach forge to build",
+			slog.Any("error", err),
+			slog.String("forge", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "AttachForgeToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach forge to build"),
@@ -229,11 +235,12 @@ func (a *API) DeleteForgeFromBuild(w http.ResponseWriter, r *http.Request, _ For
 	body := &ForgeBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteForgeFromBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteForgeFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -280,13 +287,14 @@ func (a *API) DeleteForgeFromBuild(w http.ResponseWriter, r *http.Request, _ For
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("forge", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "DeleteForgeFromBuild").
-			Msg("Failed to drop forge from build")
+		slog.Error(
+			"Failed to drop forge from build",
+			slog.Any("error", err),
+			slog.String("forge", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "DeleteForgeFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

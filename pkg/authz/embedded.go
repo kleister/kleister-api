@@ -19,37 +19,17 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-// storeName is the deterministic OpenFGA store name used for the embedded
-// driver, looked up by name on boot rather than persisting a generated id.
-const storeName = "kleister"
-
 // defaultAuthzName is used when no name is configured for the embedded
 // sqlite3 driver.
 const defaultAuthzName = "authz.sqlite3"
-
-// resolveCredentials resolves the username/password for a networked
-// embedded driver, supporting the same file:// and base64:// secret
-// prefixes config.Database's credentials do.
-func resolveCredentials(cfg config.Authz) (username, password string, err error) {
-	username, err = config.Value(cfg.Username)
-
-	if err != nil {
-		return "", "", fmt.Errorf("failed to parse authz username secret: %w", err)
-	}
-
-	password, err = config.Value(cfg.Password)
-
-	if err != nil {
-		return "", "", fmt.Errorf("failed to parse authz password secret: %w", err)
-	}
-
-	return username, password, nil
-}
 
 // embeddedDSN builds the connection string and the engine name expected by
 // OpenFGA's migrate/storage packages ("sqlite", "mysql" or "postgres") from
 // the same shape of fields config.Database uses (driver/address/port/
 // username/password/name/options), rather than a single DSN string.
+//
+// The credentials are used as they are: secrets (file:// and base64://) are
+// resolved once, centrally, by config.ResolveSecrets before a Checker is built.
 func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
 	switch cfg.Driver {
 	case "", "sqlite", "sqlite3":
@@ -72,11 +52,7 @@ func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
 		return "sqlite", fmt.Sprintf("%s?%s", name, meta.Encode()), nil
 
 	case "mysql", "mariadb":
-		username, password, err := resolveCredentials(cfg)
-
-		if err != nil {
-			return "", "", err
-		}
+		username, password := cfg.Username, cfg.Password
 
 		port := cfg.Port
 
@@ -118,11 +94,7 @@ func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
 		), nil
 
 	case "postgres", "postgresql":
-		username, password, err := resolveCredentials(cfg)
-
-		if err != nil {
-			return "", "", err
-		}
+		username, password := cfg.Username, cfg.Password
 
 		port := cfg.Port
 
@@ -176,7 +148,9 @@ func openEmbeddedDatastore(engine, uri string, cfg *sqlcommon.Config) (storage.O
 	}
 }
 
-// embedded wraps an in-process OpenFGA server for single-binary deployments.
+// embedded implements Checker by calling an in-process OpenFGA server
+// directly, with its own isolated datastore. There is no network listener
+// involved, the server's methods are simply called in-process.
 type embedded struct {
 	server  *server.Server
 	storeID string
@@ -192,12 +166,24 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 		return nil, err
 	}
 
-	if err := migrate.RunMigrations(migrate.MigrationConfig{
+	// The lock covers the bootstrap of the store and the model as well, since
+	// servers that start together would otherwise each create their own store.
+	release, err := lockMigration(context.Background(), engine, uri)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer release()
+
+	err = migrate.RunMigrations(migrate.MigrationConfig{
 		Engine:      engine,
 		URI:         uri,
 		Timeout:     30 * time.Second,
 		PingTimeout: 5 * time.Second,
-	}); err != nil {
+	})
+
+	if err != nil {
 		return nil, fmt.Errorf("failed to migrate authz datastore: %w", err)
 	}
 
@@ -227,6 +213,7 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 		server: srv,
 	}
 
+	// Closing the server closes the datastore it was given as well.
 	if err := e.bootstrap(context.Background()); err != nil {
 		srv.Close()
 
@@ -257,13 +244,16 @@ func (e *embedded) bootstrap(ctx context.Context) error {
 		return err
 	}
 
+	// Only the newest model counts: when it is the compiled one it is reused,
+	// otherwise a new version is written, so an old identical model is never
+	// pinned while a different one is the latest.
 	existing, err := e.server.ReadAuthorizationModels(ctx, &openfgav1.ReadAuthorizationModelsRequest{
 		StoreId:  storeID,
 		PageSize: wrapperspb.Int32(1),
 	})
 
 	if err != nil {
-		return fmt.Errorf("failed to read existing authorization models: %w", err)
+		return fmt.Errorf("failed to read authz models: %w", err)
 	}
 
 	if models := existing.GetAuthorizationModels(); len(models) > 0 {
@@ -289,7 +279,7 @@ func (e *embedded) bootstrap(ctx context.Context) error {
 	})
 
 	if err != nil {
-		return fmt.Errorf("failed to write authorization model: %w", err)
+		return fmt.Errorf("failed to write authz model: %w", err)
 	}
 
 	e.modelID = written.GetAuthorizationModelId()
@@ -297,18 +287,32 @@ func (e *embedded) bootstrap(ctx context.Context) error {
 	return nil
 }
 
+// resolveStore finds the store by its name, across all pages, and creates it
+// when it does not exist yet. A page that is missed would create a second,
+// empty store and silently deny everything.
 func (e *embedded) resolveStore(ctx context.Context) (string, error) {
-	existing, err := e.server.ListStores(ctx, &openfgav1.ListStoresRequest{
-		Name: storeName,
-	})
+	var token string
 
-	if err != nil {
-		return "", fmt.Errorf("failed to list authz stores: %w", err)
-	}
+	for {
+		existing, err := e.server.ListStores(ctx, &openfgav1.ListStoresRequest{
+			Name:              storeName,
+			ContinuationToken: token,
+		})
 
-	for _, s := range existing.GetStores() {
-		if s.GetName() == storeName {
-			return s.GetId(), nil
+		if err != nil {
+			return "", fmt.Errorf("failed to list authz stores: %w", err)
+		}
+
+		for _, s := range existing.GetStores() {
+			if s.GetName() == storeName {
+				return s.GetId(), nil
+			}
+		}
+
+		token = existing.GetContinuationToken()
+
+		if token == "" {
+			break
 		}
 	}
 
@@ -335,64 +339,68 @@ func (e *embedded) Check(ctx context.Context, subject, relation, object string) 
 	})
 
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("failed to check authorization: %w", err)
 	}
 
 	return resp.GetAllowed(), nil
 }
 
 func (e *embedded) Write(ctx context.Context, tuples ...TupleKey) error {
-	if len(tuples) == 0 {
-		return nil
-	}
+	for _, batch := range batches(tuples) {
+		keys := make([]*openfgav1.TupleKey, 0, len(batch))
 
-	keys := make([]*openfgav1.TupleKey, 0, len(tuples))
+		for _, t := range batch {
+			keys = append(keys, &openfgav1.TupleKey{
+				User:     t.Subject,
+				Relation: t.Relation,
+				Object:   t.Object,
+			})
+		}
 
-	for _, t := range tuples {
-		keys = append(keys, &openfgav1.TupleKey{
-			User:     t.Subject,
-			Relation: t.Relation,
-			Object:   t.Object,
+		_, err := e.server.Write(ctx, &openfgav1.WriteRequest{
+			StoreId:              e.storeID,
+			AuthorizationModelId: e.modelID,
+			Writes: &openfgav1.WriteRequestWrites{
+				TupleKeys:   keys,
+				OnDuplicate: "ignore",
+			},
 		})
+
+		if err != nil {
+			return fmt.Errorf("failed to write authz tuples: %w", err)
+		}
 	}
 
-	_, err := e.server.Write(ctx, &openfgav1.WriteRequest{
-		StoreId:              e.storeID,
-		AuthorizationModelId: e.modelID,
-		Writes: &openfgav1.WriteRequestWrites{
-			TupleKeys:   keys,
-			OnDuplicate: "ignore",
-		},
-	})
-
-	return err
+	return nil
 }
 
 func (e *embedded) Delete(ctx context.Context, tuples ...TupleKey) error {
-	if len(tuples) == 0 {
-		return nil
-	}
+	for _, batch := range batches(tuples) {
+		keys := make([]*openfgav1.TupleKeyWithoutCondition, 0, len(batch))
 
-	keys := make([]*openfgav1.TupleKeyWithoutCondition, 0, len(tuples))
+		for _, t := range batch {
+			keys = append(keys, &openfgav1.TupleKeyWithoutCondition{
+				User:     t.Subject,
+				Relation: t.Relation,
+				Object:   t.Object,
+			})
+		}
 
-	for _, t := range tuples {
-		keys = append(keys, &openfgav1.TupleKeyWithoutCondition{
-			User:     t.Subject,
-			Relation: t.Relation,
-			Object:   t.Object,
+		_, err := e.server.Write(ctx, &openfgav1.WriteRequest{
+			StoreId:              e.storeID,
+			AuthorizationModelId: e.modelID,
+			Deletes: &openfgav1.WriteRequestDeletes{
+				TupleKeys: keys,
+				OnMissing: "ignore",
+			},
 		})
+
+		if err != nil {
+			return fmt.Errorf("failed to delete authz tuples: %w", err)
+		}
 	}
 
-	_, err := e.server.Write(ctx, &openfgav1.WriteRequest{
-		StoreId:              e.storeID,
-		AuthorizationModelId: e.modelID,
-		Deletes: &openfgav1.WriteRequestDeletes{
-			TupleKeys: keys,
-			OnMissing: "ignore",
-		},
-	})
-
-	return err
+	return nil
 }
 
 func (e *embedded) Read(ctx context.Context, object string, relations ...string) ([]TupleKey, error) {
@@ -407,18 +415,18 @@ func (e *embedded) ReadAll(ctx context.Context) ([]TupleKey, error) {
 	return e.read(ctx, nil)
 }
 
+// read pages through every tuple matching tupleKey, keeping only the given
+// relations when any are provided.
 func (e *embedded) read(ctx context.Context, tupleKey *openfgav1.ReadRequestTupleKey, relations ...string) ([]TupleKey, error) {
-	byRelation := make(map[string][]TupleKey)
 	wanted := make(map[string]bool, len(relations))
 
 	for _, r := range relations {
 		wanted[r] = true
 	}
 
-	var (
-		token string
-		out   []TupleKey
-	)
+	results := make([]TupleKey, 0)
+
+	var token string
 
 	for {
 		resp, err := e.server.Read(ctx, &openfgav1.ReadRequest{
@@ -428,36 +436,23 @@ func (e *embedded) read(ctx context.Context, tupleKey *openfgav1.ReadRequestTupl
 		})
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to read authz tuples: %w", err)
 		}
 
 		for _, tuple := range resp.GetTuples() {
-			key := tuple.GetKey()
-
-			if len(wanted) > 0 && !wanted[key.GetRelation()] {
+			if len(wanted) > 0 && !wanted[tuple.GetKey().GetRelation()] {
 				continue
 			}
 
-			byRelation[key.GetRelation()] = append(byRelation[key.GetRelation()], TupleKey{
-				Object:    key.GetObject(),
-				Relation:  key.GetRelation(),
-				Subject:   key.GetUser(),
-				CreatedAt: tuple.GetTimestamp().AsTime(),
-			})
+			results = append(results, toTupleKey(tuple))
 		}
 
 		token = resp.GetContinuationToken()
 
 		if token == "" {
-			break
+			return results, nil
 		}
 	}
-
-	for _, tuples := range byRelation {
-		out = append(out, tuples...)
-	}
-
-	return out, nil
 }
 
 func (e *embedded) ListObjects(ctx context.Context, subject, relation, objectType string) ([]string, error) {
@@ -470,7 +465,7 @@ func (e *embedded) ListObjects(ctx context.Context, subject, relation, objectTyp
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list authz objects: %w", err)
 	}
 
 	return resp.GetObjects(), nil
@@ -480,7 +475,7 @@ func (e *embedded) Ready(ctx context.Context) error {
 	ready, err := e.server.IsReady(ctx)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to check authz readiness: %w", err)
 	}
 
 	if !ready {
@@ -492,5 +487,21 @@ func (e *embedded) Ready(ctx context.Context) error {
 
 func (e *embedded) Close() error {
 	e.server.Close()
+
 	return nil
+}
+
+func toTupleKey(tuple *openfgav1.Tuple) TupleKey {
+	key := tuple.GetKey()
+	result := TupleKey{
+		Object:   key.GetObject(),
+		Relation: key.GetRelation(),
+		Subject:  key.GetUser(),
+	}
+
+	if ts := tuple.GetTimestamp(); ts != nil {
+		result.CreatedAt = ts.AsTime()
+	}
+
+	return result
 }

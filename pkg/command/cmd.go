@@ -1,6 +1,8 @@
 package command
 
 import (
+	"strings"
+
 	"github.com/kleister/kleister-api/pkg/command/flags"
 	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/version"
@@ -11,9 +13,16 @@ var (
 	rootCmd = &cobra.Command{
 		Use:           "kleister-api",
 		Short:         "Manage mod packs for Minecraft",
-		Version:       version.String,
 		SilenceErrors: false,
 		SilenceUsage:  true,
+
+		Version: strings.Join(
+			[]string{
+				version.String,
+				version.Revision,
+			},
+			"@",
+		),
 
 		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
 			return setupLogger()

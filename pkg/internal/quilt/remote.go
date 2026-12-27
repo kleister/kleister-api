@@ -2,8 +2,7 @@ package quilt
 
 import (
 	"errors"
-
-	"github.com/rs/zerolog/log"
+	"log/slog"
 )
 
 var (
@@ -16,11 +15,12 @@ func FetchRemote() (Versions, error) {
 	result, err := FromDefault()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("service", "quilt").
-			Str("method", "fetch").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("service", "quilt"),
+			slog.String("method", "fetch"),
+		)
 
 		return nil, ErrSyncUnavailable
 	}

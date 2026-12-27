@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 
@@ -12,7 +13,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/rs/zerolog/log"
 )
 
 // ListMods implements the v1.ServerInterface.
@@ -34,10 +34,11 @@ func (a *API) ListMods(w http.ResponseWriter, r *http.Request, params ListModsPa
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListMods").
-			Msg("Failed to load mods")
+		slog.Error(
+			"Failed to load mods",
+			slog.Any("error", err),
+			slog.String("action", "ListMods"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load mods"),
@@ -76,10 +77,11 @@ func (a *API) CreateMod(w http.ResponseWriter, r *http.Request) {
 	body := &CreateModBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "CreateMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("action", "CreateMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -151,10 +153,11 @@ func (a *API) CreateMod(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("action", "CreateMod").
-			Msg("Failed to create mod")
+		slog.Error(
+			"Failed to create mod",
+			slog.Any("error", err),
+			slog.String("action", "CreateMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to create mod"),
@@ -176,11 +179,12 @@ func (a *API) UpdateMod(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &UpdateModBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "UpdateMod").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "UpdateMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -250,11 +254,12 @@ func (a *API) UpdateMod(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "UpdateMod").
-			Msg("Failed to update mod")
+		slog.Error(
+			"Failed to update mod",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "UpdateMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update mod"),
@@ -280,11 +285,12 @@ func (a *API) DeleteMod(w http.ResponseWriter, r *http.Request, _ UserID) {
 		ctx,
 		record.ID,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "DeleteMod").
-			Msg("Failed to delete mod")
+		slog.Error(
+			"Failed to delete mod",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "DeleteMod"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete mod"),
@@ -306,11 +312,12 @@ func (a *API) CreateModAvatar(w http.ResponseWriter, r *http.Request, _ ModID) {
 	record := a.ModFromContext(ctx)
 
 	if err := r.ParseMultipartForm(5 << 20); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "CreateModAvatar").
-			Msg("Failed to parse multipart")
+		slog.Error(
+			"Failed to parse multipart",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "CreateModAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to parse multipart"),
@@ -323,11 +330,12 @@ func (a *API) CreateModAvatar(w http.ResponseWriter, r *http.Request, _ ModID) {
 	file, meta, err := r.FormFile("file")
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "CreateModAvatar").
-			Msg("Failed to load avatar")
+		slog.Error(
+			"Failed to load avatar",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "CreateModAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load avatar"),
@@ -341,11 +349,12 @@ func (a *API) CreateModAvatar(w http.ResponseWriter, r *http.Request, _ ModID) {
 	buffer, err := a.resizeAvatar(file, meta)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "CreateModAvatar").
-			Msg("Failed resize avatar")
+		slog.Error(
+			"Failed resize avatar",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "CreateModAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed resize avatar"),
@@ -364,11 +373,12 @@ func (a *API) CreateModAvatar(w http.ResponseWriter, r *http.Request, _ ModID) {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "CreateModAvatar").
-			Msg("Failed store avatar")
+		slog.Error(
+			"Failed store avatar",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "CreateModAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to store avatar"),
@@ -396,11 +406,12 @@ func (a *API) DeleteModAvatar(w http.ResponseWriter, r *http.Request, _ ModID) {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "DeleteModAvatar").
-			Msg("Failed to delete mod avatar")
+		slog.Error(
+			"Failed to delete mod avatar",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "DeleteModAvatar"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to delete mod avatar"),
@@ -438,11 +449,12 @@ func (a *API) ListModGroups(w http.ResponseWriter, r *http.Request, _ UserID, pa
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListModGroups").
-			Msg("Failed to load mod groups")
+		slog.Error(
+			"Failed to load mod groups",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListModGroups"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load mod groups"),
@@ -473,11 +485,12 @@ func (a *API) AttachModToGroup(w http.ResponseWriter, r *http.Request, _ ModID) 
 	body := &ModGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "AttachModToGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "AttachModToGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -546,12 +559,13 @@ func (a *API) AttachModToGroup(w http.ResponseWriter, r *http.Request, _ ModID) 
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("group", body.Group).
-			Str("action", "AttachModToGroup").
-			Msg("Failed to attach user to group")
+		slog.Error(
+			"Failed to attach user to group",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "AttachModToGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach mod to group"),
@@ -574,11 +588,12 @@ func (a *API) PermitModGroup(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &ModGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "PermitModGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "PermitModGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -647,12 +662,13 @@ func (a *API) PermitModGroup(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("group", body.Group).
-			Str("action", "PermitModGroup").
-			Msg("Failed to update mod group perms")
+		slog.Error(
+			"Failed to update mod group perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "PermitModGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update mod group perms"),
@@ -675,11 +691,12 @@ func (a *API) DeleteModFromGroup(w http.ResponseWriter, r *http.Request, _ UserI
 	body := &ModGroupPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "DeleteModFromGroup").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "DeleteModFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -725,12 +742,13 @@ func (a *API) DeleteModFromGroup(w http.ResponseWriter, r *http.Request, _ UserI
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("group", body.Group).
-			Str("action", "DeleteModFromGroup").
-			Msg("Failed to drop mod from group")
+		slog.Error(
+			"Failed to drop mod from group",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("group", body.Group),
+			slog.String("action", "DeleteModFromGroup"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -769,11 +787,12 @@ func (a *API) ListModUsers(w http.ResponseWriter, r *http.Request, _ UserID, par
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "ListModUsers").
-			Msg("Failed to load mod users")
+		slog.Error(
+			"Failed to load mod users",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "ListModUsers"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load mod users"),
@@ -804,11 +823,12 @@ func (a *API) AttachModToUser(w http.ResponseWriter, r *http.Request, _ ModID) {
 	body := &ModUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "AttachModToUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "AttachModToUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -877,12 +897,13 @@ func (a *API) AttachModToUser(w http.ResponseWriter, r *http.Request, _ ModID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("user", body.User).
-			Str("action", "AttachModToUser").
-			Msg("Failed to attach user to user")
+		slog.Error(
+			"Failed to attach user to user",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "AttachModToUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach mod to user"),
@@ -905,11 +926,12 @@ func (a *API) PermitModUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 	body := &ModUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "PermitModUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "PermitModUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -978,12 +1000,13 @@ func (a *API) PermitModUser(w http.ResponseWriter, r *http.Request, _ UserID) {
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("user", body.User).
-			Str("action", "PermitModUser").
-			Msg("Failed to update mod user perms")
+		slog.Error(
+			"Failed to update mod user perms",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "PermitModUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to update mod user perms"),
@@ -1006,11 +1029,12 @@ func (a *API) DeleteModFromUser(w http.ResponseWriter, r *http.Request, _ UserID
 	body := &ModUserPermBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("action", "DeleteModFromUser").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("action", "DeleteModFromUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -1056,12 +1080,13 @@ func (a *API) DeleteModFromUser(w http.ResponseWriter, r *http.Request, _ UserID
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("mod", record.ID).
-			Str("user", body.User).
-			Str("action", "DeleteModFromUser").
-			Msg("Failed to drop mod from user")
+		slog.Error(
+			"Failed to drop mod from user",
+			slog.Any("error", err),
+			slog.String("mod", record.ID),
+			slog.String("user", body.User),
+			slog.String("action", "DeleteModFromUser"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),
@@ -1129,10 +1154,11 @@ func (a *API) convertModAvatar(record *model.ModAvatar) ModAvatar {
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("avataer", record.ID).
-			Msg("Failed to generate avatar link")
+		slog.Error(
+			"Failed to generate avatar link",
+			slog.Any("error", err),
+			slog.String("avataer", record.ID),
+		)
 	}
 
 	result := ModAvatar{

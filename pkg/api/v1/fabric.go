@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/rs/zerolog/log"
 )
 
 // ListFabrics implements the v1.ServerInterface.
@@ -27,10 +27,11 @@ func (a *API) ListFabrics(w http.ResponseWriter, r *http.Request, params ListFab
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListFabrics").
-			Msg("Failed to load fabrics")
+		slog.Error(
+			"Failed to load fabrics",
+			slog.Any("error", err),
+			slog.String("action", "ListFabrics"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load fabrics"),
@@ -57,10 +58,11 @@ func (a *API) UpdateFabric(w http.ResponseWriter, r *http.Request) {
 	versions, err := fabric.FetchRemote()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateFabric").
-			Msg("Failed to fetch versions")
+		slog.Error(
+			"Failed to fetch versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateFabric"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to fetch versions"),
@@ -74,10 +76,11 @@ func (a *API) UpdateFabric(w http.ResponseWriter, r *http.Request) {
 		ctx,
 		versions,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateFabric").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateFabric"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to sync versions"),
@@ -114,11 +117,12 @@ func (a *API) ListFabricBuilds(w http.ResponseWriter, r *http.Request, _ FabricI
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("fabric", record.ID).
-			Str("action", "ListFabricBuilds").
-			Msg("Failed to load fabric builds")
+		slog.Error(
+			"Failed to load fabric builds",
+			slog.Any("error", err),
+			slog.String("fabric", record.ID),
+			slog.String("action", "ListFabricBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load fabric builds"),
@@ -149,11 +153,12 @@ func (a *API) AttachFabricToBuild(w http.ResponseWriter, r *http.Request, _ Fabr
 	body := &FabricBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("fabric", record.ID).
-			Str("action", "AttachFabricToBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("fabric", record.ID),
+			slog.String("action", "AttachFabricToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -200,13 +205,14 @@ func (a *API) AttachFabricToBuild(w http.ResponseWriter, r *http.Request, _ Fabr
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("fabric", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "AttachFabricToBuild").
-			Msg("Failed to attach fabric to build")
+		slog.Error(
+			"Failed to attach fabric to build",
+			slog.Any("error", err),
+			slog.String("fabric", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "AttachFabricToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach fabric to build"),
@@ -229,11 +235,12 @@ func (a *API) DeleteFabricFromBuild(w http.ResponseWriter, r *http.Request, _ Fa
 	body := &FabricBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteFabricFromBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteFabricFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -280,13 +287,14 @@ func (a *API) DeleteFabricFromBuild(w http.ResponseWriter, r *http.Request, _ Fa
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("fabric", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "DeleteFabricFromBuild").
-			Msg("Failed to drop fabric from build")
+		slog.Error(
+			"Failed to drop fabric from build",
+			slog.Any("error", err),
+			slog.String("fabric", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "DeleteFabricFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

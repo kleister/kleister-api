@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -10,7 +11,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/rs/zerolog/log"
 )
 
 // ListNeoforges implements the v1.ServerInterface.
@@ -27,10 +27,11 @@ func (a *API) ListNeoforges(w http.ResponseWriter, r *http.Request, params ListN
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "ListNeoforges").
-			Msg("Failed to load neoforges")
+		slog.Error(
+			"Failed to load neoforges",
+			slog.Any("error", err),
+			slog.String("action", "ListNeoforges"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load neoforges"),
@@ -57,10 +58,11 @@ func (a *API) UpdateNeoforge(w http.ResponseWriter, r *http.Request) {
 	versions, err := neoforge.FetchRemote()
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateNeoforge").
-			Msg("Failed to fetch versions")
+		slog.Error(
+			"Failed to fetch versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateNeoforge"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to fetch versions"),
@@ -74,10 +76,11 @@ func (a *API) UpdateNeoforge(w http.ResponseWriter, r *http.Request) {
 		ctx,
 		versions,
 	); err != nil {
-		log.Error().
-			Err(err).
-			Str("action", "UpdateNeoforge").
-			Msg("Failed to sync versions")
+		slog.Error(
+			"Failed to sync versions",
+			slog.Any("error", err),
+			slog.String("action", "UpdateNeoforge"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to sync versions"),
@@ -114,11 +117,12 @@ func (a *API) ListNeoforgeBuilds(w http.ResponseWriter, r *http.Request, _ Neofo
 	)
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("neoforge", record.ID).
-			Str("action", "ListNeoforgeBuilds").
-			Msg("Failed to load neoforge builds")
+		slog.Error(
+			"Failed to load neoforge builds",
+			slog.Any("error", err),
+			slog.String("neoforge", record.ID),
+			slog.String("action", "ListNeoforgeBuilds"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to load neoforge builds"),
@@ -149,11 +153,12 @@ func (a *API) AttachNeoforgeToBuild(w http.ResponseWriter, r *http.Request, _ Ne
 	body := &NeoforgeBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("neoforge", record.ID).
-			Str("action", "AttachNeoforgeToBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("neoforge", record.ID),
+			slog.String("action", "AttachNeoforgeToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -200,13 +205,14 @@ func (a *API) AttachNeoforgeToBuild(w http.ResponseWriter, r *http.Request, _ Ne
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("neoforge", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "AttachNeoforgeToBuild").
-			Msg("Failed to attach neoforge to build")
+		slog.Error(
+			"Failed to attach neoforge to build",
+			slog.Any("error", err),
+			slog.String("neoforge", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "AttachNeoforgeToBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to attach neoforge to build"),
@@ -229,11 +235,12 @@ func (a *API) DeleteNeoforgeFromBuild(w http.ResponseWriter, r *http.Request, _ 
 	body := &NeoforgeBuildBody{}
 
 	if err := json.NewDecoder(r.Body).Decode(body); err != nil {
-		log.Error().
-			Err(err).
-			Str("user", record.ID).
-			Str("action", "DeleteNeoforgeFromBuild").
-			Msg("Failed to decode request body")
+		slog.Error(
+			"Failed to decode request body",
+			slog.Any("error", err),
+			slog.String("user", record.ID),
+			slog.String("action", "DeleteNeoforgeFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Message: ToPtr("Failed to decode request"),
@@ -280,13 +287,14 @@ func (a *API) DeleteNeoforgeFromBuild(w http.ResponseWriter, r *http.Request, _ 
 			return
 		}
 
-		log.Error().
-			Err(err).
-			Str("neoforge", record.ID).
-			Str("pack", body.Pack).
-			Str("build", body.Build).
-			Str("action", "DeleteNeoforgeFromBuild").
-			Msg("Failed to drop neoforge from build")
+		slog.Error(
+			"Failed to drop neoforge from build",
+			slog.Any("error", err),
+			slog.String("neoforge", record.ID),
+			slog.String("pack", body.Pack),
+			slog.String("build", body.Build),
+			slog.String("action", "DeleteNeoforgeFromBuild"),
+		)
 
 		a.RenderNotify(w, r, Notification{
 			Status:  ToPtr(http.StatusUnprocessableEntity),

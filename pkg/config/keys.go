@@ -24,6 +24,7 @@ var sharedHotKeys = []string{
 	"ratelimit.upload.rate",
 	"ratelimit.write.burst",
 	"ratelimit.write.rate",
+	"tracing.sample_ratio",
 }
 
 // HotKeys lists the settings that a running process applies when the
@@ -31,6 +32,8 @@ var sharedHotKeys = []string{
 //
 //   - log.level, log.pretty and log.color are applied by the logger as soon
 //     as the file is read.
+//   - tracing.sample_ratio is applied to the sampler of the tracer provider
+//     by the reload hook of the server.
 //   - i18n.default and the limits of ratelimit.* are applied by their
 //     consumers, which read them from Watcher.Current at use time. Rate
 //     limiting is planned, so there is no consumer of the limits yet and
