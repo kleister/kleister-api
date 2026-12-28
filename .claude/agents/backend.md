@@ -25,7 +25,8 @@ a new framework, dependency or style because the skill suggests one.
 ## Order of work
 
 1. **Contract** — `openapi/v1.yaml` (paths sorted, problem details, authorization declaration per
-   `SPEC.md`). Never hand-write routes.
+   `SPEC.md`). Every operation carries `x-authz`; routes, authorization and the records of the path
+   come from the contract. Never hand-write routes or allow/load middleware.
 2. **Generate** — `task be:generate` (server code, mocks) and `task fe:generate` for the client.
    Never edit generated files (`pkg/api/**` generated code, `mock.go`, `frontend/client/**`).
 3. **Implement** — handlers, store, model. Tests with each step, beside the code.
@@ -33,7 +34,8 @@ a new framework, dependency or style because the skill suggests one.
 
 ## Rules you must not break
 
-- **Authorization only through `pkg/authz`** (`Checker`) at the one place the API layer provides.
+- **Authorization only through `x-authz`** in `openapi/v1.yaml`, enforced by `Authorize` in
+  `pkg/api/v1/authorize.go` through `pkg/authz` (`Checker`). Every operation has a rule.
   No inline role checks, no tuple writes outside the service layer that keeps tuples and domain
   data together. Deny by default. A resource outside the caller's scope answers **404**, not 403;
   never trust an id from the client (IDOR, mass assignment, path versus body mismatch).

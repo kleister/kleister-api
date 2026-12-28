@@ -237,7 +237,16 @@ All access decisions are OpenFGA relationship checks.
   version is written and recorded) and tested with OpenFGA's model tests.
 - **Enforcement.** Every OpenAPI operation declares `x-authz`; one function
   enforces it and fails closed (`403`; `503` when OpenFGA is unreachable, never
-  an implicit allow). Lists use `ListObjects`/`BatchCheck`, not per-row SQL
+  an implicit allow). The same document routes: the handlers are registered from
+  the generated server interface, `Authorize` finds the rule of the matched
+  operation, loads the records of the path into the request context (`404` when
+  one is missing) and checks it, so there is no second, hand-written route
+  tree. The rules are `{relation, object: "<type>:{path_param}"}`, optional
+  `also` (all must hold), `{object: "platform:kleister", relation: admin}`
+  (platform admins, the admin flag of the user), `{authenticated: true}`,
+  `{authenticated: true, list: <type>}` and `{public: true}` (with
+  `security: []`); a test fails for an operation without one.
+  `kleister-api server routes` prints them (`--format table|json`). Lists use `ListObjects`/`BatchCheck`, not per-row SQL
   filters, and stay correct with pagination.
 - **Tuples are derived data.** They are written by the service layer in the
   same logical step as the domain change (transactional outbox, synchronous
@@ -717,6 +726,7 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-24 | `pkg/authn` stays as a thin OIDC relying party with an Entra ID driver; per-provider OAuth2 parsers are removed in favour of Dex connectors. |
 | 2026-12-25 | Configuration vocabulary and base decisions P1 to P13 (§7) are shared with the sibling services. |
 | 2026-12-25 | In embedded mode Dex's built-in password connector (`enablePasswordDB`, `auth.dex.local_users`) holds the credentials and does the authentication for local users; Kleister keeps the user record and manages Dex's password entries in process. Pre-provisioned users link by verified e-mail or username because Dex's `sub` is opaque. |
+| 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: the handlers are registered from the generated server interface and the `x-authz` of each operation is enforced by one middleware that also loads the records of the path. The hand-written route tree and the per-route allow and load middlewares are gone. `kleister-api server routes` lists the routes. A denied relation still answers `403`, an unreachable backend `503`. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |
 | 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |

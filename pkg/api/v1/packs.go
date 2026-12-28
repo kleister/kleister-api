@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -1068,25 +1067,6 @@ func (a *API) DeletePackFromUser(w http.ResponseWriter, r *http.Request, _ UserI
 		Message: ToPtr("Successfully dropped pack from user"),
 		Status:  ToPtr(http.StatusOK),
 	})
-}
-
-// AllowCreatePack defines a middleware to check permissions.
-func (a *API) AllowCreatePack(next http.Handler) http.Handler {
-	return a.AllowAuthenticatedOnly(next)
-}
-
-// AllowShowPack defines a middleware to check permissions.
-func (a *API) AllowShowPack(next http.Handler) http.Handler {
-	return a.allowObjectAccess("pack", model.UserPerm, func(ctx context.Context) string {
-		return a.PackFromContext(ctx).ID
-	})(next)
-}
-
-// AllowManagePack defines a middleware to check permissions.
-func (a *API) AllowManagePack(next http.Handler) http.Handler {
-	return a.allowObjectAccess("pack", model.AdminPerm, func(ctx context.Context) string {
-		return a.PackFromContext(ctx).ID
-	})(next)
 }
 
 func (a *API) convertPack(record *model.Pack) Pack {

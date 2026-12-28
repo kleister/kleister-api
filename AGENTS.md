@@ -716,8 +716,11 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
 
 1. Edit `openapi/v1.yaml`
 2. Run `task generate` to regenerate both Go stubs and the TypeScript client
-3. Implement the new handler in `pkg/handler/` or `pkg/api/`
-4. Add routes in `pkg/router/`
+3. Declare `x-authz` on the new operation (relation and object, `authenticated`,
+   `list` or `public`; see `pkg/api/v1/authorize.go`), a test fails without it
+4. Implement the new handler in `pkg/api/`; routes, authorization and the
+   loading of the records of the path come from the contract, there is nothing
+   to add in `pkg/router/`. `kleister-api server routes` prints the result
 5. The frontend `frontend/client/` is now updated automatically — use the new
    typed client methods in your Vue feature modules
 

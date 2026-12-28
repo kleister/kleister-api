@@ -32,7 +32,7 @@ paths, nil/empty/limit cases, UTC times, ULIDs, idempotency of queue handlers, c
 behaviour with several replicas, partial failure, cleanup and deletion semantics.
 
 **Security and authorization** —
-- Every operation is authorized through `pkg/authz` at the one place the API layer provides; no
+- Every operation declares `x-authz` and is authorized by `Authorize` through `pkg/authz`; no
   inline role checks; tuples only through the service layer; deny by default and fail closed. A
   resource outside the caller's scope answers **404**; no id from the client is trusted (IDOR, mass
   assignment, path/body mismatch). Lists respect scope with pagination.

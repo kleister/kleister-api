@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"mime/multipart"
 	"net/http"
+	"path"
 	"strings"
 
 	"github.com/disintegration/imaging"
@@ -46,12 +47,25 @@ func New(
 	uploads upload.Upload,
 	storage *store.Store,
 ) *API {
+	routes, err := Routes()
+
+	if err != nil {
+		// The contract is embedded, an operation without a rule is a build
+		// error that the tests catch, never a state to serve in.
+		slog.Error(
+			"Failed to read the authorization rules",
+			slog.Any("error", err),
+		)
+	}
+
 	return &API{
-		config:   cfg,
-		registry: registry,
-		identity: identity,
-		uploads:  uploads,
-		storage:  storage,
+		config:     cfg,
+		registry:   registry,
+		identity:   identity,
+		uploads:    uploads,
+		storage:    storage,
+		authorizer: newAuthorizer(routes),
+		base:       path.Join("/", cfg.Server.Root, "api", "v1"),
 	}
 }
 
@@ -62,6 +76,9 @@ type API struct {
 	identity *authn.Authn
 	uploads  upload.Upload
 	storage  *store.Store
+
+	authorizer *authorizer
+	base       string
 }
 
 // RenderNotify is a helper to set a correct status for notifications.
@@ -76,123 +93,6 @@ func (a *API) RenderNotify(w http.ResponseWriter, r *http.Request, notify Notifi
 		r,
 		notify,
 	)
-}
-
-// AllowAdminAccessOnly defines a middleware to check permissions.
-func (a *API) AllowAdminAccessOnly(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := r.Context()
-		principal := current.GetUser(ctx)
-
-		if principal == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("Only admins can access this resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		if principal.Admin {
-			next.ServeHTTP(w, r.WithContext(ctx))
-			return
-		}
-
-		render.JSON(w, r, Notification{
-			Message: ToPtr("Only admins can access this resource"),
-			Status:  ToPtr(http.StatusForbidden),
-		})
-	})
-}
-
-// AllowAuthenticatedOnly defines a middleware that only requires a
-// principal to be set, used for create endpoints where the target object
-// doesn't exist yet to check a tier against.
-func (a *API) AllowAuthenticatedOnly(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := r.Context()
-
-		if current.GetUser(ctx) == nil {
-			a.RenderNotify(w, r, Notification{
-				Message: ToPtr("Authentication required"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
-}
-
-// allowObjectAccess builds a middleware that checks whether the current
-// principal holds the given relation on the object identified by kind and
-// id(ctx), bypassing the check entirely for global admins.
-func (a *API) allowObjectAccess(kind, relation string, id func(ctx context.Context) string) func(http.Handler) http.Handler {
-	return a.allowObject(relation, func(ctx context.Context) string {
-		return kind + ":" + id(ctx)
-	}, kind)
-}
-
-// allowObject builds a middleware that checks whether the current principal
-// holds the given relation on the full object reference returned by
-// object(ctx) (e.g. "pack:01ABC"), bypassing the check entirely for global
-// admins. subject names the kind of resource for error messages/logging.
-func (a *API) allowObject(relation string, object func(ctx context.Context) string, subject string) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := r.Context()
-			principal := current.GetUser(ctx)
-
-			if principal == nil {
-				a.RenderNotify(w, r, Notification{
-					Message: ToPtr("Authentication required"),
-					Status:  ToPtr(http.StatusForbidden),
-				})
-
-				return
-			}
-
-			if principal.Admin {
-				next.ServeHTTP(w, r.WithContext(ctx))
-				return
-			}
-
-			allowed, err := a.storage.Authz().Check(
-				ctx,
-				"user:"+principal.ID,
-				relation,
-				object(ctx),
-			)
-
-			if err != nil {
-				slog.Error(
-					"Failed to check authorization",
-					slog.Any("error", err),
-					slog.String("subject", subject),
-					slog.String("relation", relation),
-				)
-
-				a.RenderNotify(w, r, Notification{
-					Message: ToPtr("Failed to check authorization"),
-					Status:  ToPtr(http.StatusInternalServerError),
-				})
-
-				return
-			}
-
-			if !allowed {
-				a.RenderNotify(w, r, Notification{
-					Message: ToPtr(fmt.Sprintf("Not allowed to access this %s", subject)),
-					Status:  ToPtr(http.StatusForbidden),
-				})
-
-				return
-			}
-
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
 }
 
 // Authentication provides the authentication for the OpenAPI filter.
