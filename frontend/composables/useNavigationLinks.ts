@@ -8,10 +8,22 @@ import {
   Package,
   Users,
 } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
+
+// A link of the navigation. A link with a labelKey shows the translation of
+// that key instead of its name.
+export interface NavigationLink {
+  name: string
+  url: string
+  icon: Component
+  labelKey?: string
+}
 
 export function useNavigationLinks() {
-  const links = computed(() => {
+  const links = computed<{
+    general: NavigationLink[]
+    admin: NavigationLink[]
+  }>(() => {
     return {
       general: [
         {
@@ -30,8 +42,9 @@ export function useNavigationLinks() {
           icon: Blocks,
         },
         {
-          name: 'Access tokens',
-          url: `/profile/tokens`,
+          name: 'Account',
+          labelKey: 'profile.title',
+          url: `/profile`,
           icon: KeyRound,
         },
       ],
@@ -48,11 +61,13 @@ export function useNavigationLinks() {
         },
         {
           name: 'Service accounts',
-          url: `/service-accounts`,
+          labelKey: 'nav.service_accounts',
+          url: `/admin/service-accounts`,
           icon: Bot,
         },
         {
           name: 'Dead letters',
+          labelKey: 'nav.dead_letters',
           url: `/admin/dead-letters`,
           icon: Mailbox,
         },

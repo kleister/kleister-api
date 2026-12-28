@@ -1,72 +1,168 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const listMock = vi.fn()
-const createMock = vi.fn()
-const deleteMock = vi.fn()
-
 vi.mock('../../../client', () => ({
-  listProfileTokens: (...args: unknown[]) => listMock(...args),
-  createProfileToken: (...args: unknown[]) => createMock(...args),
-  deleteProfileToken: (...args: unknown[]) => deleteMock(...args),
+  listProfileTokens: vi.fn(),
+  createProfileToken: vi.fn(),
+  deleteProfileToken: vi.fn(),
+  listServiceAccountTokens: vi.fn(),
+  createServiceAccountToken: vi.fn(),
+  deleteServiceAccountToken: vi.fn(),
 }))
 
+import {
+  createProfileToken,
+  createServiceAccountToken,
+  deleteProfileToken,
+  deleteServiceAccountToken,
+  listProfileTokens,
+  listServiceAccountTokens,
+} from '../../../client'
 import { useAccessTokensStore } from './accessTokens'
+
+const token = {
+  id: 't1',
+  name: 'laptop',
+  prefix: 'gxt_abcdef',
+  scope: 'write',
+  created_at: '2026-12-01T00:00:00Z',
+}
 
 describe('useAccessTokensStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    listMock.mockReset()
-    createMock.mockReset()
-    deleteMock.mockReset()
-    listMock.mockResolvedValue({ data: { tokens: [{ id: 't1', name: 'laptop' }] } })
+    vi.clearAllMocks()
   })
 
-  it('loads the tokens', async () => {
+  it('loads the tokens of the user', async () => {
+    vi.mocked(listProfileTokens).mockResolvedValue({
+      data: { tokens: [token] },
+      error: undefined,
+    } as never)
+
     const store = useAccessTokensStore()
+
     await store.load()
 
-    expect(store.items).toHaveLength(1)
-    expect(store.error).toBe(false)
+    expect(store.tokens).toEqual([token])
     expect(store.isLoading).toBe(false)
   })
 
-  it('flags a failed load', async () => {
-    listMock.mockResolvedValue({ data: undefined, error: {} })
+  it('loads the tokens of a service account', async () => {
+    vi.mocked(listServiceAccountTokens).mockResolvedValue({
+      data: { tokens: [token] },
+      error: undefined,
+    } as never)
 
     const store = useAccessTokensStore()
+
+    await store.load('sa1')
+
+    expect(listServiceAccountTokens).toHaveBeenCalledWith({
+      path: { service_account_id: 'sa1' },
+    })
+    expect(store.tokens).toHaveLength(1)
+  })
+
+  it('keeps the error of a failed load', async () => {
+    vi.mocked(listProfileTokens).mockResolvedValue({
+      data: undefined,
+      error: { message: 'nope' },
+    } as never)
+
+    const store = useAccessTokensStore()
+
     await store.load()
 
-    expect(store.error).toBe(true)
+    expect(store.tokens).toEqual([])
+    expect(store.error).toEqual({ message: 'nope' })
   })
 
-  it('returns the secret on create and reloads', async () => {
-    createMock.mockResolvedValue({ data: { id: 't2', token: 'klt_pat_x' } })
+  it('returns the secret once and keeps it out of the list', async () => {
+    vi.mocked(createProfileToken).mockResolvedValue({
+      data: { ...token, token: 'gxt_secret' },
+      error: undefined,
+    } as never)
 
     const store = useAccessTokensStore()
-    const created = await store.create({ name: 'ci', scope: 'read' })
 
-    expect(created?.token).toBe('klt_pat_x')
-    expect(createMock).toHaveBeenCalledWith({
+    const created = await store.create({ name: 'laptop' })
+
+    expect(created.token).toBe('gxt_secret')
+    expect(store.tokens).toEqual([token])
+    expect(JSON.stringify(store.tokens)).not.toContain('gxt_secret')
+  })
+
+  it('creates a token for a service account', async () => {
+    vi.mocked(createServiceAccountToken).mockResolvedValue({
+      data: { ...token, token: 'gxt_secret' },
+      error: undefined,
+    } as never)
+
+    const store = useAccessTokensStore()
+
+    await store.create({ name: 'ci', scope: 'read' }, 'sa1')
+
+    expect(createServiceAccountToken).toHaveBeenCalledWith({
+      path: { service_account_id: 'sa1' },
       body: { name: 'ci', scope: 'read' },
     })
-    expect(listMock).toHaveBeenCalled()
   })
 
-  it('answers null when the create is refused', async () => {
-    createMock.mockResolvedValue({ data: undefined, error: {} })
+  it('throws when the creation fails', async () => {
+    vi.mocked(createProfileToken).mockResolvedValue({
+      data: undefined,
+      error: { message: 'invalid' },
+    } as never)
 
     const store = useAccessTokensStore()
 
-    expect(await store.create({ name: '', scope: 'write' })).toBeNull()
+    await expect(store.create({ name: '' })).rejects.toEqual({
+      message: 'invalid',
+    })
   })
 
   it('revokes a token', async () => {
-    deleteMock.mockResolvedValue({ error: undefined })
+    vi.mocked(listProfileTokens).mockResolvedValue({
+      data: { tokens: [token] },
+      error: undefined,
+    } as never)
+    vi.mocked(deleteProfileToken).mockResolvedValue({
+      error: undefined,
+    } as never)
 
     const store = useAccessTokensStore()
 
-    expect(await store.revoke('t1')).toBe(true)
-    expect(deleteMock).toHaveBeenCalledWith({ path: { token_id: 't1' } })
+    await store.load()
+    await store.revoke('t1')
+
+    expect(deleteProfileToken).toHaveBeenCalledWith({
+      path: { token_id: 't1' },
+    })
+    expect(store.tokens).toEqual([])
+  })
+
+  it('revokes a token of a service account and throws on failure', async () => {
+    vi.mocked(deleteServiceAccountToken).mockResolvedValue({
+      error: { message: 'gone' },
+    } as never)
+
+    const store = useAccessTokensStore()
+
+    await expect(store.revoke('t1', 'sa1')).rejects.toEqual({
+      message: 'gone',
+    })
+    expect(deleteServiceAccountToken).toHaveBeenCalledWith({
+      path: { service_account_id: 'sa1', token_id: 't1' },
+    })
+  })
+
+  it('resets', () => {
+    const store = useAccessTokensStore()
+
+    store.tokens = [token] as never
+    store.reset()
+
+    expect(store.tokens).toEqual([])
   })
 })

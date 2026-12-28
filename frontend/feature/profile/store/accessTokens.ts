@@ -1,65 +1,93 @@
-import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import {
+  createProfileToken,
+  createServiceAccountToken,
+  deleteProfileToken,
+  deleteServiceAccountToken,
+  listProfileTokens,
+  listServiceAccountTokens,
   type AccessToken,
   type AccessTokenCreated,
-  createProfileToken,
-  deleteProfileToken,
-  listProfileTokens,
+  type CreateAccessTokenBody,
 } from '../../../client'
-import type { NewAccessToken } from '../../../components/common/access-tokens'
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
+// The store serves the tokens of the signed-in user and, with a service
+// account id, the tokens of that service account. The secret of a new token
+// is only returned by create and never kept in the store.
 export const useAccessTokensStore = defineStore('access-tokens', () => {
-  const items = ref<AccessToken[]>([])
+  const tokens = ref<AccessToken[]>([])
   const isLoading = ref(false)
-  const error = ref(false)
+  const error = ref<unknown>(null)
 
-  async function load() {
+  async function load(serviceAccountId?: string) {
     isLoading.value = true
-    error.value = false
+    error.value = null
 
     try {
-      const { data, error: failure } = await listProfileTokens()
+      const { data, error: failure } = serviceAccountId
+        ? await listServiceAccountTokens({
+            path: { service_account_id: serviceAccountId },
+          })
+        : await listProfileTokens()
 
-      if (failure || !data) {
-        error.value = true
+      if (failure) {
+        tokens.value = []
+        error.value = failure
+
         return
       }
 
-      items.value = data.tokens
+      tokens.value = data.tokens
     } catch (failure) {
-      console.error(failure)
-      error.value = true
+      tokens.value = []
+      error.value = failure
     } finally {
       isLoading.value = false
     }
   }
 
-  // create answers the token with its secret, the only time the server
-  // returns it, or null when it was refused.
   async function create(
-    input: NewAccessToken
-  ): Promise<AccessTokenCreated | null> {
-    const { data, error: failure } = await createProfileToken({ body: input })
+    body: CreateAccessTokenBody,
+    serviceAccountId?: string
+  ): Promise<AccessTokenCreated> {
+    const { data, error: failure } = serviceAccountId
+      ? await createServiceAccountToken({
+          path: { service_account_id: serviceAccountId },
+          body,
+        })
+      : await createProfileToken({ body })
 
     if (failure || !data) {
-      return null
+      throw failure
     }
 
-    await load()
+    // The list shows the token without its secret.
+    const { token: _secret, ...token } = data
+
+    tokens.value = [token, ...tokens.value]
 
     return data
   }
 
-  async function revoke(id: string): Promise<boolean> {
-    const { error: failure } = await deleteProfileToken({
-      path: { token_id: id },
-    })
+  async function revoke(id: string, serviceAccountId?: string) {
+    const { error: failure } = serviceAccountId
+      ? await deleteServiceAccountToken({
+          path: { service_account_id: serviceAccountId, token_id: id },
+        })
+      : await deleteProfileToken({ path: { token_id: id } })
 
-    await load()
+    if (failure) {
+      throw failure
+    }
 
-    return !failure
+    tokens.value = tokens.value.filter((token) => token.id !== id)
   }
 
-  return { items, isLoading, error, load, create, revoke }
+  function reset() {
+    tokens.value = []
+    error.value = null
+  }
+
+  return { tokens, isLoading, error, load, create, revoke, reset }
 })

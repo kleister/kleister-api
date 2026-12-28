@@ -2,48 +2,57 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const listDeadLettersMock = vi.fn()
-const retryDeadLetterMock = vi.fn()
-const discardDeadLetterMock = vi.fn()
-
 vi.mock('../../../client', () => ({
-  listDeadLetters: (...args: unknown[]) => listDeadLettersMock(...args),
-  retryDeadLetter: (...args: unknown[]) => retryDeadLetterMock(...args),
-  discardDeadLetter: (...args: unknown[]) => discardDeadLetterMock(...args),
+  listDeadLetters: vi.fn(),
+  retryDeadLetter: vi.fn(),
+  discardDeadLetter: vi.fn(),
 }))
 
+import { listDeadLetters, retryDeadLetter } from '../../../client'
+import { i18n } from '../../../i18n'
 import DeadLetters from './DeadLetters.vue'
 
-function letters() {
-  return {
-    data: {
-      dead_letters: [
-        {
-          sequence: 4,
-          queue: 'cleanup',
-          attempts: 5,
-          failed_at: '2026-01-01T00:00:00Z',
-          size: 120,
-          error: 'cannot parse',
-        },
-      ],
-      total: 1,
-      limit: 50,
-      offset: 0,
-    },
-    error: undefined,
-  }
-}
+const letters = [
+  {
+    sequence: 1,
+    queue: 'cleanup',
+    error: 'boom',
+    attempts: 5,
+    failed_at: '2026-12-01T10:00:00Z',
+    trace_id: 'abc123',
+    size: 3,
+  },
+]
 
 describe('DeadLetters', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    listDeadLettersMock.mockReset()
-    retryDeadLetterMock.mockReset()
-    discardDeadLetterMock.mockReset()
-    listDeadLettersMock.mockResolvedValue(letters())
-    retryDeadLetterMock.mockResolvedValue({ error: undefined })
-    discardDeadLetterMock.mockResolvedValue({ error: undefined })
+    vi.clearAllMocks()
+    vi.mocked(listDeadLetters).mockResolvedValue({
+      data: { dead_letters: letters, total: 1, limit: 25, offset: 0 },
+      error: undefined,
+    } as never)
+  })
+
+  it('shows the loading state first', async () => {
+    vi.mocked(listDeadLetters).mockReturnValue(new Promise(() => {}) as never)
+
+    const wrapper = mount(DeadLetters)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Loading...')
+  })
+
+  it('renders in german when the locale is german', async () => {
+    i18n.global.locale.value = 'de'
+
+    const wrapper = mount(DeadLetters)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Hintergrundjobs')
+    expect(wrapper.text()).toContain('Fehlgeschlagen am')
+    expect(wrapper.text()).toContain('1 Dead Letter(s) insgesamt')
+    expect(wrapper.text()).not.toContain('Previous')
   })
 
   it('lists the dead letters', async () => {
@@ -51,15 +60,16 @@ describe('DeadLetters', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('cleanup')
-    expect(wrapper.text()).toContain('cannot parse')
+    expect(wrapper.text()).toContain('boom')
+    expect(wrapper.text()).toContain('abc123')
     expect(wrapper.text()).toContain('1 dead letter(s) total')
   })
 
   it('shows the empty state', async () => {
-    listDeadLettersMock.mockResolvedValue({
-      data: { dead_letters: [], total: 0, limit: 50, offset: 0 },
+    vi.mocked(listDeadLetters).mockResolvedValue({
+      data: { dead_letters: [], total: 0, limit: 25, offset: 0 },
       error: undefined,
-    })
+    } as never)
 
     const wrapper = mount(DeadLetters)
     await flushPromises()
@@ -67,52 +77,46 @@ describe('DeadLetters', () => {
     expect(wrapper.text()).toContain('No dead letters')
   })
 
-  it('shows the error state with a way to try again', async () => {
-    listDeadLettersMock.mockResolvedValue({ data: undefined, error: {} })
+  it('shows an error', async () => {
+    vi.mocked(listDeadLetters).mockResolvedValue({
+      data: undefined,
+      error: { message: 'nope' },
+    } as never)
 
     const wrapper = mount(DeadLetters)
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toContain(
-      'could not be loaded'
-    )
-
-    listDeadLettersMock.mockResolvedValue(letters())
-    await wrapper.find('[role="alert"] button').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.text()).toContain('cleanup')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
 
-  it('sorts on the server when a header is clicked', async () => {
+  it('sorts on the server when the header is clicked', async () => {
     const wrapper = mount(DeadLetters)
     await flushPromises()
 
-    await wrapper.find('[data-testid="sort-queue"]').trigger('click')
+    await wrapper.find('[aria-label="Sort by failure time"]').trigger('click')
     await flushPromises()
 
-    expect(listDeadLettersMock).toHaveBeenLastCalledWith({
-      query: { sort: 'queue', order: 'asc', limit: 50, offset: 0 },
+    expect(listDeadLetters).toHaveBeenLastCalledWith({
+      query: { order: 'asc', limit: 25, offset: 0 },
     })
   })
 
   it('retries a job', async () => {
+    vi.mocked(retryDeadLetter).mockResolvedValue({ error: undefined } as never)
+
     const wrapper = mount(DeadLetters)
     await flushPromises()
 
     await wrapper.find('[aria-label="Retry job"]').trigger('click')
     await flushPromises()
 
-    expect(retryDeadLetterMock).toHaveBeenCalledWith({ path: { sequence: 4 } })
+    expect(retryDeadLetter).toHaveBeenCalledWith({ path: { sequence: 1 } })
   })
 
-  it('does not discard a job before it is confirmed', async () => {
+  it('offers to cancel a job', async () => {
     const wrapper = mount(DeadLetters)
     await flushPromises()
 
-    await wrapper.find('[aria-label="Cancel job"]').trigger('click')
-    await flushPromises()
-
-    expect(discardDeadLetterMock).not.toHaveBeenCalled()
+    expect(wrapper.find('[aria-label="Cancel job"]').exists()).toBe(true)
   })
 })

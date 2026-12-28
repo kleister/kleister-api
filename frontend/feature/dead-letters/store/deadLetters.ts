@@ -1,108 +1,103 @@
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
 import {
-  type DeadLetter,
   discardDeadLetter,
   listDeadLetters,
   retryDeadLetter,
+  type DeadLetter,
 } from '../../../client'
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
-export type DeadLetterSort = 'sequence' | 'queue' | 'attempts' | 'failed_at'
+export type DeadLetterOrder = 'asc' | 'desc'
 
 export const useDeadLettersStore = defineStore('dead-letters', () => {
-  const items = ref<DeadLetter[]>([])
+  const deadLetters = ref<DeadLetter[]>([])
   const total = ref(0)
+  const limit = ref(25)
+  const offset = ref(0)
+  const order = ref<DeadLetterOrder>('desc')
   const isLoading = ref(false)
-  const error = ref(false)
-
-  const sort = ref<DeadLetterSort>('failed_at')
-  const order = ref<'asc' | 'desc'>('desc')
-  const pageSize = ref(50)
-  const page = ref(0)
-
-  const pageCount = computed(() =>
-    Math.max(Math.ceil(total.value / pageSize.value), 1)
-  )
+  const error = ref<unknown>(null)
 
   async function load() {
     isLoading.value = true
-    error.value = false
+    error.value = null
 
     try {
       const { data, error: failure } = await listDeadLetters({
         query: {
-          sort: sort.value,
           order: order.value,
-          limit: pageSize.value,
-          offset: page.value * pageSize.value,
+          limit: limit.value,
+          offset: offset.value,
         },
       })
 
-      if (failure || !data) {
-        error.value = true
+      if (failure) {
+        deadLetters.value = []
+        total.value = 0
+        error.value = failure
+
         return
       }
 
-      items.value = data.dead_letters
+      deadLetters.value = data.dead_letters
       total.value = data.total
     } catch (failure) {
-      console.error(failure)
-      error.value = true
+      deadLetters.value = []
+      total.value = 0
+      error.value = failure
     } finally {
       isLoading.value = false
     }
   }
 
-  async function sortBy(column: DeadLetterSort) {
-    if (sort.value === column) {
-      order.value = order.value === 'asc' ? 'desc' : 'asc'
-    } else {
-      sort.value = column
-      order.value = 'asc'
+  async function setOrder(next: DeadLetterOrder) {
+    order.value = next
+    offset.value = 0
+
+    await load()
+  }
+
+  async function setOffset(next: number) {
+    offset.value = Math.max(0, next)
+
+    await load()
+  }
+
+  async function retry(sequence: number) {
+    const { error: failure } = await retryDeadLetter({
+      path: { sequence },
+    })
+
+    if (failure) {
+      throw failure
     }
 
-    page.value = 0
-
     await load()
   }
 
-  async function goTo(index: number) {
-    page.value = Math.min(Math.max(index, 0), pageCount.value - 1)
+  async function discard(sequence: number) {
+    const { error: failure } = await discardDeadLetter({
+      path: { sequence },
+    })
+
+    if (failure) {
+      throw failure
+    }
 
     await load()
-  }
-
-  // retry enqueues the job as a new one, discard removes it. Both answer
-  // whether the server accepted, and reload the list afterwards.
-  async function retry(sequence: number): Promise<boolean> {
-    const { error: failure } = await retryDeadLetter({ path: { sequence } })
-
-    await load()
-
-    return !failure
-  }
-
-  async function discard(sequence: number): Promise<boolean> {
-    const { error: failure } = await discardDeadLetter({ path: { sequence } })
-
-    await load()
-
-    return !failure
   }
 
   return {
-    items,
+    deadLetters,
     total,
+    limit,
+    offset,
+    order,
     isLoading,
     error,
-    sort,
-    order,
-    pageSize,
-    page,
-    pageCount,
     load,
-    sortBy,
-    goTo,
+    setOrder,
+    setOffset,
     retry,
     discard,
   }

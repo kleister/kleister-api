@@ -48,14 +48,14 @@ const routes = [
     meta: { auth: true, admin: true },
   },
   {
-    name: 'profile-tokens',
-    path: '/profile/tokens',
-    component: () => import('../feature/profile/views/AccessTokens.vue'),
+    name: 'profile',
+    path: '/profile',
+    component: () => import('../feature/profile/views/Profile.vue'),
     meta: { auth: true },
   },
   {
     name: 'service-accounts',
-    path: '/service-accounts',
+    path: '/admin/service-accounts',
     component: () =>
       import('../feature/service-accounts/views/ServiceAccounts.vue'),
     meta: { auth: true, admin: true },

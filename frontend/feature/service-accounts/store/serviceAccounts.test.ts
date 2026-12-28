@@ -1,136 +1,131 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = {
+vi.mock('../../../client', () => ({
   listServiceAccounts: vi.fn(),
   createServiceAccount: vi.fn(),
   updateServiceAccount: vi.fn(),
   deleteServiceAccount: vi.fn(),
-  listServiceAccountTokens: vi.fn(),
-  createServiceAccountToken: vi.fn(),
-  deleteServiceAccountToken: vi.fn(),
-}
-
-vi.mock('../../../client', () => ({
-  listServiceAccounts: (...a: unknown[]) => mocks.listServiceAccounts(...a),
-  createServiceAccount: (...a: unknown[]) => mocks.createServiceAccount(...a),
-  updateServiceAccount: (...a: unknown[]) => mocks.updateServiceAccount(...a),
-  deleteServiceAccount: (...a: unknown[]) => mocks.deleteServiceAccount(...a),
-  listServiceAccountTokens: (...a: unknown[]) =>
-    mocks.listServiceAccountTokens(...a),
-  createServiceAccountToken: (...a: unknown[]) =>
-    mocks.createServiceAccountToken(...a),
-  deleteServiceAccountToken: (...a: unknown[]) =>
-    mocks.deleteServiceAccountToken(...a),
 }))
 
 import {
-  useServiceAccountTokensStore,
-  useServiceAccountsStore,
-} from './serviceAccounts'
+  createServiceAccount,
+  deleteServiceAccount,
+  listServiceAccounts,
+  updateServiceAccount,
+} from '../../../client'
+import { useServiceAccountsStore } from './serviceAccounts'
+
+const account = { id: 'sa1', username: 'deploy-bot', active: true }
 
 describe('useServiceAccountsStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    Object.values(mocks).forEach((m) => m.mockReset())
-    mocks.listServiceAccounts.mockResolvedValue({
-      data: {
-        service_accounts: [{ id: 'a1', username: 'deploy' }],
-        total: 120,
-      },
+    vi.clearAllMocks()
+    vi.mocked(listServiceAccounts).mockResolvedValue({
+      data: { service_accounts: [account], total: 1, limit: 25, offset: 0 },
+      error: undefined,
+    } as never)
+  })
+
+  it('loads a sorted page', async () => {
+    const store = useServiceAccountsStore()
+
+    await store.load()
+
+    expect(listServiceAccounts).toHaveBeenCalledWith({
+      query: { sort: 'username', order: 'asc', limit: 25, offset: 0 },
     })
-    mocks.createServiceAccount.mockResolvedValue({ error: undefined })
-    mocks.updateServiceAccount.mockResolvedValue({ error: undefined })
-    mocks.deleteServiceAccount.mockResolvedValue({ error: undefined })
+    expect(store.serviceAccounts).toEqual([account])
+    expect(store.total).toBe(1)
   })
 
-  it('loads and computes the page count', async () => {
+  it('keeps the error of a failed load', async () => {
+    vi.mocked(listServiceAccounts).mockResolvedValue({
+      data: undefined,
+      error: { message: 'nope' },
+    } as never)
+
     const store = useServiceAccountsStore()
+
     await store.load()
 
-    expect(store.items).toHaveLength(1)
-    expect(store.total).toBe(120)
-    expect(store.pageCount).toBe(3)
+    expect(store.serviceAccounts).toEqual([])
+    expect(store.error).toEqual({ message: 'nope' })
   })
 
-  it('flags a failed load', async () => {
-    mocks.listServiceAccounts.mockResolvedValue({ data: undefined, error: {} })
-
-    const store = useServiceAccountsStore()
-    await store.load()
-
-    expect(store.error).toBe(true)
-  })
-
-  it('sorts on the server and flips the order', async () => {
+  it('flips the order on the same column and resets the page', async () => {
     const store = useServiceAccountsStore()
 
+    await store.setOffset(25)
     await store.sortBy('username')
+
     expect(store.order).toBe('desc')
+    expect(store.offset).toBe(0)
 
-    await store.sortBy('active')
-    expect(store.sort).toBe('active')
+    await store.sortBy('created_at')
+
+    expect(store.sort).toBe('created_at')
     expect(store.order).toBe('asc')
-    expect(mocks.listServiceAccounts).toHaveBeenLastCalledWith({
-      query: { sort: 'active', order: 'asc', limit: 50, offset: 0 },
+  })
+
+  it('creates and reloads', async () => {
+    vi.mocked(createServiceAccount).mockResolvedValue({
+      error: undefined,
+    } as never)
+
+    const store = useServiceAccountsStore()
+
+    await store.create('deploy-bot', 'Deploy bot')
+
+    expect(createServiceAccount).toHaveBeenCalledWith({
+      body: { username: 'deploy-bot', fullname: 'Deploy bot' },
     })
+    expect(listServiceAccounts).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the page in range', async () => {
-    const store = useServiceAccountsStore()
-    await store.load()
-    await store.goTo(99)
+  it('activates and deactivates', async () => {
+    vi.mocked(updateServiceAccount).mockResolvedValue({
+      error: undefined,
+    } as never)
 
-    expect(store.page).toBe(2)
-  })
-
-  it('creates, toggles and removes', async () => {
     const store = useServiceAccountsStore()
 
-    expect(await store.create('deploy', 'bot')).toBe(true)
-    expect(await store.setActive({ id: 'a1', username: 'deploy' }, false)).toBe(
-      true
-    )
-    expect(mocks.updateServiceAccount).toHaveBeenCalledWith({
-      path: { service_account_id: 'a1' },
+    await store.setActive(account, false)
+
+    expect(updateServiceAccount).toHaveBeenCalledWith({
+      path: { service_account_id: 'sa1' },
       body: { active: false },
     })
-    expect(await store.remove({ id: 'a1', username: 'deploy' })).toBe(true)
-  })
-})
-
-describe('useServiceAccountTokensStore', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia())
-    Object.values(mocks).forEach((m) => m.mockReset())
-    mocks.listServiceAccountTokens.mockResolvedValue({ data: { tokens: [{ id: 't1' }] } })
   })
 
-  it('loads the tokens of the selected account', async () => {
-    const store = useServiceAccountTokensStore()
-    await store.select('a1')
+  it('removes', async () => {
+    vi.mocked(deleteServiceAccount).mockResolvedValue({
+      error: undefined,
+    } as never)
 
-    expect(store.items).toHaveLength(1)
-    expect(mocks.listServiceAccountTokens).toHaveBeenCalledWith({
-      path: { service_account_id: 'a1' },
+    const store = useServiceAccountsStore()
+
+    await store.remove(account)
+
+    expect(deleteServiceAccount).toHaveBeenCalledWith({
+      path: { service_account_id: 'sa1' },
     })
   })
 
-  it('creates and revokes for the selected account', async () => {
-    mocks.createServiceAccountToken.mockResolvedValue({
-      data: { id: 't2', token: 'klt_sat_x' },
-    })
-    mocks.deleteServiceAccountToken.mockResolvedValue({ error: undefined })
+  it('throws when a change fails', async () => {
+    const failure = { error: { message: 'bad' } } as never
 
-    const store = useServiceAccountTokensStore()
-    await store.select('a1')
+    vi.mocked(createServiceAccount).mockResolvedValue(failure)
+    vi.mocked(updateServiceAccount).mockResolvedValue(failure)
+    vi.mocked(deleteServiceAccount).mockResolvedValue(failure)
 
-    expect((await store.create({ name: 'ci', scope: 'write' }))?.token).toBe(
-      'klt_sat_x'
-    )
-    expect(await store.revoke('t1')).toBe(true)
-    expect(mocks.deleteServiceAccountToken).toHaveBeenCalledWith({
-      path: { service_account_id: 'a1', token_id: 't1' },
+    const store = useServiceAccountsStore()
+
+    await expect(store.create('x')).rejects.toEqual({ message: 'bad' })
+    await expect(store.setActive(account, true)).rejects.toEqual({
+      message: 'bad',
     })
+    await expect(store.remove(account)).rejects.toEqual({ message: 'bad' })
   })
 })

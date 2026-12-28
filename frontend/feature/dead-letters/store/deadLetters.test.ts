@@ -1,119 +1,138 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const listDeadLettersMock = vi.fn()
-const retryDeadLetterMock = vi.fn()
-const discardDeadLetterMock = vi.fn()
-
 vi.mock('../../../client', () => ({
-  listDeadLetters: (...args: unknown[]) => listDeadLettersMock(...args),
-  retryDeadLetter: (...args: unknown[]) => retryDeadLetterMock(...args),
-  discardDeadLetter: (...args: unknown[]) => discardDeadLetterMock(...args),
+  listDeadLetters: vi.fn(),
+  retryDeadLetter: vi.fn(),
+  discardDeadLetter: vi.fn(),
 }))
 
+import {
+  discardDeadLetter,
+  listDeadLetters,
+  retryDeadLetter,
+} from '../../../client'
 import { useDeadLettersStore } from './deadLetters'
 
-function page(count: number, total = count) {
-  return {
-    data: {
-      dead_letters: Array.from({ length: count }, (_, index) => ({
-        sequence: index + 1,
-        queue: 'cleanup',
-      })),
-      total,
-      limit: 50,
-      offset: 0,
-    },
-    error: undefined,
-  }
+const letter = {
+  sequence: 1,
+  queue: 'cleanup',
+  error: 'boom',
+  attempts: 5,
+  failed_at: '2026-12-01T00:00:00Z',
+  size: 3,
 }
 
 describe('useDeadLettersStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    listDeadLettersMock.mockReset()
-    retryDeadLetterMock.mockReset()
-    discardDeadLetterMock.mockReset()
-    listDeadLettersMock.mockResolvedValue(page(2))
+    vi.clearAllMocks()
+    vi.mocked(listDeadLetters).mockResolvedValue({
+      data: { dead_letters: [letter], total: 1, limit: 25, offset: 0 },
+      error: undefined,
+    } as never)
   })
 
-  it('loads the newest first page', async () => {
+  it('starts empty, newest first', () => {
+    const store = useDeadLettersStore()
+
+    expect(store.deadLetters).toEqual([])
+    expect(store.order).toBe('desc')
+  })
+
+  it('loads a page with the sort order', async () => {
     const store = useDeadLettersStore()
 
     await store.load()
 
-    expect(listDeadLettersMock).toHaveBeenCalledWith({
-      query: { sort: 'failed_at', order: 'desc', limit: 50, offset: 0 },
+    expect(listDeadLetters).toHaveBeenCalledWith({
+      query: { order: 'desc', limit: 25, offset: 0 },
     })
-    expect(store.items).toHaveLength(2)
-    expect(store.total).toBe(2)
-    expect(store.error).toBe(false)
+    expect(store.deadLetters).toEqual([letter])
+    expect(store.total).toBe(1)
     expect(store.isLoading).toBe(false)
   })
 
-  it('flags an error and keeps the loading state clean', async () => {
-    listDeadLettersMock.mockResolvedValue({ data: undefined, error: {} })
+  it('keeps the error and empties the list on a failed load', async () => {
+    vi.mocked(listDeadLetters).mockResolvedValue({
+      data: undefined,
+      error: { message: 'nope' },
+    } as never)
+
     const store = useDeadLettersStore()
 
     await store.load()
 
-    expect(store.error).toBe(true)
+    expect(store.deadLetters).toEqual([])
+    expect(store.error).toEqual({ message: 'nope' })
+  })
+
+  it('keeps the error of a rejected request', async () => {
+    vi.mocked(listDeadLetters).mockRejectedValue(new Error('offline'))
+
+    const store = useDeadLettersStore()
+
+    await store.load()
+
+    expect(store.error).toBeInstanceOf(Error)
     expect(store.isLoading).toBe(false)
   })
 
-  it('flags an error when the request throws', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    listDeadLettersMock.mockRejectedValue(new Error('offline'))
+  it('resets the page when the order changes', async () => {
     const store = useDeadLettersStore()
 
-    await store.load()
+    await store.setOffset(50)
+    await store.setOrder('asc')
 
-    expect(store.error).toBe(true)
-  })
-
-  it('sorts on the server and flips the order for the same column', async () => {
-    const store = useDeadLettersStore()
-
-    await store.sortBy('queue')
-    expect(listDeadLettersMock).toHaveBeenLastCalledWith({
-      query: { sort: 'queue', order: 'asc', limit: 50, offset: 0 },
-    })
-
-    await store.sortBy('queue')
-    expect(listDeadLettersMock).toHaveBeenLastCalledWith({
-      query: { sort: 'queue', order: 'desc', limit: 50, offset: 0 },
+    expect(store.offset).toBe(0)
+    expect(listDeadLetters).toHaveBeenLastCalledWith({
+      query: { order: 'asc', limit: 25, offset: 0 },
     })
   })
 
-  it('pages with an offset and stays inside the page count', async () => {
-    listDeadLettersMock.mockResolvedValue(page(50, 120))
+  it('never pages below the first page', async () => {
     const store = useDeadLettersStore()
 
-    await store.load()
-    expect(store.pageCount).toBe(3)
+    await store.setOffset(-10)
 
-    await store.goTo(2)
-    expect(listDeadLettersMock).toHaveBeenLastCalledWith({
-      query: { sort: 'failed_at', order: 'desc', limit: 50, offset: 100 },
-    })
-
-    await store.goTo(9)
-    expect(store.page).toBe(2)
+    expect(store.offset).toBe(0)
   })
 
-  it('retries and discards, reloads and reports the result', async () => {
-    retryDeadLetterMock.mockResolvedValue({ error: undefined })
-    discardDeadLetterMock.mockResolvedValue({ error: { status: 404 } })
+  it('retries and reloads', async () => {
+    vi.mocked(retryDeadLetter).mockResolvedValue({ error: undefined } as never)
+
     const store = useDeadLettersStore()
 
-    expect(await store.retry(7)).toBe(true)
-    expect(retryDeadLetterMock).toHaveBeenCalledWith({ path: { sequence: 7 } })
+    await store.retry(1)
 
-    expect(await store.discard(8)).toBe(false)
-    expect(discardDeadLetterMock).toHaveBeenCalledWith({
-      path: { sequence: 8 },
-    })
+    expect(retryDeadLetter).toHaveBeenCalledWith({ path: { sequence: 1 } })
+    expect(listDeadLetters).toHaveBeenCalledTimes(1)
+  })
 
-    expect(listDeadLettersMock).toHaveBeenCalledTimes(2)
+  it('discards and reloads', async () => {
+    vi.mocked(discardDeadLetter).mockResolvedValue({
+      error: undefined,
+    } as never)
+
+    const store = useDeadLettersStore()
+
+    await store.discard(1)
+
+    expect(discardDeadLetter).toHaveBeenCalledWith({ path: { sequence: 1 } })
+    expect(listDeadLetters).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws when retry or discard fail', async () => {
+    vi.mocked(retryDeadLetter).mockResolvedValue({
+      error: { message: 'gone' },
+    } as never)
+    vi.mocked(discardDeadLetter).mockResolvedValue({
+      error: { message: 'gone' },
+    } as never)
+
+    const store = useDeadLettersStore()
+
+    await expect(store.retry(1)).rejects.toEqual({ message: 'gone' })
+    await expect(store.discard(1)).rejects.toEqual({ message: 'gone' })
   })
 })

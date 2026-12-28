@@ -12,5 +12,6 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['frontend/**/*.test.ts'],
+    setupFiles: ['frontend/test/setup.ts'],
   },
 })

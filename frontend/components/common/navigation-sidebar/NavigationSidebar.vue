@@ -24,8 +24,10 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuthStore } from '@/feature/auth/store/auth'
 import { storeToRefs } from 'pinia'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useNavigationLinks } from '@/composables/useNavigationLinks'
 
+const { t } = useI18n()
 const authStore = useAuthStore()
 const { user } = storeToRefs(authStore)
 
@@ -48,7 +50,7 @@ const { links } = useNavigationLinks()
             <SidebarMenuButton as-child>
               <RouterLink :to="item.url">
                 <component :is="item.icon" />
-                <span>{{ item.name }}</span>
+                <span>{{ item.labelKey ? t(item.labelKey) : item.name }}</span>
               </RouterLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -61,7 +63,7 @@ const { links } = useNavigationLinks()
             <SidebarMenuButton as-child>
               <RouterLink :to="item.url">
                 <component :is="item.icon" />
-                <span>{{ item.name }}</span>
+                <span>{{ item.labelKey ? t(item.labelKey) : item.name }}</span>
               </RouterLink>
             </SidebarMenuButton>
           </SidebarMenuItem>

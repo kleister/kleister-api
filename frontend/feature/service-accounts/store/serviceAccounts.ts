@@ -1,64 +1,59 @@
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
 import {
-  type AccessToken,
-  type AccessTokenCreated,
-  type ServiceAccount,
   createServiceAccount,
-  createServiceAccountToken,
   deleteServiceAccount,
-  deleteServiceAccountToken,
-  listServiceAccountTokens,
   listServiceAccounts,
   updateServiceAccount,
+  type ServiceAccount,
 } from '../../../client'
-import type { NewAccessToken } from '../../../components/common/access-tokens'
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+
+export type ServiceAccountOrder = 'asc' | 'desc'
 
 export const useServiceAccountsStore = defineStore('service-accounts', () => {
-  const items = ref<ServiceAccount[]>([])
+  const serviceAccounts = ref<ServiceAccount[]>([])
   const total = ref(0)
+  const limit = ref(25)
+  const offset = ref(0)
+  const sort = ref('username')
+  const order = ref<ServiceAccountOrder>('asc')
   const isLoading = ref(false)
-  const error = ref(false)
-
-  const sort = ref<'username' | 'active' | 'created'>('username')
-  const order = ref<'asc' | 'desc'>('asc')
-  const pageSize = ref(50)
-  const page = ref(0)
-
-  const pageCount = computed(() =>
-    Math.max(Math.ceil(total.value / pageSize.value), 1)
-  )
+  const error = ref<unknown>(null)
 
   async function load() {
     isLoading.value = true
-    error.value = false
+    error.value = null
 
     try {
       const { data, error: failure } = await listServiceAccounts({
         query: {
           sort: sort.value,
           order: order.value,
-          limit: pageSize.value,
-          offset: page.value * pageSize.value,
+          limit: limit.value,
+          offset: offset.value,
         },
       })
 
-      if (failure || !data) {
-        error.value = true
+      if (failure) {
+        serviceAccounts.value = []
+        total.value = 0
+        error.value = failure
+
         return
       }
 
-      items.value = data.service_accounts
+      serviceAccounts.value = data.service_accounts
       total.value = data.total
     } catch (failure) {
-      console.error(failure)
-      error.value = true
+      serviceAccounts.value = []
+      total.value = 0
+      error.value = failure
     } finally {
       isLoading.value = false
     }
   }
 
-  async function sortBy(column: 'username' | 'active' | 'created') {
+  async function sortBy(column: string) {
     if (sort.value === column) {
       order.value = order.value === 'asc' ? 'desc' : 'asc'
     } else {
@@ -66,13 +61,13 @@ export const useServiceAccountsStore = defineStore('service-accounts', () => {
       order.value = 'asc'
     }
 
-    page.value = 0
+    offset.value = 0
 
     await load()
   }
 
-  async function goTo(index: number) {
-    page.value = Math.min(Math.max(index, 0), pageCount.value - 1)
+  async function setOffset(next: number) {
+    offset.value = Math.max(0, next)
 
     await load()
   }
@@ -82,122 +77,52 @@ export const useServiceAccountsStore = defineStore('service-accounts', () => {
       body: { username, fullname },
     })
 
-    await load()
+    if (failure) {
+      throw failure
+    }
 
-    return !failure
+    await load()
   }
 
   async function setActive(account: ServiceAccount, active: boolean) {
     const { error: failure } = await updateServiceAccount({
-      path: { service_account_id: account.id! },
+      path: { service_account_id: account.id },
       body: { active },
     })
 
-    await load()
+    if (failure) {
+      throw failure
+    }
 
-    return !failure
+    await load()
   }
 
   async function remove(account: ServiceAccount) {
     const { error: failure } = await deleteServiceAccount({
-      path: { service_account_id: account.id! },
+      path: { service_account_id: account.id },
     })
 
-    await load()
+    if (failure) {
+      throw failure
+    }
 
-    return !failure
+    await load()
   }
 
   return {
-    items,
+    serviceAccounts,
     total,
-    isLoading,
-    error,
+    limit,
+    offset,
     sort,
     order,
-    pageSize,
-    page,
-    pageCount,
+    isLoading,
+    error,
     load,
     sortBy,
-    goTo,
+    setOffset,
     create,
     setActive,
     remove,
   }
 })
-
-// useServiceAccountTokensStore holds the tokens of the service account that
-// is selected, it provides what the access token list works on.
-export const useServiceAccountTokensStore = defineStore(
-  'service-account-tokens',
-  () => {
-    const accountId = ref('')
-    const items = ref<AccessToken[]>([])
-    const isLoading = ref(false)
-    const error = ref(false)
-
-    async function select(id: string) {
-      accountId.value = id
-      items.value = []
-
-      await load()
-    }
-
-    async function load() {
-      if (!accountId.value) {
-        return
-      }
-
-      isLoading.value = true
-      error.value = false
-
-      try {
-        const { data, error: failure } = await listServiceAccountTokens({
-          path: { service_account_id: accountId.value },
-        })
-
-        if (failure || !data) {
-          error.value = true
-          return
-        }
-
-        items.value = data.tokens
-      } catch (failure) {
-        console.error(failure)
-        error.value = true
-      } finally {
-        isLoading.value = false
-      }
-    }
-
-    async function create(
-      input: NewAccessToken
-    ): Promise<AccessTokenCreated | null> {
-      const { data, error: failure } = await createServiceAccountToken({
-        path: { service_account_id: accountId.value },
-        body: input,
-      })
-
-      if (failure || !data) {
-        return null
-      }
-
-      await load()
-
-      return data
-    }
-
-    async function revoke(id: string): Promise<boolean> {
-      const { error: failure } = await deleteServiceAccountToken({
-        path: { service_account_id: accountId.value, token_id: id },
-      })
-
-      await load()
-
-      return !failure
-    }
-
-    return { accountId, items, isLoading, error, select, load, create, revoke }
-  }
-)

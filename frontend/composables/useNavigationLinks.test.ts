@@ -9,13 +9,13 @@ describe('useNavigationLinks', () => {
       'Dashboard',
       'Packs',
       'Mods',
-      'Access tokens',
+      'Account',
     ])
     expect(links.value.general.map((entry) => entry.url)).toEqual([
       '/',
       '/packs',
       '/mods',
-      '/profile/tokens',
+      '/profile',
     ])
 
     expect(links.value.admin.map((entry) => entry.name)).toEqual([
@@ -27,7 +27,7 @@ describe('useNavigationLinks', () => {
     expect(links.value.admin.map((entry) => entry.url)).toEqual([
       '/users',
       '/groups',
-      '/service-accounts',
+      '/admin/service-accounts',
       '/admin/dead-letters',
     ])
   })
