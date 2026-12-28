@@ -106,68 +106,35 @@ func (a *API) RenderNotify(w http.ResponseWriter, r *http.Request, notify Notifi
 
 // Authentication provides the authentication for the OpenAPI filter.
 func (a *API) Authentication(ctx context.Context, input *openapi3filter.AuthenticationInput) error {
-	authenticating := &model.User{}
 	scheme := input.SecuritySchemeName
 	operation := input.RequestValidationInput.Route.Operation.OperationID
+	request := input.RequestValidationInput.Request
 
 	logger := slog.With(
 		slog.String("scheme", scheme),
 		slog.String("operation", operation),
 	)
 
+	// Both schemes carry the same two kinds of credential, a session token
+	// or an access token (klt_...), they only differ in the header.
+	var credential string
+
 	switch scheme {
 	case "Header":
-		header := input.RequestValidationInput.Request.Header.Get(
-			input.SecurityScheme.Name,
-		)
+		credential = strings.TrimSpace(request.Header.Get(input.SecurityScheme.Name))
 
-		if header == "" {
+		if credential == "" {
 			return fmt.Errorf("missing authorization header")
 		}
 
-		t, err := token.Verify(
-			a.config.Auth.Session.Secret,
-			strings.TrimSpace(
-				header,
-			),
-		)
-
-		if err != nil {
-			return fmt.Errorf("failed to parse auth token")
-		}
-
-		user, err := a.storage.Auth.ByID(
-			ctx,
-			t.Ident,
-		)
-
-		if err != nil {
-			logger.Error(
-				"Failed to find user",
-				slog.Any("error", err),
-				slog.String("user", t.Ident),
-			)
-
-			return fmt.Errorf("failed to find user")
-		}
-
-		logger.Debug(
-			"Authentication",
-			slog.String("user", t.Login),
-		)
-
-		authenticating = user
-
 	case "Bearer":
-		header := input.RequestValidationInput.Request.Header.Get(
-			"Authorization",
-		)
+		header := request.Header.Get("Authorization")
 
 		if header == "" {
 			return fmt.Errorf("missing authorization bearer")
 		}
 
-		bearer := strings.TrimSpace(
+		credential = strings.TrimSpace(
 			strings.Replace(
 				header,
 				"Bearer",
@@ -176,43 +143,43 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 			),
 		)
 
-		if token.IsAccess(bearer) {
-			grant, owner, err := a.storage.Tokens.Authenticate(ctx, bearer)
+	default:
+		return fmt.Errorf("unknown security scheme: %s", scheme)
+	}
 
-			if err != nil {
-				// The token is never logged, not even a part of it.
-				logger.Warn(
-					"Failed to authenticate access token",
-					slog.Any("error", err),
-				)
+	var authenticating *model.User
 
-				return fmt.Errorf("failed to authenticate access token")
-			}
+	if token.IsAccess(credential) {
+		grant, owner, err := a.storage.Tokens.Authenticate(ctx, credential)
 
-			// The id of the token is what logs, traces and limits go by.
-			logger.Debug(
-				"Authentication",
-				slog.String("token", grant.ID),
-				slog.String("user", owner.ID),
+		if err != nil {
+			// The token is never logged, not even a part of it.
+			logger.Warn(
+				"Failed to authenticate access token",
+				slog.Any("error", err),
 			)
 
-			trace.SpanFromContext(input.RequestValidationInput.Request.Context()).SetAttributes(
-				attribute.String("auth.token_id", grant.ID),
-			)
-
-			current.SetToken(
-				input.RequestValidationInput.Request.Context(),
-				grant,
-			)
-
-			authenticating = owner
-
-			break
+			return fmt.Errorf("failed to authenticate access token")
 		}
 
+		// The id of the token is what logs, traces and limits go by.
+		logger.Debug(
+			"Authentication",
+			slog.String("token", grant.ID),
+			slog.String("user", owner.ID),
+		)
+
+		trace.SpanFromContext(request.Context()).SetAttributes(
+			attribute.String("auth.token_id", grant.ID),
+		)
+
+		current.SetToken(request.Context(), grant)
+
+		authenticating = owner
+	} else {
 		t, err := token.Verify(
 			a.config.Auth.Session.Secret,
-			bearer,
+			credential,
 		)
 
 		if err != nil {
@@ -240,39 +207,6 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		)
 
 		authenticating = user
-
-	case "Basic":
-		username, password, ok := input.RequestValidationInput.Request.BasicAuth()
-
-		if !ok {
-			return fmt.Errorf("missing credentials")
-		}
-
-		user, err := a.storage.Auth.ByCreds(
-			ctx,
-			username,
-			password,
-		)
-
-		if err != nil {
-			logger.Error(
-				"Wrong credentials",
-				slog.Any("error", err),
-				slog.String("user", username),
-			)
-
-			return fmt.Errorf("wrong credentials")
-		}
-
-		logger.Debug(
-			"Authentication",
-			slog.String("user", username),
-		)
-
-		authenticating = user
-
-	default:
-		return fmt.Errorf("unknown security scheme: %s", scheme)
 	}
 
 	slog.Debug(
@@ -281,10 +215,7 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		slog.String("operation", operation),
 	)
 
-	current.SetUser(
-		input.RequestValidationInput.Request.Context(),
-		authenticating,
-	)
+	current.SetUser(request.Context(), authenticating)
 
 	return nil
 }

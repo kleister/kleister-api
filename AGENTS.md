@@ -723,6 +723,8 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
 4. Implement the new handler in `pkg/api/`; routes, authorization and the
    loading of the records of the path come from the contract, there is nothing
    to add in `pkg/router/`. `kleister-api server routes` prints the result
+   Authentication is `Header` (`X-API-Key`) or `Bearer` only, each carrying a session
+   token or a `klt_` access token; there is no basic scheme (a password belongs to Dex or the issuer)
 5. The frontend `frontend/client/` is now updated automatically — use the new
    typed client methods in your Vue feature modules
 

@@ -179,7 +179,12 @@ sidecar or child process.
 
 - Created by a signed-in user (UI, API, CLI), shown once, stored as a SHA-256
   hash, prefix `klt_` plus a checksum for secret scanning; accepted as
-  `Authorization: Bearer klt_…`.
+  `Authorization: Bearer klt_…` or in the `X-API-Key` header.
+- The contract has exactly two security schemes, `Header` (apiKey,
+  `X-API-Key`) and `Bearer` (http bearer). Both carry either a session token
+  or an access token and the authentication function tells them apart by the
+  `klt_` prefix. There is no basic scheme: a password cannot be checked here,
+  it belongs to Dex or the external issuer.
 - Properties: name, optional expiry, optional **scopes** (a subset of the
   owner's permissions), `last_used_at`, revocable.
 - Effective permissions are the **intersection** of token scope and the owner's
@@ -751,6 +756,7 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-25 | In embedded mode Dex's built-in password connector (`enablePasswordDB`, `auth.dex.local_users`) holds the credentials and does the authentication for local users; Kleister keeps the user record and manages Dex's password entries in process. Pre-provisioned users link by verified e-mail or username because Dex's `sub` is opaque. |
 | 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: the handlers are registered from the generated server interface and the `x-authz` of each operation is enforced by one middleware that also loads the records of the path. The hand-written route tree and the per-route allow and load middlewares are gone. `kleister-api server routes` lists the routes. A denied relation answers `404` (platform rules `403`), a check that cannot be decided `503`; `session: true` marks the operations an access token may not call. |
 | 2026-12-28 | A job of the durable queue that exhausts its deliveries or fails permanently moves to the stream `JOBS_DLQ` instead of being dropped; platform admins list, retry and discard dead letters through the API and the UI; `queue.dlq_max_age` (restart) bounds how long they are kept. |
+| 2026-12-28 | The contract has two security schemes only, `Header` and `Bearer`, each carrying a session token or a `klt_` access token; the basic scheme is removed because a password cannot work with Dex or external identity providers. |
 | 2026-12-28 | Personal and service account access tokens (`klt_pat_`, `klt_sat_`) are accepted as bearer credentials next to the sessions of Dex or external issuers, are bound to a live owner, limited by `auth.token.max_lifetime`, and cannot manage tokens. `GET /profile/token` is removed. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |

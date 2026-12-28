@@ -19,7 +19,6 @@ servers:
 security:
   - Header: []
   - Bearer: []
-  - Basic: []
 
 paths:
   /auth/{provider}/request:
@@ -2896,12 +2895,11 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
+      description: "A session token or an access token (klt_...) in the X-API-Key header. The two are told apart by the klt_ prefix."
     Bearer:
       type: http
       scheme: bearer
-    Basic:
-      type: http
-      scheme: basic
+      description: "A session token or an access token (klt_...) as Authorization: Bearer. The two are told apart by the klt_ prefix."
 
   parameters:
     SearchQueryParam:

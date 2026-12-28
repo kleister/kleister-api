@@ -16,6 +16,7 @@ import (
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
+	"github.com/kleister/kleister-api/pkg/token"
 	cgmw "github.com/oapi-codegen/nethttp-middleware"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -73,9 +74,10 @@ type call struct {
 	method string
 	path   string
 	body   any
-	// basic is "user" for a session like sign in, bearer an access token.
-	basic  string
-	bearer string
+	// session is the name of the user a session token is minted for, bearer
+	// is an access token.
+	session string
+	bearer  string
 }
 
 func (s *tokenStack) do(t *testing.T, c call) (*httptest.ResponseRecorder, map[string]any) {
@@ -90,8 +92,17 @@ func (s *tokenStack) do(t *testing.T, c call) (*httptest.ResponseRecorder, map[s
 	req := httptest.NewRequest(c.method, "/api/v1"+c.path, &body)
 	req.Header.Set("Content-Type", "application/json")
 
-	if c.basic != "" {
-		req.SetBasicAuth(c.basic, "secret")
+	if c.session != "" {
+		user := s.admin
+
+		if c.session == s.human.Username {
+			user = s.human
+		}
+
+		signed, err := token.Authed(s.api.config.Auth.Session.Secret, time.Hour, user.ID, user.Username, "", "", user.Admin)
+		require.NoError(t, err)
+
+		req.Header.Set("Authorization", "Bearer "+signed)
 	}
 
 	if c.bearer != "" {
@@ -111,7 +122,7 @@ func (s *tokenStack) do(t *testing.T, c call) (*httptest.ResponseRecorder, map[s
 func (s *tokenStack) mint(t *testing.T, user string, body map[string]any) (string, string) {
 	t.Helper()
 
-	rec, parsed := s.do(t, call{method: http.MethodPost, path: "/profile/tokens", basic: user, body: body})
+	rec, parsed := s.do(t, call{method: http.MethodPost, path: "/profile/tokens", session: user, body: body})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	return parsed["token"].(string), parsed["id"].(string)
@@ -123,7 +134,7 @@ func TestProfileTokensShowTheSecretOnce(t *testing.T) {
 	secret, id := s.mint(t, "alice", map[string]any{"name": "laptop", "scope": "read"})
 	require.True(t, strings.HasPrefix(secret, "klt_pat_"))
 
-	rec, _ := s.do(t, call{method: http.MethodGet, path: "/profile/tokens", basic: "alice"})
+	rec, _ := s.do(t, call{method: http.MethodGet, path: "/profile/tokens", session: "alice"})
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.NotContains(t, rec.Body.String(), secret)
 	require.NotContains(t, rec.Body.String(), `"token"`)
@@ -138,14 +149,14 @@ func TestProfileTokensShowTheSecretOnce(t *testing.T) {
 	require.NotEmpty(t, listed[0]["hint"])
 
 	// Others never see it.
-	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/tokens", basic: "admin"})
+	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/tokens", session: "admin"})
 	require.JSONEq(t, "[]", rec.Body.String())
 
-	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/profile/tokens/" + id, basic: "admin"})
+	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/profile/tokens/" + id, session: "admin"})
 	require.Equal(t, http.StatusNotFound, rec.Code)
 	require.Contains(t, rec.Body.String(), "Failed to find access token")
 
-	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/profile/tokens/" + id, basic: "alice"})
+	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/profile/tokens/" + id, session: "alice"})
 	require.Contains(t, rec.Body.String(), "Successfully revoked")
 
 	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/self", bearer: secret})
@@ -160,7 +171,7 @@ func TestProfileTokenValidation(t *testing.T) {
 		{"name": "x", "scope": "admin"},
 		{"name": "x", "expires_at": time.Now().Add(-time.Hour).Format(time.RFC3339)},
 	} {
-		rec, _ := s.do(t, call{method: http.MethodPost, path: "/profile/tokens", basic: "alice", body: body})
+		rec, _ := s.do(t, call{method: http.MethodPost, path: "/profile/tokens", session: "alice", body: body})
 
 		// The validator refuses a bad scope with 400, the store a name or a
 		// date with 422 in the body.
@@ -266,24 +277,24 @@ func TestReadOnlyTokenNarrowsItsOwner(t *testing.T) {
 func TestServiceAccountFlow(t *testing.T) {
 	s := newTokenStack(t)
 
-	rec, account := s.do(t, call{method: http.MethodPost, path: "/service-accounts", basic: "admin", body: map[string]any{"username": "deploy", "fullname": "Deploy bot"}})
+	rec, account := s.do(t, call{method: http.MethodPost, path: "/service-accounts", session: "admin", body: map[string]any{"username": "deploy", "fullname": "Deploy bot"}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	id := account["id"].(string)
 	require.Equal(t, true, account["active"])
 
 	// Only platform admins manage them.
-	rec, _ = s.do(t, call{method: http.MethodGet, path: "/service-accounts", basic: "alice"})
+	rec, _ = s.do(t, call{method: http.MethodGet, path: "/service-accounts", session: "alice"})
 	require.Equal(t, http.StatusForbidden, rec.Code)
 
-	rec, _ = s.do(t, call{method: http.MethodPost, path: "/service-accounts/" + id + "/tokens", basic: "alice", body: map[string]any{"name": "x"}})
+	rec, _ = s.do(t, call{method: http.MethodPost, path: "/service-accounts/" + id + "/tokens", session: "alice", body: map[string]any{"name": "x"}})
 	require.Equal(t, http.StatusForbidden, rec.Code)
 
 	// A human user is no service account.
-	rec, _ = s.do(t, call{method: http.MethodPost, path: "/service-accounts/" + s.human.ID + "/tokens", basic: "admin", body: map[string]any{"name": "x"}})
+	rec, _ = s.do(t, call{method: http.MethodPost, path: "/service-accounts/" + s.human.ID + "/tokens", session: "admin", body: map[string]any{"name": "x"}})
 	require.Contains(t, rec.Body.String(), "Failed to find service account")
 
-	rec, created := s.do(t, call{method: http.MethodPost, path: "/service-accounts/" + id + "/tokens", basic: "admin", body: map[string]any{"name": "ci"}})
+	rec, created := s.do(t, call{method: http.MethodPost, path: "/service-accounts/" + id + "/tokens", session: "admin", body: map[string]any{"name": "ci"}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	secret := created["token"].(string)
@@ -303,20 +314,46 @@ func TestServiceAccountFlow(t *testing.T) {
 	require.NotEqual(t, http.StatusOK, rec.Code)
 
 	// Deactivating revokes access at once.
-	rec, _ = s.do(t, call{method: http.MethodPut, path: "/service-accounts/" + id, basic: "admin", body: map[string]any{"active": false}})
+	rec, _ = s.do(t, call{method: http.MethodPut, path: "/service-accounts/" + id, session: "admin", body: map[string]any{"active": false}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/self", bearer: secret})
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
 
 	// Deactivating revoked the token already.
-	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/service-accounts/" + id + "/tokens/" + tokenID, basic: "admin"})
+	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/service-accounts/" + id + "/tokens/" + tokenID, session: "admin"})
 	require.Equal(t, http.StatusNotFound, rec.Code)
 
-	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/service-accounts/" + id, basic: "admin"})
+	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/service-accounts/" + id, session: "admin"})
 	require.Contains(t, rec.Body.String(), "Successfully deleted")
 
 	_, err := s.api.storage.ServiceAccounts.Show(context.Background(), id)
 	require.ErrorIs(t, err, store.ErrServiceAccountNotFound)
 
+}
+
+func TestHeaderAndBearerCarryTheSameCredentials(t *testing.T) {
+	s := newTokenStack(t)
+
+	secret, _ := s.mint(t, "alice", map[string]any{"name": "laptop"})
+
+	signed, err := token.Authed(s.api.config.Auth.Session.Secret, time.Hour, s.human.ID, "alice", "", "", false)
+	require.NoError(t, err)
+
+	for name, value := range map[string]string{"access token": secret, "session token": signed} {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
+		req.Header.Set("X-API-Key", value)
+
+		rec := httptest.NewRecorder()
+		s.handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code, name)
+	}
+
+	// Basic is no scheme of the contract any more.
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
+	req.SetBasicAuth("alice", "secret")
+
+	rec := httptest.NewRecorder()
+	s.handler.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
 }
