@@ -33,6 +33,9 @@ export type AuthIssuer = {
  * Model to represent profile
  */
 export type Profile = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
@@ -55,6 +58,9 @@ export type Profile = {
  * Model to represent minecraft
  */
 export type Minecraft = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   name?: string
   type?: string
@@ -68,6 +74,9 @@ export type Minecraft = {
  * Model to represent forge
  */
 export type Forge = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   name?: string
   minecraft?: string
@@ -81,6 +90,9 @@ export type Forge = {
  * Model to represent neoforge
  */
 export type Neoforge = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   name?: string
   readonly created_at?: string
@@ -93,6 +105,9 @@ export type Neoforge = {
  * Model to represent quilt
  */
 export type Quilt = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   name?: string
   readonly created_at?: string
@@ -105,6 +120,9 @@ export type Quilt = {
  * Model to represent fabric
  */
 export type Fabric = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   name?: string
   readonly created_at?: string
@@ -117,6 +135,9 @@ export type Fabric = {
  * Model to represent mod
  */
 export type Mod = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   avatar?: ModAvatar
   slug?: string
@@ -149,6 +170,9 @@ export type ModAvatar = {
  * Model to represent version
  */
 export type Version = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   file?: VersionFile
   mod?: Mod
@@ -179,6 +203,9 @@ export type VersionFile = {
  * Model to represent pack
  */
 export type Pack = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   avatar?: PackAvatar
   slug?: string
@@ -207,6 +234,9 @@ export type PackAvatar = {
  * Model to represent build
  */
 export type Build = {
+  /**
+   * A ULID
+   */
   readonly id?: string
   pack?: Pack
   minecraft_id?: string
@@ -249,6 +279,9 @@ export type BuildVersion = {
  * Model to represent group
  */
 export type Group = {
+  /**
+   * A ULID
+   */
   id?: string
   slug?: string
   name?: string
@@ -292,6 +325,9 @@ export type GroupMod = {
  * Model to represent user
  */
 export type User = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
@@ -369,6 +405,9 @@ export type UserMod = {
  * A non-interactive user for automation
  */
 export type ServiceAccount = {
+  /**
+   * A ULID
+   */
   id: string
   username: string
   fullname?: string
@@ -392,6 +431,9 @@ export type AccessTokenCreated = AccessToken & {
  * An access token without its secret
  */
 export type AccessToken = {
+  /**
+   * A ULID
+   */
   id: string
   name: string
   prefix: string
@@ -444,6 +486,9 @@ export type DeadLetter = {
  * Model to represent profile
  */
 export type ProfileWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
@@ -605,6 +650,9 @@ export type BuildVersionWritable = {
  * Model to represent group
  */
 export type GroupWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   slug?: string
   name?: string
@@ -638,6 +686,9 @@ export type GroupModWritable = {
  * Model to represent user
  */
 export type UserWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
