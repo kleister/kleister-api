@@ -603,11 +603,12 @@ A Helm chart in `chart/` is a first-class deliverable:
   trade-off for a first install without existing Secrets). With the hook the
   chart renders `database.migrate: false` into the server configuration (a
   computed key), so the server waits for the job instead of migrating; without
-  it (SQLite on one volume, or `migrate.enabled=false` with one replica) the
-  built-in migrations stay on. More than one replica without the hook job is
-  refused at render time. The job also prepares the embedded authorization
-  datastore. `mise run chart:valid` checks that no hook references a regular
-  object of the release.
+  it (SQLite on one volume, `migrate.enabled=false` with one replica, or an
+  embedded authorization datastore on SQLite, which lives in the pod and which
+  the job cannot prepare) the built-in migrations stay on. More than one replica
+  without the hook job is refused at render time. The job also prepares a
+  networked embedded authorization datastore. `mise run chart:valid` checks that
+  no hook references a regular object of the release.
 - The chart computes `server.addr`, `server.replicas`, `metrics.addr`,
   `log.pretty`, `log.color` and `auth.config`; they are not set in `config`.
   `authFile` (keys `providers` and `connectors`) becomes `auth.yaml`, its

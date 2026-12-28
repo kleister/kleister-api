@@ -400,7 +400,9 @@ config:
     # -- (string) Driver of the embedded datastore (sqlite3, mysql, mariadb,
     # postgres, postgresql). With more than one replica use a networked driver
     # pointed at the SAME database for every replica, or mode external. The
-    # store and model are bootstrapped once by the migrate hook job.
+    # store and model of a networked datastore are bootstrapped once by the
+    # migrate hook job, a sqlite3 datastore is a file in the pod that the job
+    # cannot prepare: the server migrates it itself then (database.migrate true).
     driver: sqlite3
 
     # -- (string) Authorization datastore address (networked embedded drivers only)

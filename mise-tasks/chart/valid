@@ -61,4 +61,15 @@ refused -f chart/ci/ha-values.yaml --set migrate.enabled=false || status=1
 refused --set config.database.migrate=true || status=1
 refused --set "config.auth.providers[0].name=same" --set "authFile.providers[0].name=same" --set "config.auth.providers[0].driver=oidc" --set "authFile.providers[0].driver=oidc" || status=1
 
+# An embedded authorization datastore on SQLite lives in the pod, the hook job
+# cannot prepare it: the server keeps the built-in migrations then.
+got="$(helm template "${release}" chart --set config.database.driver=postgres --set config.database.address=db |
+  yq 'select(.kind == "ConfigMap") | .data["server.yaml"] | select(. != null)' |
+  yq '.database.migrate')"
+
+if [ "${got}" != "true" ]; then
+  echo "database.migrate is ${got} with embedded authz on sqlite3, want true" >&2
+  status=1
+fi
+
 exit "${status}"

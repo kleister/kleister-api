@@ -94,7 +94,7 @@ per problem, like the server does with server.strict.
 {{- $problems = append $problems "config.ratelimit.driver memory is per replica, use redis" -}}
 {{- end -}}
 {{- end -}}
-{{- if and (or (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1)) (not (include "kleister-api.migrate.enabled" .)) -}}
+{{- if and (or (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1)) (include "kleister-api.migrate.builtin" .) -}}
 {{- $problems = append $problems "several replicas need the migrate hook job, set migrate.enabled to true: the built-in migrations of the server must be off with more than one replica" -}}
 {{- end -}}
 {{- if and (eq $c.authz.mode "external") (not $c.authz.api) -}}
@@ -149,6 +149,15 @@ does not migrate on start, without it (SQLite, one volume) it does.
 */}}
 {{- define "kleister-api.migrate.enabled" -}}
 {{- if and .Values.migrate.enabled (ne .Values.config.database.driver "sqlite3") -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+Whether the server migrates by itself at start (database.migrate). The hook
+job owns the schema whenever it runs, except for an embedded authorization
+datastore on SQLite: that file lives in the pod, the job cannot prepare it.
+*/}}
+{{- define "kleister-api.migrate.builtin" -}}
+{{- if or (not (include "kleister-api.migrate.enabled" .)) (and (eq .Values.config.authz.mode "embedded") (eq .Values.config.authz.driver "sqlite3")) -}}true{{- end -}}
 {{- end -}}
 
 {{- define "kleister-api.migrate.secretName" -}}

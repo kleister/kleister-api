@@ -59,7 +59,7 @@ helm install kleister-api oci://ghcr.io/kleister/charts/kleister-api
 | config.authz | object | `{"address":null,"api":null,"driver":"sqlite3","mode":"embedded","name":"/var/lib/kleister/authz.sqlite3","options":{},"port":null,"store":null,"tls":{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false},"username":null}` | Authorization |
 | config.authz.address | string | `nil` | Authorization datastore address (networked embedded drivers only) |
 | config.authz.api | string | `nil` | API URL for an external OpenFGA service |
-| config.authz.driver | string | `"sqlite3"` | Driver of the embedded datastore (sqlite3, mysql, mariadb, postgres, postgresql). With more than one replica use a networked driver pointed at the SAME database for every replica, or mode external. The store and model are bootstrapped once by the migrate hook job. |
+| config.authz.driver | string | `"sqlite3"` | Driver of the embedded datastore (sqlite3, mysql, mariadb, postgres, postgresql). With more than one replica use a networked driver pointed at the SAME database for every replica, or mode external. The store and model of a networked datastore are bootstrapped once by the migrate hook job, a sqlite3 datastore is a file in the pod that the job cannot prepare: the server migrates it itself then (database.migrate true). |
 | config.authz.mode | string | `"embedded"` | Authorization mode, embedded (OpenFGA in process) or external |
 | config.authz.name | string | `"/var/lib/kleister/authz.sqlite3"` | Authorization datastore name or SQLite path |
 | config.authz.options | object | `{}` | Additional driver options as key and value |

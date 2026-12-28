@@ -153,7 +153,7 @@ keys that are applied live.
 {{- $_ := set $c.server "addr" (printf "0.0.0.0:%v" $root.Values.server.service.port) -}}
 {{- $_ := set $c.server "replicas" (int $root.Values.server.replicas) -}}
 {{- $_ := set $c.metrics "addr" (printf "0.0.0.0:%v" $root.Values.server.metrics.internalPort) -}}
-{{- $_ := set $c.database "migrate" (not (include "kleister-api.migrate.enabled" $root)) -}}
+{{- $_ := set $c.database "migrate" (ternary true false (not (not (include "kleister-api.migrate.builtin" $root)))) -}}
 {{- $_ := set $c.log "pretty" false -}}
 {{- $_ := set $c.log "color" false -}}
 {{- if or $root.Values.authFile.providers $root.Values.authFile.connectors -}}
