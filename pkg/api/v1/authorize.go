@@ -361,6 +361,13 @@ func (a *API) Authorize(next http.Handler) http.Handler {
 			return
 		}
 
+		// A read-only token narrows its owner to reads, whatever the rule says.
+		if grant := current.GetToken(ctx); grant != nil && grant.Scope == model.AccessScopeRead && !safeMethod(r.Method) {
+			a.deny(w, r, http.StatusForbidden, "This access token is read-only")
+
+			return
+		}
+
 		if rule.Authenticated {
 			a.serve(w, r, next, rctx)
 
@@ -626,9 +633,19 @@ var resources = []struct {
 
 		return context.WithValue(ctx, groupContext, record), err
 	}},
+	{"service_account_id", "service account", store.ErrServiceAccountNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
+		record, err := a.storage.ServiceAccounts.Show(ctx, id)
+
+		return context.WithValue(ctx, serviceAccountContext, record), err
+	}},
 	{"user_id", "user", store.ErrUserNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
 		record, err := a.storage.Users.Show(ctx, id)
 
 		return context.WithValue(ctx, userContext, record), err
 	}},
+}
+
+// safeMethod tells the methods that do not change anything.
+func safeMethod(method string) bool {
+	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
 }

@@ -185,8 +185,22 @@ sidecar or child process.
 - Effective permissions are the **intersection** of token scope and the owner's
   OpenFGA permissions; a token can narrow, never widen. Deactivating or
   deleting a user (also via SCIM) revokes all of their tokens immediately.
-- A token cannot create tokens. Service accounts are users flagged non-human,
-  owned by a group, without an IdP identity, authorized exactly like a user.
+- A token cannot create tokens or refresh sessions (`403`). Service accounts
+  are users of kind `service`, without an IdP identity and without a password,
+  authorized exactly like a user; platform admins manage them under
+  `/service-accounts` and their tokens under `/service-accounts/{id}/tokens`.
+  Group ownership of service accounts is not implemented.
+- Format `klt_<kind>_<random><checksum>`: kind `pat` (personal) or `sat`
+  (service account), 32 random characters and a 6 character CRC32 checksum in
+  base62 that is verified before the database is asked. Scopes are `read`
+  (only `GET`, `HEAD`, `OPTIONS`) and `write`. The lifetime is bounded by
+  `auth.token.max_lifetime` (default `8760h`), which is also the default when
+  no expiry is given. The owner is checked live on every use: an inactive,
+  deleted or kind-changed owner makes the token invalid, and deactivating an
+  owner revokes its tokens. `last_used_at` is written at most once a minute.
+  Every refusal answers `401` without telling why. A user lists, creates and
+  revokes their own tokens under `/profile/tokens`; the former never-expiring
+  `GET /profile/token` is gone.
 - OIDC access/ID tokens MAY also be accepted as bearer credentials (JWKS
   validated, `iss`/`aud`/`exp`/`nbf`, algorithm allow-list) for SSO-native
   clients. The two kinds are told apart by the `klt_` prefix.
@@ -607,10 +621,11 @@ external or embedded on the shared database). With `replicas > 1` the server
 refuses to start (`server.strict`) on SQLite (application, OpenFGA or Dex
 storage) and on the embedded queue.
 
-**Access tokens.** `klr_<kind>_<random>`, kinds `user`, `scim`, `service`;
-only a SHA-256 hash and a display prefix are stored, shown once, scoped,
-expiring, revocable. Effective rights are the intersection of the token scopes
-and the permissions of the owner. A token cannot create tokens.
+**Access tokens.** `klt_<kind>_<random><checksum>`, kinds `pat` and `sat`;
+only a SHA-256 hash and a display hint are stored, shown once, scoped (`read`,
+`write`), expiring (at most `auth.token.max_lifetime`), revocable. Effective
+rights are the intersection of the token scope and the permissions of the
+owner. A token cannot create tokens.
 
 **Users and Dex.** Two kinds of user exist, and the line between them is who holds the credential.
 
@@ -731,6 +746,7 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-25 | In embedded mode Dex's built-in password connector (`enablePasswordDB`, `auth.dex.local_users`) holds the credentials and does the authentication for local users; Kleister keeps the user record and manages Dex's password entries in process. Pre-provisioned users link by verified e-mail or username because Dex's `sub` is opaque. |
 | 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: the handlers are registered from the generated server interface and the `x-authz` of each operation is enforced by one middleware that also loads the records of the path. The hand-written route tree and the per-route allow and load middlewares are gone. `kleister-api server routes` lists the routes. A denied relation still answers `403`, an unreachable backend `503`. |
 | 2026-12-28 | A job of the durable queue that exhausts its deliveries or fails permanently moves to the stream `JOBS_DLQ` instead of being dropped; platform admins list, retry and discard dead letters through the API, the UI and `server dlq`; `queue.dlq_max_age` (restart) bounds how long they are kept. |
+| 2026-12-28 | Personal and service account access tokens (`klt_pat_`, `klt_sat_`) are accepted as bearer credentials next to the sessions of Dex or external issuers, are bound to a live owner, limited by `auth.token.max_lifetime`, and cannot manage tokens. `GET /profile/token` is removed. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |
 | 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |

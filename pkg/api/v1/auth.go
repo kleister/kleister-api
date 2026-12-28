@@ -490,6 +490,17 @@ func (a *API) LoginAuth(w http.ResponseWriter, r *http.Request) {
 
 // RefreshAuth implements the v1.ServerInterface.
 func (a *API) RefreshAuth(w http.ResponseWriter, r *http.Request) {
+	// A session is minted from a session or a sign in, never from an access
+	// token, or a revocable credential would turn into one that is not.
+	if current.GetToken(r.Context()) != nil {
+		a.RenderNotify(w, r, Notification{
+			Message: ToPtr("Access tokens cannot be exchanged for a session"),
+			Status:  ToPtr(http.StatusForbidden),
+		})
+
+		return
+	}
+
 	principal := current.GetUser(
 		r.Context(),
 	)

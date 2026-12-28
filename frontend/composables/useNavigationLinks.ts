@@ -1,6 +1,8 @@
 import {
   Blocks,
+  Bot,
   Group,
+  KeyRound,
   LayoutDashboard,
   Mailbox,
   Package,
@@ -27,6 +29,11 @@ export function useNavigationLinks() {
           url: `/mods`,
           icon: Blocks,
         },
+        {
+          name: 'Access tokens',
+          url: `/profile/tokens`,
+          icon: KeyRound,
+        },
       ],
       admin: [
         {
@@ -38,6 +45,11 @@ export function useNavigationLinks() {
           name: 'Groups',
           url: `/groups`,
           icon: Group,
+        },
+        {
+          name: 'Service accounts',
+          url: `/service-accounts`,
+          icon: Bot,
         },
         {
           name: 'Dead letters',

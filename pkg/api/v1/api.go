@@ -24,6 +24,8 @@ import (
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/upload"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 //go:generate oapi-codegen --config=config.yaml ../../../openapi/v1.yaml
@@ -162,16 +164,52 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 			return fmt.Errorf("missing authorization bearer")
 		}
 
+		bearer := strings.TrimSpace(
+			strings.Replace(
+				header,
+				"Bearer",
+				"",
+				1,
+			),
+		)
+
+		if token.IsAccess(bearer) {
+			grant, owner, err := a.storage.Tokens.Authenticate(ctx, bearer)
+
+			if err != nil {
+				// The token is never logged, not even a part of it.
+				logger.Warn(
+					"Failed to authenticate access token",
+					slog.Any("error", err),
+				)
+
+				return fmt.Errorf("failed to authenticate access token")
+			}
+
+			// The id of the token is what logs, traces and limits go by.
+			logger.Debug(
+				"Authentication",
+				slog.String("token", grant.ID),
+				slog.String("user", owner.ID),
+			)
+
+			trace.SpanFromContext(input.RequestValidationInput.Request.Context()).SetAttributes(
+				attribute.String("auth.token_id", grant.ID),
+			)
+
+			current.SetToken(
+				input.RequestValidationInput.Request.Context(),
+				grant,
+			)
+
+			authenticating = owner
+
+			break
+		}
+
 		t, err := token.Verify(
 			a.config.Auth.Session.Secret,
-			strings.TrimSpace(
-				strings.Replace(
-					header,
-					"Bearer",
-					"",
-					1,
-				),
-			),
+			bearer,
 		)
 
 		if err != nil {

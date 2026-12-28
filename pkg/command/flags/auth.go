@@ -23,6 +23,7 @@ var authTexts = map[string]string{
 	"auth.link_by":              "Ordered attributes to link a login to a user: sub, email, username, upn",
 	"auth.mode":                 "Authentication mode, embedded (Dex in process) or external (auth.providers)",
 	"auth.provision":            "User provisioning, allow or require-preprovisioned",
+	"auth.token.max_lifetime":   "Longest lifetime of an access token",
 	"auth.session.expire":       "Lifetime of a browser session and of its tokens",
 	"auth.session.secret":       "Secret that signs the tokens of a session",
 }

@@ -37,6 +37,9 @@
       "secret": null,
       "expire": "24h"
     },
+    "token": {
+      "max_lifetime": "8760h"
+    },
     "dex": {
       "connectors": null,
       "storage": {

@@ -21,6 +21,8 @@ const (
 	versionContext   contextKey = "version"
 	groupContext     contextKey = "group"
 	userContext      contextKey = "user"
+
+	serviceAccountContext contextKey = "service_account"
 )
 
 // MinecraftFromContext is used to get the requested minecraft from the context.
@@ -136,6 +138,17 @@ func (a *API) GroupFromContext(ctx context.Context) *model.Group {
 // UserFromContext is used to get the requested user from the context.
 func (a *API) UserFromContext(ctx context.Context) *model.User {
 	record, ok := ctx.Value(userContext).(*model.User)
+
+	if !ok {
+		return nil
+	}
+
+	return record
+}
+
+// ServiceAccountFromContext is used to get the requested service account from the context.
+func (a *API) ServiceAccountFromContext(ctx context.Context) *model.User {
+	record, ok := ctx.Value(serviceAccountContext).(*model.User)
 
 	if !ok {
 		return nil

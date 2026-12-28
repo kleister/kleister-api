@@ -81,6 +81,15 @@ import type {
   CreatePackData,
   CreatePackErrors,
   CreatePackResponses,
+  CreateProfileTokenData,
+  CreateProfileTokenErrors,
+  CreateProfileTokenResponses,
+  CreateServiceAccountData,
+  CreateServiceAccountErrors,
+  CreateServiceAccountResponses,
+  CreateServiceAccountTokenData,
+  CreateServiceAccountTokenErrors,
+  CreateServiceAccountTokenResponses,
   CreateUserData,
   CreateUserErrors,
   CreateUserResponses,
@@ -141,9 +150,18 @@ import type {
   DeletePackFromUserErrors,
   DeletePackFromUserResponses,
   DeletePackResponses,
+  DeleteProfileTokenData,
+  DeleteProfileTokenErrors,
+  DeleteProfileTokenResponses,
   DeleteQuiltFromBuildData,
   DeleteQuiltFromBuildErrors,
   DeleteQuiltFromBuildResponses,
+  DeleteServiceAccountData,
+  DeleteServiceAccountErrors,
+  DeleteServiceAccountResponses,
+  DeleteServiceAccountTokenData,
+  DeleteServiceAccountTokenErrors,
+  DeleteServiceAccountTokenResponses,
   DeleteUserData,
   DeleteUserErrors,
   DeleteUserFromGroupData,
@@ -228,6 +246,9 @@ import type {
   ListPackUsersData,
   ListPackUsersErrors,
   ListPackUsersResponses,
+  ListProfileTokensData,
+  ListProfileTokensErrors,
+  ListProfileTokensResponses,
   ListProvidersData,
   ListProvidersResponses,
   ListQuiltBuildsData,
@@ -236,6 +257,12 @@ import type {
   ListQuiltsData,
   ListQuiltsErrors,
   ListQuiltsResponses,
+  ListServiceAccountsData,
+  ListServiceAccountsErrors,
+  ListServiceAccountsResponses,
+  ListServiceAccountTokensData,
+  ListServiceAccountTokensErrors,
+  ListServiceAccountTokensResponses,
   ListUserGroupsData,
   ListUserGroupsErrors,
   ListUserGroupsResponses,
@@ -319,9 +346,6 @@ import type {
   ShowVersionData,
   ShowVersionErrors,
   ShowVersionResponses,
-  TokenProfileData,
-  TokenProfileErrors,
-  TokenProfileResponses,
   UpdateBuildData,
   UpdateBuildErrors,
   UpdateBuildResponses,
@@ -352,6 +376,9 @@ import type {
   UpdateQuiltData,
   UpdateQuiltErrors,
   UpdateQuiltResponses,
+  UpdateServiceAccountData,
+  UpdateServiceAccountErrors,
+  UpdateServiceAccountResponses,
   UpdateUserData,
   UpdateUserErrors,
   UpdateUserResponses,
@@ -2609,14 +2636,18 @@ export const updateProfile = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Retrieve an unlimited auth token
+ * Fetch the access tokens of the current user
  */
-export const tokenProfile = <ThrowOnError extends boolean = false>(
-  options?: Options<TokenProfileData, ThrowOnError>
-): RequestResult<TokenProfileResponses, TokenProfileErrors, ThrowOnError> =>
+export const listProfileTokens = <ThrowOnError extends boolean = false>(
+  options?: Options<ListProfileTokensData, ThrowOnError>
+): RequestResult<
+  ListProfileTokensResponses,
+  ListProfileTokensErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
-    TokenProfileResponses,
-    TokenProfileErrors,
+    ListProfileTokensResponses,
+    ListProfileTokensErrors,
     ThrowOnError
   >({
     security: [
@@ -2624,7 +2655,59 @@ export const tokenProfile = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/profile/token',
+    url: '/profile/tokens',
+    ...options,
+  })
+
+/**
+ * Create an access token for the current user
+ */
+export const createProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateProfileTokenData, ThrowOnError>
+): RequestResult<
+  CreateProfileTokenResponses,
+  CreateProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateProfileTokenResponses,
+    CreateProfileTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/profile/tokens',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Revoke an access token of the current user
+ */
+export const deleteProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteProfileTokenData, ThrowOnError>
+): RequestResult<
+  DeleteProfileTokenResponses,
+  DeleteProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteProfileTokenResponses,
+    DeleteProfileTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/profile/tokens/{token_id}',
     ...options,
   })
 
@@ -2745,6 +2828,186 @@ export const updateQuilt = <ThrowOnError extends boolean = false>(
       { scheme: 'basic', type: 'http' },
     ],
     url: '/quilt',
+    ...options,
+  })
+
+/**
+ * Fetch all service accounts
+ */
+export const listServiceAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListServiceAccountsData, ThrowOnError>
+): RequestResult<
+  ListServiceAccountsResponses,
+  ListServiceAccountsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListServiceAccountsResponses,
+    ListServiceAccountsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts',
+    ...options,
+  })
+
+/**
+ * Create a new service account
+ */
+export const createServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<CreateServiceAccountData, ThrowOnError>
+): RequestResult<
+  CreateServiceAccountResponses,
+  CreateServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateServiceAccountResponses,
+    CreateServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a specific service account
+ */
+export const deleteServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteServiceAccountData, ThrowOnError>
+): RequestResult<
+  DeleteServiceAccountResponses,
+  DeleteServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteServiceAccountResponses,
+    DeleteServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}',
+    ...options,
+  })
+
+/**
+ * Update a specific service account
+ */
+export const updateServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateServiceAccountData, ThrowOnError>
+): RequestResult<
+  UpdateServiceAccountResponses,
+  UpdateServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateServiceAccountResponses,
+    UpdateServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the access tokens of a service account
+ */
+export const listServiceAccountTokens = <ThrowOnError extends boolean = false>(
+  options: Options<ListServiceAccountTokensData, ThrowOnError>
+): RequestResult<
+  ListServiceAccountTokensResponses,
+  ListServiceAccountTokensErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListServiceAccountTokensResponses,
+    ListServiceAccountTokensErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}/tokens',
+    ...options,
+  })
+
+/**
+ * Create an access token for a service account
+ */
+export const createServiceAccountToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateServiceAccountTokenData, ThrowOnError>
+): RequestResult<
+  CreateServiceAccountTokenResponses,
+  CreateServiceAccountTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateServiceAccountTokenResponses,
+    CreateServiceAccountTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}/tokens',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Revoke an access token of a service account
+ */
+export const deleteServiceAccountToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteServiceAccountTokenData, ThrowOnError>
+): RequestResult<
+  DeleteServiceAccountTokenResponses,
+  DeleteServiceAccountTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteServiceAccountTokenResponses,
+    DeleteServiceAccountTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}/tokens/{token_id}',
     ...options,
   })
 

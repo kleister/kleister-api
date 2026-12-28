@@ -229,6 +229,10 @@ func (s *Auth) ByCreds(ctx context.Context, username, password string) (*model.U
 		return record, err
 	}
 
+	if record.Kind == model.UserKindService {
+		return nil, ErrWrongCredentials
+	}
+
 	if err := bcrypt.CompareHashAndPassword(
 		[]byte(record.Hashword),
 		[]byte(password),

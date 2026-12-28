@@ -48,6 +48,19 @@ const routes = [
     meta: { auth: true, admin: true },
   },
   {
+    name: 'profile-tokens',
+    path: '/profile/tokens',
+    component: () => import('../feature/profile/views/AccessTokens.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'service-accounts',
+    path: '/service-accounts',
+    component: () =>
+      import('../feature/service-accounts/views/ServiceAccounts.vue'),
+    meta: { auth: true, admin: true },
+  },
+  {
     name: 'dead-letters',
     path: '/admin/dead-letters',
     component: () => import('../feature/dead-letters/views/DeadLetters.vue'),

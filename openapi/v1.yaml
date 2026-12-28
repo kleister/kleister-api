@@ -2177,18 +2177,57 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /profile/token:
+  /profile/tokens:
     get:
-      summary: "Retrieve an unlimited auth token"
-      operationId: "TokenProfile"
+      summary: "Fetch the access tokens of the current user"
+      operationId: "ListProfileTokens"
       x-authz: {authenticated: true}
       tags:
         - "profile"
       responses:
         "200":
-          $ref: "#/components/responses/TokenResponse"
+          $ref: "#/components/responses/AccessTokensResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create an access token for the current user"
+      operationId: "CreateProfileToken"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/CreatedAccessTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of the current user"
+      operationId: "DeleteProfileToken"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      parameters:
+        - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2296,6 +2335,153 @@ paths:
           $ref: "#/components/responses/RemoteUnavailableError"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts:
+    get:
+      summary: "Fetch all service accounts"
+      operationId: "ListServiceAccounts"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create a new service account"
+      operationId: "CreateServiceAccount"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateServiceAccountBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}:
+    put:
+      summary: "Update a specific service account"
+      operationId: "UpdateServiceAccount"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateServiceAccountBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete a specific service account"
+      operationId: "DeleteServiceAccount"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}/tokens:
+    get:
+      summary: "Fetch the access tokens of a service account"
+      operationId: "ListServiceAccountTokens"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokensResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create an access token for a service account"
+      operationId: "CreateServiceAccountToken"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/CreatedAccessTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of a service account"
+      operationId: "DeleteServiceAccountToken"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+        - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2862,6 +3048,25 @@ components:
       required: true
       x-example: 1
       x-go-name: "DeadLetterSequence"
+
+    AccessTokenParam:
+      in: "path"
+      name: "token_id"
+      description: "An access token identifier"
+      schema:
+        type: "string"
+      required: true
+      x-example: "token-1"
+      x-go-name: "AccessTokenID"
+    ServiceAccountParam:
+      in: "path"
+      name: "service_account_id"
+      description: "A service account identifier or name"
+      schema:
+        type: "string"
+      required: true
+      x-example: "service-account-1"
+      x-go-name: "ServiceAccountID"
 
     PackParam:
       in: "path"
@@ -3638,6 +3843,65 @@ components:
               pack:
                 type: "string"
 
+    CreateAccessTokenBody:
+      description: "The access token to create"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "name"
+            properties:
+              name:
+                type: "string"
+              scope:
+                type: "string"
+                enum:
+                  - "read"
+                  - "write"
+                default: "write"
+              expires_at:
+                type: "string"
+                format: "date-time"
+                x-omitempty: true
+                x-nullable: true
+    CreateServiceAccountBody:
+      description: "The service account to create"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "username"
+            properties:
+              username:
+                type: "string"
+              fullname:
+                type: "string"
+                x-omitempty: true
+                x-nullable: true
+    UpdateServiceAccountBody:
+      description: "The service account data to update"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            properties:
+              username:
+                type: "string"
+                x-omitempty: true
+                x-nullable: true
+              fullname:
+                type: "string"
+                x-omitempty: true
+                x-nullable: true
+              active:
+                type: "boolean"
+                x-omitempty: true
+                x-nullable: true
     CreateUserBody:
       description: "The user data to create"
       required: true
@@ -4383,6 +4647,51 @@ components:
                 items:
                   $ref: "#/components/schemas/BuildVersion"
 
+    AccessTokensResponse:
+      description: "A collection of access tokens"
+      content:
+        application/json:
+          schema:
+            type: "array"
+            items:
+              $ref: "#/components/schemas/AccessToken"
+    CreatedAccessTokenResponse:
+      description: "The created access token with its secret, shown only once"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CreatedAccessToken"
+    ServiceAccountsResponse:
+      description: "A collection of service accounts"
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "total"
+              - "limit"
+              - "offset"
+              - "service_accounts"
+            properties:
+              total:
+                type: integer
+                format: int64
+              limit:
+                type: integer
+                format: int64
+              offset:
+                type: integer
+                format: int64
+              service_accounts:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ServiceAccount"
+    ServiceAccountResponse:
+      description: "The details for a service account"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ServiceAccount"
     DeadLettersResponse:
       description: "A collection of jobs of the dead letter queue"
       content:
@@ -5171,6 +5480,89 @@ components:
           format: "date-time"
           readOnly: true
 
+    AccessToken:
+      title: "AccessToken"
+      description: "Model to represent an access token, never with its secret"
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          readOnly: true
+          x-go-name: "ID"
+        name:
+          type: "string"
+          readOnly: true
+        kind:
+          type: "string"
+          readOnly: true
+          enum:
+            - "user"
+            - "service"
+        scope:
+          type: "string"
+          readOnly: true
+          enum:
+            - "read"
+            - "write"
+        hint:
+          type: "string"
+          readOnly: true
+          description: "The start of the secret to tell tokens apart"
+        expires_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+          x-omitempty: true
+          x-nullable: true
+        last_used_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+          x-omitempty: true
+          x-nullable: true
+        created_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        updated_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+    CreatedAccessToken:
+      title: "CreatedAccessToken"
+      description: "An access token right after its creation, the only time its secret is returned"
+      allOf:
+        - $ref: "#/components/schemas/AccessToken"
+        - type: "object"
+          properties:
+            token:
+              type: "string"
+              readOnly: true
+    ServiceAccount:
+      title: "ServiceAccount"
+      description: "Model to represent a service account"
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          readOnly: true
+          x-go-name: "ID"
+        username:
+          type: "string"
+        fullname:
+          type: "string"
+          x-omitempty: true
+          x-nullable: true
+        active:
+          type: "boolean"
+        created_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        updated_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
     DeadLetter:
       title: "DeadLetter"
       description: "Model to represent a job that failed for good, never with its payload"
@@ -5539,6 +5931,12 @@ components:
           type: "boolean"
           x-omitempty: true
           x-nullable: true
+        kind:
+          type: "string"
+          readOnly: true
+          enum:
+            - "human"
+            - "service"
         created_at:
           type: "string"
           format: "date-time"

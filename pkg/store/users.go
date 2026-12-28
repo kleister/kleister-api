@@ -110,6 +110,11 @@ func (s *Users) Update(ctx context.Context, record *model.User) error {
 		return err
 	}
 
+	// An inactive user holds no access, tokens included.
+	if !record.Active {
+		return s.client.Tokens.RevokeAll(ctx, record.ID)
+	}
+
 	return nil
 }
 

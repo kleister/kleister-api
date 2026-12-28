@@ -161,6 +161,49 @@ export type VersionFile = {
 }
 
 /**
+ * AccessToken
+ *
+ * Model to represent an access token, never with its secret
+ */
+export type AccessToken = {
+  readonly id?: string
+  readonly name?: string
+  readonly kind?: 'user' | 'service'
+  readonly scope?: 'read' | 'write'
+  /**
+   * The start of the secret to tell tokens apart
+   */
+  readonly hint?: string
+  readonly expires_at?: string
+  readonly last_used_at?: string
+  readonly created_at?: string
+  readonly updated_at?: string
+}
+
+/**
+ * CreatedAccessToken
+ *
+ * An access token right after its creation, the only time its secret is returned
+ */
+export type CreatedAccessToken = AccessToken & {
+  readonly token?: string
+}
+
+/**
+ * ServiceAccount
+ *
+ * Model to represent a service account
+ */
+export type ServiceAccount = {
+  readonly id?: string
+  username?: string
+  fullname?: string
+  active?: boolean
+  readonly created_at?: string
+  readonly updated_at?: string
+}
+
+/**
  * DeadLetter
  *
  * Model to represent a job that failed for good, never with its payload
@@ -303,6 +346,7 @@ export type User = {
   profile?: string
   admin?: boolean
   active?: boolean
+  readonly kind?: 'human' | 'service'
   readonly created_at?: string
   readonly updated_at?: string
   readonly auths?: Array<UserAuth>
@@ -506,6 +550,17 @@ export type VersionFileWritable = {
   md5?: string
   path?: string
   url?: string
+}
+
+/**
+ * ServiceAccount
+ *
+ * Model to represent a service account
+ */
+export type ServiceAccountWritable = {
+  username?: string
+  fullname?: string
+  active?: boolean
 }
 
 /**
@@ -730,6 +785,16 @@ export type VersionParam = string
  * The sequence of a job in the dead letter queue
  */
 export type DeadLetterParam = number
+
+/**
+ * An access token identifier
+ */
+export type AccessTokenParam = string
+
+/**
+ * A service account identifier or name
+ */
+export type ServiceAccountParam = string
 
 /**
  * A pack identifier or slug
@@ -1065,6 +1130,32 @@ export type GroupPackPermBody = {
  */
 export type GroupPackDropBody = {
   pack: string
+}
+
+/**
+ * The access token to create
+ */
+export type CreateAccessTokenBody = {
+  name: string
+  scope?: 'read' | 'write'
+  expires_at?: string
+}
+
+/**
+ * The service account to create
+ */
+export type CreateServiceAccountBody = {
+  username: string
+  fullname?: string
+}
+
+/**
+ * The service account data to update
+ */
+export type UpdateServiceAccountBody = {
+  username?: string
+  fullname?: string
+  active?: boolean
 }
 
 /**
@@ -5893,14 +5984,14 @@ export type UpdateProfileResponses = {
 export type UpdateProfileResponse =
   UpdateProfileResponses[keyof UpdateProfileResponses]
 
-export type TokenProfileData = {
+export type ListProfileTokensData = {
   body?: never
   path?: never
   query?: never
-  url: '/profile/token'
+  url: '/profile/tokens'
 }
 
-export type TokenProfileErrors = {
+export type ListProfileTokensErrors = {
   /**
    * User is not authorized
    */
@@ -5911,17 +6002,100 @@ export type TokenProfileErrors = {
   500: Notification
 }
 
-export type TokenProfileError = TokenProfileErrors[keyof TokenProfileErrors]
+export type ListProfileTokensError =
+  ListProfileTokensErrors[keyof ListProfileTokensErrors]
 
-export type TokenProfileResponses = {
+export type ListProfileTokensResponses = {
   /**
-   * Generated token never expiring
+   * A collection of access tokens
    */
-  200: AuthToken
+  200: Array<AccessToken>
 }
 
-export type TokenProfileResponse =
-  TokenProfileResponses[keyof TokenProfileResponses]
+export type ListProfileTokensResponse =
+  ListProfileTokensResponses[keyof ListProfileTokensResponses]
+
+export type CreateProfileTokenData = {
+  /**
+   * The access token to create
+   */
+  body: CreateAccessTokenBody
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type CreateProfileTokenErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateProfileTokenError =
+  CreateProfileTokenErrors[keyof CreateProfileTokenErrors]
+
+export type CreateProfileTokenResponses = {
+  /**
+   * The created access token with its secret, shown only once
+   */
+  200: CreatedAccessToken
+}
+
+export type CreateProfileTokenResponse =
+  CreateProfileTokenResponses[keyof CreateProfileTokenResponses]
+
+export type DeleteProfileTokenData = {
+  body?: never
+  path: {
+    /**
+     * An access token identifier
+     */
+    token_id: string
+  }
+  query?: never
+  url: '/profile/tokens/{token_id}'
+}
+
+export type DeleteProfileTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteProfileTokenError =
+  DeleteProfileTokenErrors[keyof DeleteProfileTokenErrors]
+
+export type DeleteProfileTokenResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteProfileTokenResponse =
+  DeleteProfileTokenResponses[keyof DeleteProfileTokenResponses]
 
 export type DeleteQuiltFromBuildData = {
   /**
@@ -6168,6 +6342,331 @@ export type UpdateQuiltResponses = {
 
 export type UpdateQuiltResponse =
   UpdateQuiltResponses[keyof UpdateQuiltResponses]
+
+export type ListServiceAccountsData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/service-accounts'
+}
+
+export type ListServiceAccountsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListServiceAccountsError =
+  ListServiceAccountsErrors[keyof ListServiceAccountsErrors]
+
+export type ListServiceAccountsResponses = {
+  /**
+   * A collection of service accounts
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    service_accounts: Array<ServiceAccount>
+  }
+}
+
+export type ListServiceAccountsResponse =
+  ListServiceAccountsResponses[keyof ListServiceAccountsResponses]
+
+export type CreateServiceAccountData = {
+  /**
+   * The service account to create
+   */
+  body: CreateServiceAccountBody
+  path?: never
+  query?: never
+  url: '/service-accounts'
+}
+
+export type CreateServiceAccountErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateServiceAccountError =
+  CreateServiceAccountErrors[keyof CreateServiceAccountErrors]
+
+export type CreateServiceAccountResponses = {
+  /**
+   * The details for a service account
+   */
+  200: ServiceAccount
+}
+
+export type CreateServiceAccountResponse =
+  CreateServiceAccountResponses[keyof CreateServiceAccountResponses]
+
+export type DeleteServiceAccountData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}'
+}
+
+export type DeleteServiceAccountErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteServiceAccountError =
+  DeleteServiceAccountErrors[keyof DeleteServiceAccountErrors]
+
+export type DeleteServiceAccountResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteServiceAccountResponse =
+  DeleteServiceAccountResponses[keyof DeleteServiceAccountResponses]
+
+export type UpdateServiceAccountData = {
+  /**
+   * The service account data to update
+   */
+  body: UpdateServiceAccountBody
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}'
+}
+
+export type UpdateServiceAccountErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateServiceAccountError =
+  UpdateServiceAccountErrors[keyof UpdateServiceAccountErrors]
+
+export type UpdateServiceAccountResponses = {
+  /**
+   * The details for a service account
+   */
+  200: ServiceAccount
+}
+
+export type UpdateServiceAccountResponse =
+  UpdateServiceAccountResponses[keyof UpdateServiceAccountResponses]
+
+export type ListServiceAccountTokensData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}/tokens'
+}
+
+export type ListServiceAccountTokensErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListServiceAccountTokensError =
+  ListServiceAccountTokensErrors[keyof ListServiceAccountTokensErrors]
+
+export type ListServiceAccountTokensResponses = {
+  /**
+   * A collection of access tokens
+   */
+  200: Array<AccessToken>
+}
+
+export type ListServiceAccountTokensResponse =
+  ListServiceAccountTokensResponses[keyof ListServiceAccountTokensResponses]
+
+export type CreateServiceAccountTokenData = {
+  /**
+   * The access token to create
+   */
+  body: CreateAccessTokenBody
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}/tokens'
+}
+
+export type CreateServiceAccountTokenErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateServiceAccountTokenError =
+  CreateServiceAccountTokenErrors[keyof CreateServiceAccountTokenErrors]
+
+export type CreateServiceAccountTokenResponses = {
+  /**
+   * The created access token with its secret, shown only once
+   */
+  200: CreatedAccessToken
+}
+
+export type CreateServiceAccountTokenResponse =
+  CreateServiceAccountTokenResponses[keyof CreateServiceAccountTokenResponses]
+
+export type DeleteServiceAccountTokenData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+    /**
+     * An access token identifier
+     */
+    token_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}/tokens/{token_id}'
+}
+
+export type DeleteServiceAccountTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteServiceAccountTokenError =
+  DeleteServiceAccountTokenErrors[keyof DeleteServiceAccountTokenErrors]
+
+export type DeleteServiceAccountTokenResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteServiceAccountTokenResponse =
+  DeleteServiceAccountTokenResponses[keyof DeleteServiceAccountTokenResponses]
 
 export type DeleteUserFromGroupData = {
   /**

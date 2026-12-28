@@ -1311,6 +1311,7 @@ func (a *API) convertUser(record *model.User) User {
 		Profile:   ToPtr(gravatarFor(record.Email)),
 		Active:    ToPtr(record.Active),
 		Admin:     ToPtr(record.Admin),
+		Kind:      ToPtr(UserKind(record.Kind)),
 		CreatedAt: ToPtr(record.CreatedAt),
 		UpdatedAt: ToPtr(record.UpdatedAt),
 	}

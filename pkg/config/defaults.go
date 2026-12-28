@@ -53,6 +53,7 @@ func Defaults() *Config {
 		LinkBy:    []string{},
 		Providers: []AuthProvider{},
 		Session:   AuthSession{Secret: generatedSessionSecret, Expire: 24 * time.Hour},
+		Token:     AuthToken{MaxLifetime: 8760 * time.Hour},
 		Dex: AuthDex{
 			Connectors:  []AuthDexConnector{},
 			StaticUsers: []AuthDexUser{},

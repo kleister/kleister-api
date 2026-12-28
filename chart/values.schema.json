@@ -680,6 +680,17 @@
               "additionalProperties": false,
               "description": "Session settings, the signing secret is in secrets.session"
             },
+            "token": {
+              "type": "object",
+              "properties": {
+                "max_lifetime": {
+                  "type": "string",
+                  "description": "Longest lifetime of an access token, also the default when none is asked for"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Access tokens of users and service accounts"
+            },
             "dex": {
               "type": "object",
               "properties": {

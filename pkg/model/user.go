@@ -14,6 +14,15 @@ var (
 	_ bun.BeforeAppendModelHook = (*User)(nil)
 )
 
+const (
+	// UserKindHuman is a user that signs in through the identity provider.
+	UserKindHuman = "human"
+
+	// UserKindService is a service account: no password, no sign in, it
+	// acts through its access tokens only.
+	UserKindService = "service"
+)
+
 // User defines the model for users table.
 type User struct {
 	bun.BaseModel `bun:"table:users"`
@@ -26,6 +35,7 @@ type User struct {
 	Email     string      `bun:"type:varchar(255)"`
 	Fullname  string      `bun:"type:varchar(255)"`
 	Profile   string      `bun:"-"`
+	Kind      string      `bun:",nullzero,notnull,default:'human',type:varchar(20)"`
 	Active    bool        `bun:"default:false"`
 	Admin     bool        `bun:"default:false"`
 	CreatedAt time.Time   `bun:",nullzero,notnull,default:current_timestamp"`
@@ -45,6 +55,10 @@ func (m *User) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	case *bun.InsertQuery:
 		if m.ID == "" {
 			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+		}
+
+		if m.Kind == "" {
+			m.Kind = UserKindHuman
 		}
 
 		m.CreatedAt = time.Now()

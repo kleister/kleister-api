@@ -21,6 +21,78 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AccessTokenKind.
+const (
+	AccessTokenKindService AccessTokenKind = "service"
+	AccessTokenKindUser    AccessTokenKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the AccessTokenKind enum.
+func (e AccessTokenKind) Valid() bool {
+	switch e {
+	case AccessTokenKindService:
+		return true
+	case AccessTokenKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccessTokenScope.
+const (
+	AccessTokenScopeRead  AccessTokenScope = "read"
+	AccessTokenScopeWrite AccessTokenScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the AccessTokenScope enum.
+func (e AccessTokenScope) Valid() bool {
+	switch e {
+	case AccessTokenScopeRead:
+		return true
+	case AccessTokenScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatedAccessTokenKind.
+const (
+	CreatedAccessTokenKindService CreatedAccessTokenKind = "service"
+	CreatedAccessTokenKindUser    CreatedAccessTokenKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the CreatedAccessTokenKind enum.
+func (e CreatedAccessTokenKind) Valid() bool {
+	switch e {
+	case CreatedAccessTokenKindService:
+		return true
+	case CreatedAccessTokenKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatedAccessTokenScope.
+const (
+	CreatedAccessTokenScopeRead  CreatedAccessTokenScope = "read"
+	CreatedAccessTokenScopeWrite CreatedAccessTokenScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreatedAccessTokenScope enum.
+func (e CreatedAccessTokenScope) Valid() bool {
+	switch e {
+	case CreatedAccessTokenScopeRead:
+		return true
+	case CreatedAccessTokenScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GroupModPerm.
 const (
 	GroupModPermAdmin GroupModPerm = "admin"
@@ -57,6 +129,24 @@ func (e GroupPackPerm) Valid() bool {
 	case GroupPackPermOwner:
 		return true
 	case GroupPackPermUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserKind.
+const (
+	UserKindHuman   UserKind = "human"
+	UserKindService UserKind = "service"
+)
+
+// Valid indicates whether the value is a known member of the UserKind enum.
+func (e UserKind) Valid() bool {
+	switch e {
+	case UserKindHuman:
+		return true
+	case UserKindService:
 		return true
 	default:
 		return false
@@ -138,6 +228,24 @@ func (e SortOrderParam) Valid() bool {
 	case SortOrderParamAsc:
 		return true
 	case SortOrderParamDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateAccessTokenBodyScope.
+const (
+	CreateAccessTokenBodyScopeRead  CreateAccessTokenBodyScope = "read"
+	CreateAccessTokenBodyScopeWrite CreateAccessTokenBodyScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreateAccessTokenBodyScope enum.
+func (e CreateAccessTokenBodyScope) Valid() bool {
+	switch e {
+	case CreateAccessTokenBodyScopeRead:
+		return true
+	case CreateAccessTokenBodyScopeWrite:
 		return true
 	default:
 		return false
@@ -486,6 +594,24 @@ func (e ListPackUsersParamsOrder) Valid() bool {
 	}
 }
 
+// Defines values for CreateProfileTokenJSONBodyScope.
+const (
+	CreateProfileTokenJSONBodyScopeRead  CreateProfileTokenJSONBodyScope = "read"
+	CreateProfileTokenJSONBodyScopeWrite CreateProfileTokenJSONBodyScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreateProfileTokenJSONBodyScope enum.
+func (e CreateProfileTokenJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateProfileTokenJSONBodyScopeRead:
+		return true
+	case CreateProfileTokenJSONBodyScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListQuiltBuildsParamsOrder.
 const (
 	ListQuiltBuildsParamsOrderAsc  ListQuiltBuildsParamsOrder = "asc"
@@ -498,6 +624,42 @@ func (e ListQuiltBuildsParamsOrder) Valid() bool {
 	case ListQuiltBuildsParamsOrderAsc:
 		return true
 	case ListQuiltBuildsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListServiceAccountsParamsOrder.
+const (
+	ListServiceAccountsParamsOrderAsc  ListServiceAccountsParamsOrder = "asc"
+	ListServiceAccountsParamsOrderDesc ListServiceAccountsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListServiceAccountsParamsOrder enum.
+func (e ListServiceAccountsParamsOrder) Valid() bool {
+	switch e {
+	case ListServiceAccountsParamsOrderAsc:
+		return true
+	case ListServiceAccountsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateServiceAccountTokenJSONBodyScope.
+const (
+	CreateServiceAccountTokenJSONBodyScopeRead  CreateServiceAccountTokenJSONBodyScope = "read"
+	CreateServiceAccountTokenJSONBodyScopeWrite CreateServiceAccountTokenJSONBodyScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreateServiceAccountTokenJSONBodyScope enum.
+func (e CreateServiceAccountTokenJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateServiceAccountTokenJSONBodyScopeRead:
+		return true
+	case CreateServiceAccountTokenJSONBodyScopeWrite:
 		return true
 	default:
 		return false
@@ -576,6 +738,27 @@ func (e ListUserPacksParamsOrder) Valid() bool {
 	}
 }
 
+// AccessToken Model to represent an access token, never with its secret
+type AccessToken struct {
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Hint The start of the secret to tell tokens apart
+	Hint       *string           `json:"hint,omitempty"`
+	ID         *string           `json:"id,omitempty"`
+	Kind       *AccessTokenKind  `json:"kind,omitempty"`
+	LastUsedAt *time.Time        `json:"last_used_at,omitempty"`
+	Name       *string           `json:"name,omitempty"`
+	Scope      *AccessTokenScope `json:"scope,omitempty"`
+	UpdatedAt  *time.Time        `json:"updated_at,omitempty"`
+}
+
+// AccessTokenKind defines model for AccessToken.Kind.
+type AccessTokenKind string
+
+// AccessTokenScope defines model for AccessToken.Scope.
+type AccessTokenScope string
+
 // AuthToken defines model for AuthToken.
 type AuthToken struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
@@ -636,6 +819,28 @@ type BuildVersion struct {
 	Version   *Version `json:"version,omitempty"`
 	VersionID string   `json:"version_id"`
 }
+
+// CreatedAccessToken An access token right after its creation, the only time its secret is returned
+type CreatedAccessToken struct {
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Hint The start of the secret to tell tokens apart
+	Hint       *string                  `json:"hint,omitempty"`
+	ID         *string                  `json:"id,omitempty"`
+	Kind       *CreatedAccessTokenKind  `json:"kind,omitempty"`
+	LastUsedAt *time.Time               `json:"last_used_at,omitempty"`
+	Name       *string                  `json:"name,omitempty"`
+	Scope      *CreatedAccessTokenScope `json:"scope,omitempty"`
+	Token      *string                  `json:"token,omitempty"`
+	UpdatedAt  *time.Time               `json:"updated_at,omitempty"`
+}
+
+// CreatedAccessTokenKind defines model for CreatedAccessToken.Kind.
+type CreatedAccessTokenKind string
+
+// CreatedAccessTokenScope defines model for CreatedAccessToken.Scope.
+type CreatedAccessTokenScope string
 
 // DeadLetter Model to represent a job that failed for good, never with its payload
 type DeadLetter struct {
@@ -816,6 +1021,16 @@ type Quilt struct {
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 }
 
+// ServiceAccount Model to represent a service account
+type ServiceAccount struct {
+	Active    *bool      `json:"active,omitempty"`
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+	Fullname  *string    `json:"fullname,omitempty"`
+	ID        *string    `json:"id,omitempty"`
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	Username  *string    `json:"username,omitempty"`
+}
+
 // User Model to represent user
 type User struct {
 	Active    *bool       `json:"active,omitempty"`
@@ -825,11 +1040,15 @@ type User struct {
 	Email     *string     `json:"email,omitempty"`
 	Fullname  *string     `json:"fullname,omitempty"`
 	ID        *string     `json:"id,omitempty"`
+	Kind      *UserKind   `json:"kind,omitempty"`
 	Password  *string     `json:"password,omitempty"`
 	Profile   *string     `json:"profile,omitempty"`
 	UpdatedAt *time.Time  `json:"updated_at,omitempty"`
 	Username  *string     `json:"username,omitempty"`
 }
+
+// UserKind defines model for User.Kind.
+type UserKind string
 
 // UserAuth Model to represent user auth
 type UserAuth struct {
@@ -925,6 +1144,9 @@ type VersionFile struct {
 	URL         *string    `json:"url,omitempty"`
 }
 
+// AccessTokenID defines model for AccessTokenParam.
+type AccessTokenID = string
+
 // AuthCodeParam defines model for AuthCodeParam.
 type AuthCodeParam = string
 
@@ -973,6 +1195,9 @@ type QuiltID = string
 // SearchQueryParam defines model for SearchQueryParam.
 type SearchQueryParam = string
 
+// ServiceAccountID defines model for ServiceAccountParam.
+type ServiceAccountID = string
+
 // SortColumnParam defines model for SortColumnParam.
 type SortColumnParam = string
 
@@ -984,6 +1209,9 @@ type UserID = string
 
 // VersionID defines model for VersionParam.
 type VersionID = string
+
+// AccessTokensResponse defines model for AccessTokensResponse.
+type AccessTokensResponse = []AccessToken
 
 // ActionFailedError Generic response for errors and validations
 type ActionFailedError = Notification
@@ -1023,6 +1251,9 @@ type BuildsResponse struct {
 	Pack  *Pack `json:"pack,omitempty"`
 	Total int64 `json:"total"`
 }
+
+// CreatedAccessTokenResponse An access token right after its creation, the only time its secret is returned
+type CreatedAccessTokenResponse = CreatedAccessToken
 
 // DeadLettersResponse defines model for DeadLettersResponse.
 type DeadLettersResponse struct {
@@ -1273,6 +1504,17 @@ type RefreshResponse = AuthToken
 // RemoteUnavailableError Generic response for errors and validations
 type RemoteUnavailableError = Notification
 
+// ServiceAccountResponse Model to represent a service account
+type ServiceAccountResponse = ServiceAccount
+
+// ServiceAccountsResponse defines model for ServiceAccountsResponse.
+type ServiceAccountsResponse struct {
+	Limit           int64            `json:"limit"`
+	Offset          int64            `json:"offset"`
+	ServiceAccounts []ServiceAccount `json:"service_accounts"`
+	Total           int64            `json:"total"`
+}
+
 // SuccessMessage Generic response for errors and validations
 type SuccessMessage = Notification
 
@@ -1363,6 +1605,16 @@ type BuildVersionBody struct {
 	Version string `json:"version,omitempty"`
 }
 
+// CreateAccessTokenBody defines model for CreateAccessTokenBody.
+type CreateAccessTokenBody struct {
+	ExpiresAt *time.Time                  `json:"expires_at,omitempty"`
+	Name      string                      `json:"name"`
+	Scope     *CreateAccessTokenBodyScope `json:"scope,omitempty"`
+}
+
+// CreateAccessTokenBodyScope defines model for CreateAccessTokenBody.Scope.
+type CreateAccessTokenBodyScope string
+
 // CreateBuildBody defines model for CreateBuildBody.
 type CreateBuildBody struct {
 	FabricID    *string `json:"fabric_id,omitempty"`
@@ -1402,6 +1654,12 @@ type CreatePackBody struct {
 	Public  *bool   `json:"public,omitempty"`
 	Slug    *string `json:"slug,omitempty"`
 	Website *string `json:"website,omitempty"`
+}
+
+// CreateServiceAccountBody defines model for CreateServiceAccountBody.
+type CreateServiceAccountBody struct {
+	Fullname *string `json:"fullname,omitempty"`
+	Username string  `json:"username"`
 }
 
 // CreateUserBody defines model for CreateUserBody.
@@ -1585,6 +1843,13 @@ type UpdateProfileBody struct {
 	Email    *string `json:"email,omitempty"`
 	Fullname *string `json:"fullname,omitempty"`
 	Password *string `json:"password,omitempty"`
+	Username *string `json:"username,omitempty"`
+}
+
+// UpdateServiceAccountBody defines model for UpdateServiceAccountBody.
+type UpdateServiceAccountBody struct {
+	Active   *bool   `json:"active,omitempty"`
+	Fullname *string `json:"fullname,omitempty"`
 	Username *string `json:"username,omitempty"`
 }
 
@@ -2389,6 +2654,16 @@ type UpdateProfileJSONBody struct {
 	Username *string `json:"username,omitempty"`
 }
 
+// CreateProfileTokenJSONBody defines body for CreateProfileToken for application/json ContentType.
+type CreateProfileTokenJSONBody struct {
+	ExpiresAt *time.Time                       `json:"expires_at,omitempty"`
+	Name      string                           `json:"name"`
+	Scope     *CreateProfileTokenJSONBodyScope `json:"scope,omitempty"`
+}
+
+// CreateProfileTokenJSONBodyScope defines model for CreateProfileTokenJSONBody.Scope.
+type CreateProfileTokenJSONBodyScope string
+
 // ListQuiltsParams defines parameters for ListQuilts.
 type ListQuiltsParams struct {
 	// Search Search query
@@ -2427,6 +2702,50 @@ type AttachQuiltToBuildJSONBody struct {
 	Build string `json:"build,omitempty"`
 	Pack  string `json:"pack,omitempty"`
 }
+
+// ListServiceAccountsParams defines parameters for ListServiceAccounts.
+type ListServiceAccountsParams struct {
+	// Search Search query
+	Search *SearchQueryParam `form:"search,omitempty" json:"search,omitempty"`
+
+	// Sort Sorting column
+	Sort *SortColumnParam `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Order Sorting order
+	Order *ListServiceAccountsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+
+	// Limit Paging limit
+	Limit *PagingLimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Paging offset
+	Offset *PagingOffsetParam `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListServiceAccountsParamsOrder defines parameters for ListServiceAccounts.
+type ListServiceAccountsParamsOrder string
+
+// CreateServiceAccountJSONBody defines body for CreateServiceAccount for application/json ContentType.
+type CreateServiceAccountJSONBody struct {
+	Fullname *string `json:"fullname,omitempty"`
+	Username string  `json:"username"`
+}
+
+// UpdateServiceAccountJSONBody defines body for UpdateServiceAccount for application/json ContentType.
+type UpdateServiceAccountJSONBody struct {
+	Active   *bool   `json:"active,omitempty"`
+	Fullname *string `json:"fullname,omitempty"`
+	Username *string `json:"username,omitempty"`
+}
+
+// CreateServiceAccountTokenJSONBody defines body for CreateServiceAccountToken for application/json ContentType.
+type CreateServiceAccountTokenJSONBody struct {
+	ExpiresAt *time.Time                              `json:"expires_at,omitempty"`
+	Name      string                                  `json:"name"`
+	Scope     *CreateServiceAccountTokenJSONBodyScope `json:"scope,omitempty"`
+}
+
+// CreateServiceAccountTokenJSONBodyScope defines model for CreateServiceAccountTokenJSONBody.Scope.
+type CreateServiceAccountTokenJSONBodyScope string
 
 // ListUsersParams defines parameters for ListUsers.
 type ListUsersParams struct {
@@ -2727,11 +3046,23 @@ type PermitPackUserJSONRequestBody PermitPackUserJSONBody
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody UpdateProfileJSONBody
 
+// CreateProfileTokenJSONRequestBody defines body for CreateProfileToken for application/json ContentType.
+type CreateProfileTokenJSONRequestBody CreateProfileTokenJSONBody
+
 // DeleteQuiltFromBuildJSONRequestBody defines body for DeleteQuiltFromBuild for application/json ContentType.
 type DeleteQuiltFromBuildJSONRequestBody DeleteQuiltFromBuildJSONBody
 
 // AttachQuiltToBuildJSONRequestBody defines body for AttachQuiltToBuild for application/json ContentType.
 type AttachQuiltToBuildJSONRequestBody AttachQuiltToBuildJSONBody
+
+// CreateServiceAccountJSONRequestBody defines body for CreateServiceAccount for application/json ContentType.
+type CreateServiceAccountJSONRequestBody CreateServiceAccountJSONBody
+
+// UpdateServiceAccountJSONRequestBody defines body for UpdateServiceAccount for application/json ContentType.
+type UpdateServiceAccountJSONRequestBody UpdateServiceAccountJSONBody
+
+// CreateServiceAccountTokenJSONRequestBody defines body for CreateServiceAccountToken for application/json ContentType.
+type CreateServiceAccountTokenJSONRequestBody CreateServiceAccountTokenJSONBody
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody CreateUserJSONBody
@@ -3053,9 +3384,15 @@ type ServerInterface interface {
 	// UpdateProfile Update your own profile information
 	// (PUT /profile/self)
 	UpdateProfile(w http.ResponseWriter, r *http.Request)
-	// TokenProfile Retrieve an unlimited auth token
-	// (GET /profile/token)
-	TokenProfile(w http.ResponseWriter, r *http.Request)
+	// ListProfileTokens Fetch the access tokens of the current user
+	// (GET /profile/tokens)
+	ListProfileTokens(w http.ResponseWriter, r *http.Request)
+	// CreateProfileToken Create an access token for the current user
+	// (POST /profile/tokens)
+	CreateProfileToken(w http.ResponseWriter, r *http.Request)
+	// DeleteProfileToken Revoke an access token of the current user
+	// (DELETE /profile/tokens/{token_id})
+	DeleteProfileToken(w http.ResponseWriter, r *http.Request, accessTokenID AccessTokenID)
 	// ListQuilts Fetch the available Quilt versions
 	// (GET /quilt)
 	ListQuilts(w http.ResponseWriter, r *http.Request, params ListQuiltsParams)
@@ -3071,6 +3408,27 @@ type ServerInterface interface {
 	// AttachQuiltToBuild Attach a build to a Quilt version
 	// (POST /quilt/{quilt_id}/builds)
 	AttachQuiltToBuild(w http.ResponseWriter, r *http.Request, quiltID QuiltID)
+	// ListServiceAccounts Fetch all service accounts
+	// (GET /service-accounts)
+	ListServiceAccounts(w http.ResponseWriter, r *http.Request, params ListServiceAccountsParams)
+	// CreateServiceAccount Create a new service account
+	// (POST /service-accounts)
+	CreateServiceAccount(w http.ResponseWriter, r *http.Request)
+	// DeleteServiceAccount Delete a specific service account
+	// (DELETE /service-accounts/{service_account_id})
+	DeleteServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// UpdateServiceAccount Update a specific service account
+	// (PUT /service-accounts/{service_account_id})
+	UpdateServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// ListServiceAccountTokens Fetch the access tokens of a service account
+	// (GET /service-accounts/{service_account_id}/tokens)
+	ListServiceAccountTokens(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// CreateServiceAccountToken Create an access token for a service account
+	// (POST /service-accounts/{service_account_id}/tokens)
+	CreateServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// DeleteServiceAccountToken Revoke an access token of a service account
+	// (DELETE /service-accounts/{service_account_id}/tokens/{token_id})
+	DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID, accessTokenID AccessTokenID)
 	// ListUsers Fetch all available users
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request, params ListUsersParams)
@@ -3697,9 +4055,21 @@ func (_ Unimplemented) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// TokenProfile Retrieve an unlimited auth token
-// (GET /profile/token)
-func (_ Unimplemented) TokenProfile(w http.ResponseWriter, r *http.Request) {
+// ListProfileTokens Fetch the access tokens of the current user
+// (GET /profile/tokens)
+func (_ Unimplemented) ListProfileTokens(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProfileToken Create an access token for the current user
+// (POST /profile/tokens)
+func (_ Unimplemented) CreateProfileToken(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteProfileToken Revoke an access token of the current user
+// (DELETE /profile/tokens/{token_id})
+func (_ Unimplemented) DeleteProfileToken(w http.ResponseWriter, r *http.Request, accessTokenID AccessTokenID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3730,6 +4100,48 @@ func (_ Unimplemented) ListQuiltBuilds(w http.ResponseWriter, r *http.Request, q
 // AttachQuiltToBuild Attach a build to a Quilt version
 // (POST /quilt/{quilt_id}/builds)
 func (_ Unimplemented) AttachQuiltToBuild(w http.ResponseWriter, r *http.Request, quiltID QuiltID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListServiceAccounts Fetch all service accounts
+// (GET /service-accounts)
+func (_ Unimplemented) ListServiceAccounts(w http.ResponseWriter, r *http.Request, params ListServiceAccountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateServiceAccount Create a new service account
+// (POST /service-accounts)
+func (_ Unimplemented) CreateServiceAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteServiceAccount Delete a specific service account
+// (DELETE /service-accounts/{service_account_id})
+func (_ Unimplemented) DeleteServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateServiceAccount Update a specific service account
+// (PUT /service-accounts/{service_account_id})
+func (_ Unimplemented) UpdateServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListServiceAccountTokens Fetch the access tokens of a service account
+// (GET /service-accounts/{service_account_id}/tokens)
+func (_ Unimplemented) ListServiceAccountTokens(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateServiceAccountToken Create an access token for a service account
+// (POST /service-accounts/{service_account_id}/tokens)
+func (_ Unimplemented) CreateServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteServiceAccountToken Revoke an access token of a service account
+// (DELETE /service-accounts/{service_account_id}/tokens/{token_id})
+func (_ Unimplemented) DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID, accessTokenID AccessTokenID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7554,11 +7966,51 @@ func (siw *ServerInterfaceWrapper) UpdateProfile(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
-// TokenProfile operation middleware
-func (siw *ServerInterfaceWrapper) TokenProfile(w http.ResponseWriter, r *http.Request) {
+// ListProfileTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListProfileTokens(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.TokenProfile(w, r)
+		siw.Handler.ListProfileTokens(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProfileToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateProfileToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProfileToken(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProfileToken operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProfileToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token_id" -------------
+	var accessTokenID AccessTokenID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token_id", chi.URLParam(r, "token_id"), &accessTokenID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProfileToken(w, r, accessTokenID)
 	}))
 
 	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
@@ -7752,6 +8204,244 @@ func (siw *ServerInterfaceWrapper) AttachQuiltToBuild(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AttachQuiltToBuild(w, r, quiltID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListServiceAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListServiceAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListServiceAccountsParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListServiceAccounts(w, r, params)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateServiceAccount operation middleware
+func (siw *ServerInterfaceWrapper) CreateServiceAccount(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateServiceAccount(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteServiceAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteServiceAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteServiceAccount(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateServiceAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateServiceAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateServiceAccount(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListServiceAccountTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListServiceAccountTokens(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListServiceAccountTokens(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateServiceAccountToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateServiceAccountToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateServiceAccountToken(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteServiceAccountToken operation middleware
+func (siw *ServerInterfaceWrapper) DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "token_id" -------------
+	var accessTokenID AccessTokenID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token_id", chi.URLParam(r, "token_id"), &accessTokenID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteServiceAccountToken(w, r, serviceAccountID, accessTokenID)
 	}))
 
 	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
@@ -8854,7 +9544,13 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/profile/self", wrapper.UpdateProfile)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/profile/token", wrapper.TokenProfile)
+		r.Get(options.BaseURL+"/profile/tokens", wrapper.ListProfileTokens)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/profile/tokens", wrapper.CreateProfileToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/profile/tokens/{token_id}", wrapper.DeleteProfileToken)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.DeleteQuiltFromBuild)
@@ -8870,6 +9566,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/quilt", wrapper.UpdateQuilt)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/service-accounts", wrapper.ListServiceAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/service-accounts", wrapper.CreateServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.DeleteServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.UpdateServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.ListServiceAccountTokens)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.CreateServiceAccountToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}/tokens/{token_id}", wrapper.DeleteServiceAccountToken)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/users/{user_id}/groups", wrapper.DeleteUserFromGroup)
@@ -8931,135 +9648,148 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"eKFGfQHzJdih5d2r8Onz0/8OAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

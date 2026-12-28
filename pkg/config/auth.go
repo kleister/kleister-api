@@ -114,8 +114,16 @@ type Auth struct {
 	Providers []AuthProvider `mapstructure:"providers"`
 	// Browser session and the tokens of its login.
 	Session AuthSession `mapstructure:"session"`
+	// Access tokens of users and service accounts.
+	Token AuthToken `mapstructure:"token"`
 	// Settings of the embedded Dex.
 	Dex AuthDex `mapstructure:"dex"`
+}
+
+// AuthToken defines the access tokens (klt_...) of users and service accounts.
+type AuthToken struct {
+	// Longest lifetime of an access token, also the default when none is asked for.
+	MaxLifetime time.Duration `mapstructure:"max_lifetime"`
 }
 
 // AuthSession defines the browser session settings.

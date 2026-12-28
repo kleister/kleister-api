@@ -69,6 +69,10 @@ auth:
     secret: ~
     # Lifetime of a browser session and of its tokens.
     expire: 24h
+  # Access tokens of users and service accounts.
+  token:
+    # Longest lifetime of an access token, also the default when none is asked for.
+    max_lifetime: 8760h
   # Settings of the embedded Dex.
   dex:
     # Upstream logins of the embedded Dex.

@@ -37,6 +37,8 @@ auth:
   session:
     secret: ~
     expire: 24h
+  token:
+    max_lifetime: 8760h
   dex:
     connectors: ~
     storage:

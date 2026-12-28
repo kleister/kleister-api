@@ -56,8 +56,14 @@ func ToPtr[T any](v T) *T {
 	return &v
 }
 
-// FromPtr transform input from pointer.
+// FromPtr transform input from pointer, a nil pointer gives the zero value.
 func FromPtr[T any](v *T) T {
+	if v == nil {
+		var zero T
+
+		return zero
+	}
+
 	return *v
 }
 
