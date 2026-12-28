@@ -216,11 +216,29 @@ func (e *Embedded) Close() {
 	_ = e.storage.Close()
 }
 
-// SetPassword stores a local user, the hash is bcrypt. A user that exists is
-// only changed when overwrite is set, which is how admin.password_policy
-// initial and enforce differ. The e-mail address is what the user types to sign
-// in.
+// SetPassword stores a local user, see SetPassword of the package.
 func (e *Embedded) SetPassword(ctx context.Context, id, username, email, hash string, overwrite bool) error {
+	return SetPassword(ctx, e.storage, id, username, email, hash, overwrite)
+}
+
+// HasPassword tells whether a local user with the e-mail address exists.
+func HasPassword(ctx context.Context, st storage.Storage, email string) (bool, error) {
+	if _, err := st.GetPassword(ctx, email); err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			return false, nil
+		}
+
+		return false, err
+	}
+
+	return true, nil
+}
+
+// SetPassword stores a local user in the storage of Dex, the hash is bcrypt. A
+// user that exists is only changed when overwrite is set, which is how
+// admin.password_policy initial and enforce differ. The e-mail address is what
+// the user types to sign in. It needs no running Dex, the commands use it too.
+func SetPassword(ctx context.Context, st storage.Storage, id, username, email, hash string, overwrite bool) error {
 	if _, err := bcrypt.Cost([]byte(hash)); err != nil {
 		return errors.New("the password hash is not a bcrypt hash")
 	}
@@ -237,11 +255,11 @@ func (e *Embedded) SetPassword(ctx context.Context, id, username, email, hash st
 		password.UserID = "local-" + username
 	}
 
-	existing, err := e.storage.GetPassword(ctx, email)
+	existing, err := st.GetPassword(ctx, email)
 
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
-		return e.storage.CreatePassword(ctx, password)
+		return st.CreatePassword(ctx, password)
 	case err != nil:
 		return err
 	case !overwrite:
@@ -250,7 +268,7 @@ func (e *Embedded) SetPassword(ctx context.Context, id, username, email, hash st
 
 	password.UserID = existing.UserID
 
-	return e.storage.UpdatePassword(ctx, email, func(storage.Password) (storage.Password, error) {
+	return st.UpdatePassword(ctx, email, func(storage.Password) (storage.Password, error) {
 		return password, nil
 	})
 }

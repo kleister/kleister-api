@@ -103,7 +103,8 @@ func tokenOwner(ctx context.Context, storage *store.Store, cmd *cobra.Command) (
 
 	if errors.Is(err, store.ErrUserNotFound) && bootstrap {
 		// The bootstrap admin exists before the first start of the server.
-		if aerr := storage.Admin(name, cfg.Admin.Email); aerr != nil {
+		// The password of a new admin goes to stderr, stdout is the token.
+		if aerr := bootstrapAdmin(ctx, cfg, storage, localPasswords(cfg, storage), os.Stderr); aerr != nil {
 			return nil, aerr
 		}
 

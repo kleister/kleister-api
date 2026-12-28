@@ -210,7 +210,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 	}
 
 	if cfg.Admin.Create {
-		if err := bootstrapAdmin(ccmd.Context(), cfg, storage, embedded); err != nil {
+		if err := bootstrapAdmin(ccmd.Context(), cfg, storage, localPasswords(cfg, storage), os.Stdout); err != nil {
 			slog.Warn(
 				"Failed to create admin",
 				slog.Any("error", err),
