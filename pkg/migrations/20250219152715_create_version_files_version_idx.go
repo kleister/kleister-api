@@ -18,7 +18,7 @@ func init() {
 		_, err := db.NewCreateIndex().
 			Model((*VersionFile)(nil)).
 			Index("version_files_version_id_idx").
-			Column("mod_id").
+			Column("version_id").
 			Exec(ctx)
 
 		return err
