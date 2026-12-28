@@ -400,7 +400,7 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install. The passwords come from the Secret you keep (secrets.database.existingSecret, secrets.authz.existingSecret) or, when the chart makes the Secrets, from the Secret <release>-migrate that is a hook resource itself. The passwords are then stored twice and that Secret stays until the next install or upgrade replaces it, because Helm does not delete a hook that is not listed. Keep the Secrets yourself to avoid both."
+          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install. The passwords come from the Secret you keep (secrets.database.existingSecret, secrets.authz.existingSecret) or, when the chart makes the Secrets, from the Secret <release>-migrate that is a hook resource itself. The passwords are then stored twice and that Secret stays until the next install or upgrade replaces it, because Helm does not delete a hook that is not listed. Keep the Secrets yourself to avoid both. With the job the server does not migrate itself (database.migrate is false), without it, or with SQLite, it does; several replicas need the job."
         },
         "annotations": {
           "type": "object",
@@ -1194,7 +1194,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "The configuration file, rendered from these keys. The chart computes server.addr, server.replicas, metrics.addr, log.pretty, log.color and auth.config itself, set them nowhere. Every pod gets --config-file /etc/kleister/server.yaml and no environment variable carries configuration, the migrate hook job is the only exception."
+      "description": "The configuration file, rendered from these keys. The chart computes server.addr, server.replicas, metrics.addr, log.pretty, log.color, auth.config and database.migrate (false when the migrate hook job is rendered) itself, set them nowhere. Every pod gets --config-file /etc/kleister/server.yaml and no environment variable carries configuration, the migrate hook job is the only exception."
     },
     "secrets": {
       "type": "object",
