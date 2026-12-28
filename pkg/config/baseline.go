@@ -194,6 +194,8 @@ type Database struct {
 	Name string `mapstructure:"name"`
 	// Additional driver options.
 	Options map[string]string `mapstructure:"options"`
+	// Apply pending database migrations when the server starts. Turn it off when a migration job does it, it must be off with more than one replica.
+	Migrate bool `mapstructure:"migrate"`
 }
 
 // Upload defines the asset upload configuration.

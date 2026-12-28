@@ -102,6 +102,8 @@ database:
   name: kleister.sqlite3
   # Additional driver options.
   options: ~
+  # Apply pending database migrations when the server starts. Turn it off when a migration job does it, it must be off with more than one replica.
+  migrate: true
 
 # File storage.
 upload:

@@ -28,6 +28,10 @@ func (c *Config) Validate() error {
 		problem("server.replicas must be at least 1")
 	}
 
+	if c.Server.Replicas > 1 && c.Database.Migrate {
+		problem("database.migrate must be false with server.replicas > 1, run the migrations with `kleister-api database migrate`")
+	}
+
 	oneOf("auth.mode", c.Auth.Mode, AuthModeEmbedded, AuthModeExternal)
 	oneOf("auth.provision", c.Auth.Provision, ProvisionAllow, ProvisionRequirePreprovisioned)
 

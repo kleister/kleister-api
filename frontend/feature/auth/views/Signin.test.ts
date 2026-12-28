@@ -19,7 +19,7 @@ import Signin from './Signin.vue'
 
 const dex = {
   name: 'dex',
-  display: 'Gexec',
+  display: 'Kleister',
   issuer: 'https://i',
   client_id: 'web',
 }
@@ -50,7 +50,7 @@ describe('Signin', () => {
     await flushPromises()
 
     expect(store.startSignIn).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Sign in with Gexec')
+    expect(wrapper.text()).toContain('Sign in with Kleister')
     expect(wrapper.text()).toContain('Sign in with corp')
 
     await wrapper.findAll('button')[1].trigger('click')

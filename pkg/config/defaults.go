@@ -64,7 +64,7 @@ func Defaults() *Config {
 		},
 	}
 
-	c.Database = Database{Driver: "sqlite3", Name: projectName + ".sqlite3", Options: map[string]string{}}
+	c.Database = Database{Driver: "sqlite3", Name: projectName + ".sqlite3", Options: map[string]string{}, Migrate: true}
 	c.Authz = Authz{Mode: AuthzModeEmbedded, Options: map[string]string{}}
 
 	c.Queue = Queue{

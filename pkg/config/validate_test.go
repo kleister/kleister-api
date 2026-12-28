@@ -63,6 +63,7 @@ func TestValidateEnums(t *testing.T) {
 func TestReplicaSafety(t *testing.T) {
 	cfg := valid(t)
 	cfg.Server.Replicas = 3
+	cfg.Database.Migrate = false
 
 	err := cfg.Validate()
 	require.Error(t, err)
@@ -81,6 +82,27 @@ func TestReplicaSafety(t *testing.T) {
 	cfg.Normalize()
 
 	assert.Empty(t, cfg.ReplicaWarnings())
+}
+
+func TestValidateMigrate(t *testing.T) {
+	cfg := valid(t)
+	require.True(t, cfg.Database.Migrate)
+	require.NoError(t, cfg.Validate())
+
+	// Not only with server.strict: several replicas never migrate on start.
+	cfg.Server.Strict = false
+	cfg.Server.Replicas = 2
+
+	err := cfg.Validate()
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "database.migrate must be false with server.replicas > 1, run the migrations with `kleister-api database migrate`")
+
+	cfg.Database.Migrate = false
+	require.NoError(t, cfg.Validate())
+
+	cfg.Server.Replicas = 1
+	cfg.Database.Migrate = false
+	require.NoError(t, cfg.Validate())
 }
 
 func TestValidateProviders(t *testing.T) {

@@ -82,6 +82,15 @@ type Checker interface {
 // the database engine of the embedded one (sqlite3, mysql, mariadb, postgres,
 // postgresql, the same names config.Database accepts).
 func New(cfg config.Authz) (Checker, error) {
+	return Open(cfg, true)
+}
+
+// Open builds a Checker like New. With migrate false an embedded datastore is
+// never written to: its schema must be current already, Open waits for that a
+// bounded time and fails with a message that names the migrate command.
+// Whatever bootstraps the store and the model stays on, it is safe with
+// several servers, they take the same lock.
+func Open(cfg config.Authz, migrate bool) (Checker, error) {
 	var (
 		checker Checker
 		err     error
@@ -90,7 +99,7 @@ func New(cfg config.Authz) (Checker, error) {
 	if cfg.IsExternal() {
 		checker, err = newExternal(cfg)
 	} else {
-		checker, err = newEmbedded(cfg)
+		checker, err = newEmbedded(cfg, migrate)
 	}
 
 	if err != nil {

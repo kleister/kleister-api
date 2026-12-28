@@ -8,6 +8,7 @@ import (
 var databaseTexts = map[string]string{
 	"database.address":  "Address for the database",
 	"database.driver":   "Driver for the database",
+	"database.migrate":  "Apply pending database migrations when the server starts, turn it off when a migration job does it and with more than one replica",
 	"database.name":     "Name of the database or path for local databases",
 	"database.options":  "Options for the database connection",
 	"database.password": "Password for the database",

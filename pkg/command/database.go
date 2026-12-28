@@ -120,6 +120,10 @@ func dbMigrateAction(ccmd *cobra.Command, _ []string) {
 		common.Fail(err, "Failed to migrate database")
 	}
 
+	if err := migrateAuthz(); err != nil {
+		common.Fail(err, "Failed to migrate the authorization datastore")
+	}
+
 	if group.IsZero() {
 		slog.Info(
 			"Noting to migrate",
@@ -129,6 +133,23 @@ func dbMigrateAction(ccmd *cobra.Command, _ []string) {
 			"Finished migrate",
 		)
 	}
+}
+
+// migrateAuthz migrates the embedded authorization datastore and bootstraps
+// its store and model, the same schema work a server does at start with
+// database.migrate. An external authorization service migrates itself.
+func migrateAuthz() error {
+	if cfg.Authz.IsExternal() {
+		return nil
+	}
+
+	checker, err := authz.Open(cfg.Authz, true)
+
+	if err != nil {
+		return err
+	}
+
+	return checker.Close()
 }
 
 func dbRollbackAction(ccmd *cobra.Command, _ []string) {

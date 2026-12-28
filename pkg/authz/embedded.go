@@ -159,7 +159,7 @@ type embedded struct {
 
 var _ Checker = (*embedded)(nil)
 
-func newEmbedded(cfg config.Authz) (Checker, error) {
+func newEmbedded(cfg config.Authz, migrateSchema bool) (Checker, error) {
 	engine, uri, err := embeddedDSN(cfg)
 
 	if err != nil {
@@ -176,15 +176,17 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 
 	defer release()
 
-	err = migrate.RunMigrations(migrate.MigrationConfig{
-		Engine:      engine,
-		URI:         uri,
-		Timeout:     30 * time.Second,
-		PingTimeout: 5 * time.Second,
-	})
+	if migrateSchema {
+		err = migrate.RunMigrations(migrate.MigrationConfig{
+			Engine:      engine,
+			URI:         uri,
+			Timeout:     30 * time.Second,
+			PingTimeout: 5 * time.Second,
+		})
 
-	if err != nil {
-		return nil, fmt.Errorf("failed to migrate authz datastore: %w", err)
+		if err != nil {
+			return nil, fmt.Errorf("failed to migrate authz datastore: %w", err)
+		}
 	}
 
 	ds, err := openEmbeddedDatastore(engine, uri, &sqlcommon.Config{
@@ -194,6 +196,14 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to open authz datastore: %w", err)
+	}
+
+	if !migrateSchema {
+		if err := waitDatastoreReady(context.Background(), ds); err != nil {
+			ds.Close()
+
+			return nil, err
+		}
 	}
 
 	srv, err := server.NewServerWithOpts(
@@ -504,4 +514,39 @@ func toTupleKey(tuple *openfgav1.Tuple) TupleKey {
 	}
 
 	return result
+}
+
+// datastoreWait is how long a server waits for the migration of the embedded
+// datastore when it does not migrate itself, datastorePoll is the pause between
+// two checks. They are variables for the tests.
+var (
+	datastoreWait = 2 * time.Minute
+	datastorePoll = 2 * time.Second
+)
+
+// waitDatastoreReady waits until the datastore reports a current schema.
+func waitDatastoreReady(ctx context.Context, ds storage.OpenFGADatastore) error {
+	ctx, cancel := context.WithTimeout(ctx, datastoreWait)
+	defer cancel()
+
+	var last string
+
+	for {
+		status, err := ds.IsReady(ctx)
+
+		switch {
+		case err != nil:
+			last = err.Error()
+		case status.IsReady:
+			return nil
+		default:
+			last = status.Message
+		}
+
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("authz datastore is not migrated (%s), run `kleister-api database migrate`", last)
+		case <-time.After(datastorePoll):
+		}
+	}
 }

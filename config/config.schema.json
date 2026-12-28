@@ -686,6 +686,13 @@
             "null"
           ]
         },
+        "migrate": {
+          "description": "Apply pending database migrations when the server starts. Turn it off when a migration job does it, it must be off with more than one replica.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "name": {
           "description": "Database name, or the path of the SQLite file.",
           "type": [

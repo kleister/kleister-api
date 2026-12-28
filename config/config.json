@@ -55,7 +55,8 @@
     "username": null,
     "password": null,
     "name": "kleister.sqlite3",
-    "options": null
+    "options": null,
+    "migrate": true
   },
   "upload": {
     "driver": "file",

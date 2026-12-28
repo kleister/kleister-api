@@ -85,7 +85,7 @@ func newTokenStack(t *testing.T) *tokenStack {
 			BaseRouter: r.With(cgmw.OapiRequestValidatorWithOptions(spec, &cgmw.Options{
 				SilenceServersWarning: true,
 				Options:               openapi3filter.Options{AuthenticationFunc: fixture.api.Authentication},
-				ErrorHandler: func(w http.ResponseWriter, message string, status int) {
+				ErrorHandler: func(w http.ResponseWriter, _ string, status int) {
 					w.WriteHeader(status)
 				},
 			})),

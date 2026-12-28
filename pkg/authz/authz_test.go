@@ -8,6 +8,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/kleister/kleister-api/pkg/config"
 	openfgav1 "github.com/openfga/api/proto/openfga/v1"
@@ -436,4 +437,30 @@ func TestChecksAreSpansWithoutIds(t *testing.T) {
 	}
 
 	assert.True(t, found, "the check is a span")
+}
+
+func TestOpenWithoutMigrationNeedsAMigratedDatastore(t *testing.T) {
+	cfg := config.Authz{
+		Driver:  "sqlite3",
+		Name:    filepath.Join(t.TempDir(), "authz.sqlite3"),
+		Options: map[string]string{"_pragma": "journal_mode(DELETE)"},
+	}
+
+	wait, poll := datastoreWait, datastorePoll
+	datastoreWait, datastorePoll = 300*time.Millisecond, 50*time.Millisecond
+
+	t.Cleanup(func() { datastoreWait, datastorePoll = wait, poll })
+
+	_, err := Open(cfg, false)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "database migrate")
+
+	// The migrate command migrates and bootstraps, a server then starts.
+	checker, err := Open(cfg, true)
+	require.NoError(t, err)
+	require.NoError(t, checker.Close())
+
+	checker, err = Open(cfg, false)
+	require.NoError(t, err)
+	require.NoError(t, checker.Close())
 }
