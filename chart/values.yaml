@@ -234,8 +234,6 @@ migrate:
   # a hook resource itself. The passwords are then stored twice and that Secret
   # stays until the next install or upgrade replaces it, because Helm does not
   # delete a hook that is not listed. Keep the Secrets yourself to avoid both.
-  # With the job the server does not migrate itself (database.migrate is false),
-  # without it, or with SQLite, it does; several replicas need the job.
   enabled: true
 
   # -- (object) Additional annotations for the migrate hook job
@@ -282,8 +280,7 @@ migrate:
 # Secrets are never part of it: the file holds file:///etc/secrets/<name>/<key>
 # references and the values live under `secrets` below.
 # -- (object) The configuration file, rendered from these keys. The chart computes server.addr,
-# server.replicas, metrics.addr, log.pretty, log.color, auth.config and
-# database.migrate (false when the migrate hook job is rendered) itself,
+# server.replicas, metrics.addr, log.pretty, log.color and auth.config itself,
 # set them nowhere. Every pod gets --config-file /etc/kleister/server.yaml and no
 # environment variable carries configuration, the migrate hook job is the only exception.
 config:

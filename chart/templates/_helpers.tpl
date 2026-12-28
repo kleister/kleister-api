@@ -84,9 +84,6 @@ per problem, like the server does with server.strict.
 {{- if and (eq $c.authz.mode "embedded") (eq $c.authz.driver "sqlite3") -}}
 {{- $problems = append $problems "config.authz embedded on sqlite3 cannot be shared by several replicas, use a networked driver or config.authz.mode external" -}}
 {{- end -}}
-{{- if and (gt (int .Values.server.replicas) 1) (not (include "kleister-api.migrate.enabled" .)) -}}
-{{- $problems = append $problems "several replicas need the migrate hook job (migrate.enabled true and a networked config.database.driver), the server does not migrate with more than one replica" -}}
-{{- end -}}
 {{- if eq $c.queue.driver "embedded" -}}
 {{- $problems = append $problems "config.queue.driver embedded cannot be shared by several replicas, use nats" -}}
 {{- end -}}

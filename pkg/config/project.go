@@ -5,6 +5,8 @@ const (
 	projectName     = "kleister"
 	projectTitle    = "Kleister"
 	projectCertName = "API"
+	// projectBinary is the command of the server, named in messages.
+	projectBinary = "kleister-api"
 )
 
 // Project defines what this project adds to the shared platform baseline, it

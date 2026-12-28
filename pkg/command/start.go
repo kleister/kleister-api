@@ -2,7 +2,6 @@ package command
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -26,7 +25,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/version"
 	"github.com/oklog/run"
 	"github.com/spf13/cobra"
-	"github.com/uptrace/bun/migrate"
 )
 
 // cleanupInterval is how often the cleanup job removes what has expired.
@@ -59,77 +57,6 @@ func init() {
 	flags.Encrypt(serverCmd, d)
 	flags.Admin(serverCmd, d)
 	flags.I18n(serverCmd, d)
-}
-
-// schemaWait is how long a server waits for the migrations of a job.
-var schemaWait = 2 * time.Minute
-
-// schemaStore is what the start path needs to get a current schema.
-type schemaStore interface {
-	Migrate(ctx context.Context) (*migrate.MigrationGroup, error)
-	Pending(ctx context.Context) (int, error)
-}
-
-// prepareSchema brings the database schema up to date when migrateOnStart is
-// set. Otherwise it never writes the schema, it waits up to wait until a
-// migration job has applied every migration and fails when the time is over.
-func prepareSchema(ctx context.Context, storage schemaStore, migrateOnStart bool, wait time.Duration) error {
-	if migrateOnStart {
-		_, err := backoff.Retry(
-			ctx,
-			func() (bool, error) {
-				_, err := storage.Migrate(ctx)
-				return err == nil, err
-			},
-			backoff.WithBackOff(backoff.NewExponentialBackOff()),
-			backoff.WithMaxElapsedTime(wait),
-			backoff.WithNotify(func(err error, dur time.Duration) {
-				slog.Warn(
-					"Database migration failed",
-					slog.Any("error", err),
-					slog.Duration("retry", dur),
-				)
-			}),
-		)
-
-		return err
-	}
-
-	last := 0
-
-	_, err := backoff.Retry(
-		ctx,
-		func() (bool, error) {
-			pending, err := storage.Pending(ctx)
-
-			if err != nil {
-				return false, err
-			}
-
-			if pending > 0 {
-				last = pending
-
-				return false, fmt.Errorf("%d database migrations are pending", pending)
-			}
-
-			return true, nil
-		},
-		backoff.WithBackOff(backoff.NewExponentialBackOff()),
-		backoff.WithMaxElapsedTime(wait),
-		backoff.WithNotify(func(_ error, dur time.Duration) {
-			slog.Info(
-				"Waiting for database migrations",
-				slog.Int("pending", last),
-				slog.Duration("retry", dur),
-			)
-		}),
-	)
-
-	if err != nil {
-		return fmt.Errorf("the database is not migrated, run `kleister-api database migrate` (database.migrate is false): %w", err)
-	}
-
-	return nil
 }
 
 func serverAction(ccmd *cobra.Command, _ []string) {
@@ -171,7 +98,13 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		uploads.Info()...,
 	)
 
-	checker, err := authz.Open(cfg.Authz, cfg.Database.Migrate)
+	var authzOpts []authz.Option
+
+	if !cfg.Database.Migrate {
+		authzOpts = append(authzOpts, authz.WithoutMigrations(migrationWait))
+	}
+
+	checker, err := authz.New(cfg.Authz, authzOpts...)
 
 	if err != nil {
 		common.Fail(err, "Failed to setup authz")
@@ -241,10 +174,22 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		common.Fail(err, "Giving up to ping the db")
 	}
 
-	if err := prepareSchema(ctx, storage, cfg.Database.Migrate, schemaWait); err != nil {
+	if err := prepareSchema(
+		ctx,
+		storeMigrator{
+			migrate: func(ctx context.Context) error {
+				_, err := storage.Migrate(ctx)
+
+				return err
+			},
+			pending: storage.Pending,
+		},
+		cfg.Database.Migrate,
+		migrationWait,
+		migrationPoll,
+	); err != nil {
 		common.Fail(err, "Failed to prepare the database schema")
 	}
-
 	var (
 		embedded     *dex.Embedded
 		issuerClient *http.Client

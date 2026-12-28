@@ -302,29 +302,6 @@ func (s *Store) Migrator(ctx context.Context) (*migrate.Migrator, error) {
 	return migrator, nil
 }
 
-// Pending counts the migrations that are not applied yet. It never writes: a
-// database that was never migrated has no migration table and counts every
-// migration as pending.
-func (s *Store) Pending(ctx context.Context) (int, error) {
-	if err := s.handle.PingContext(ctx); err != nil {
-		return 0, err
-	}
-
-	total := len(migrations.Migrations.Sorted())
-
-	applied, err := migrate.NewMigrator(
-		s.handle,
-		migrations.Migrations,
-	).AppliedMigrations(ctx)
-
-	if err != nil {
-		// The table of the migrator does not exist before the first run.
-		return total, nil
-	}
-
-	return max(total-len(applied), 0), nil
-}
-
 // Migrate handles a database migration.
 func (s *Store) Migrate(ctx context.Context) (*migrate.MigrationGroup, error) {
 	migrator, err := s.Migrator(ctx)
@@ -342,6 +319,25 @@ func (s *Store) Migrate(ctx context.Context) (*migrate.MigrationGroup, error) {
 	}()
 
 	return migrator.Migrate(ctx)
+}
+
+// Pending returns the number of migrations that are not applied yet and
+// never writes anything, not even the bookkeeping tables of the migrator. A
+// database that was never migrated has no such tables, the query fails and
+// every migration counts as pending together with the error.
+func (s *Store) Pending(ctx context.Context) (int, error) {
+	migrator := migrate.NewMigrator(
+		s.handle,
+		migrations.Migrations,
+	)
+
+	all, err := migrator.MigrationsWithStatus(ctx)
+
+	if err != nil {
+		return len(migrations.Migrations.Sorted()), err
+	}
+
+	return len(all.Unapplied()), nil
 }
 
 // Rollback handles a database rollback.

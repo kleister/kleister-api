@@ -63,7 +63,6 @@ func TestValidateEnums(t *testing.T) {
 func TestReplicaSafety(t *testing.T) {
 	cfg := valid(t)
 	cfg.Server.Replicas = 3
-	cfg.Database.Migrate = false
 
 	err := cfg.Validate()
 	require.Error(t, err)
@@ -72,6 +71,9 @@ func TestReplicaSafety(t *testing.T) {
 	assert.ErrorContains(t, err, "authorization datastore")
 
 	cfg.Server.Strict = false
+	require.Error(t, cfg.Validate(), "the built-in migrations are refused even without strict")
+
+	cfg.Database.Migrate = false
 	require.NoError(t, cfg.Validate())
 	assert.Len(t, cfg.ReplicaWarnings(), 3)
 
@@ -84,25 +86,19 @@ func TestReplicaSafety(t *testing.T) {
 	assert.Empty(t, cfg.ReplicaWarnings())
 }
 
-func TestValidateMigrate(t *testing.T) {
+func TestMigrateWithReplicas(t *testing.T) {
 	cfg := valid(t)
-	require.True(t, cfg.Database.Migrate)
-	require.NoError(t, cfg.Validate())
-
-	// Not only with server.strict: several replicas never migrate on start.
 	cfg.Server.Strict = false
+	require.True(t, cfg.Database.Migrate, "the built-in migrations are the default")
+	require.NoError(t, cfg.Validate())
+
 	cfg.Server.Replicas = 2
-
 	err := cfg.Validate()
-	require.Error(t, err)
-	assert.ErrorContains(t, err, "database.migrate must be false with server.replicas > 1, run the migrations with `kleister-api database migrate`")
+	assert.ErrorContains(t, err, "database.migrate must be false with server.replicas > 1")
+	assert.ErrorContains(t, err, "kleister-api database migrate")
 
 	cfg.Database.Migrate = false
-	require.NoError(t, cfg.Validate())
-
-	cfg.Server.Replicas = 1
-	cfg.Database.Migrate = false
-	require.NoError(t, cfg.Validate())
+	assert.NoError(t, cfg.Validate())
 }
 
 func TestValidateProviders(t *testing.T) {

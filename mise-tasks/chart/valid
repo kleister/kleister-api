@@ -23,24 +23,6 @@ fi
 
 echo "refused: a hook job that uses the service account of the release"
 
-# The built-in migrations of the server follow the hook job: off when the job
-# is rendered (ha and ha-created), on without it (standalone on SQLite).
-for profile in standalone ha ha-created; do
-  expected=false
-  [ "${profile}" = standalone ] && expected=true
-
-  actual="$(helm template "${release}" chart -f "chart/ci/${profile}-values.yaml" |
-    yq 'select(.kind == "ConfigMap") | .data["server.yaml"] | select(. != null)' |
-    yq '.database.migrate')"
-
-  if [ "${actual}" != "${expected}" ]; then
-    echo "database.migrate is ${actual} for ${profile}, expected ${expected}" >&2
-    exit 1
-  fi
-
-  echo "database.migrate=${actual} for ${profile}"
-done
-
 # Every one of these must be refused by the values schema or by the guards.
 refused() {
   if helm template "${release}" chart "$@" >/dev/null 2>&1; then
@@ -61,20 +43,6 @@ refused --set config.log.level=loud || status=1
 refused --set config.queue.driver=kafka || status=1
 refused --set config.nonsense=1 || status=1
 refused --set server.replicas=2 || status=1
-refused -f chart/ci/ha-values.yaml --set migrate.enabled=false || status=1
-refused --set config.database.migrate=false || status=1
-
-# One replica on a networked database may keep the built-in migrations.
-actual="$(helm template "${release}" chart -f chart/ci/ha-values.yaml --set migrate.enabled=false --set server.replicas=1 |
-  yq 'select(.kind == "ConfigMap") | .data["server.yaml"] | select(. != null)' |
-  yq '.database.migrate')"
-
-if [ "${actual}" != "true" ]; then
-  echo "database.migrate is ${actual} without the hook job and one replica, expected true" >&2
-  status=1
-else
-  echo "database.migrate=true without the hook job and one replica"
-fi
 refused --set "config.auth.providers[0].name=same" --set "authFile.providers[0].name=same" --set "config.auth.providers[0].driver=oidc" --set "authFile.providers[0].driver=oidc" || status=1
 
 exit "${status}"
