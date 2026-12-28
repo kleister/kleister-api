@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/prometheus/client_golang/prometheus"
 	"image"
 	"image/png"
 	"log/slog"
@@ -63,14 +64,15 @@ func New(
 	}
 
 	return &API{
-		config:     cfg,
-		registry:   registry,
-		identity:   identity,
-		uploads:    uploads,
-		storage:    storage,
-		broker:     broker,
-		authorizer: newAuthorizer(routes),
-		base:       path.Join("/", cfg.Server.Root, "api", "v1"),
+		config:      cfg,
+		registry:    registry,
+		identity:    identity,
+		uploads:     uploads,
+		storage:     storage,
+		broker:      broker,
+		authorizer:  newAuthorizer(routes),
+		checkErrors: newCheckErrors(registry),
+		base:        path.Join("/", cfg.Server.Root, "api", "v1"),
 	}
 }
 
@@ -83,8 +85,9 @@ type API struct {
 	storage  *store.Store
 	broker   queue.Broker
 
-	authorizer *authorizer
-	base       string
+	authorizer  *authorizer
+	checkErrors *prometheus.CounterVec
+	base        string
 }
 
 // RenderNotify is a helper to set a correct status for notifications.

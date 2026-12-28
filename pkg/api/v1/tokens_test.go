@@ -231,6 +231,7 @@ func TestAccessTokensCannotManageTokensOrMintSessions(t *testing.T) {
 	for _, c := range []call{
 		{method: http.MethodPost, path: "/profile/tokens", body: map[string]any{"name": "again"}},
 		{method: http.MethodDelete, path: "/profile/tokens/" + id},
+		{method: http.MethodGet, path: "/profile/tokens"},
 		{method: http.MethodGet, path: "/auth/refresh"},
 	} {
 		c.bearer = secret
@@ -238,12 +239,8 @@ func TestAccessTokensCannotManageTokensOrMintSessions(t *testing.T) {
 		require.Equal(t, http.StatusForbidden, rec.Code, c.path)
 	}
 
-	// Listing is fine.
-	rec, _ := s.do(t, call{method: http.MethodGet, path: "/profile/tokens", bearer: secret})
-	require.Equal(t, http.StatusOK, rec.Code)
-
 	// The token is still there, it was not revoked by the refused call.
-	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/self", bearer: secret})
+	rec, _ := s.do(t, call{method: http.MethodGet, path: "/profile/self", bearer: secret})
 	require.Equal(t, http.StatusOK, rec.Code)
 }
 

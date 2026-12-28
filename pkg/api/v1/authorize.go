@@ -10,10 +10,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
+	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
@@ -30,10 +30,12 @@ import (
 //	x-authz: {public: true}                                 anyone, without credentials
 //	x-authz: {relation: .., object: .., also: [{relation: .., object: ..}]}
 //	                                                        more relations that all must hold
+//	x-authz: {..., session: true}                           sessions only, access tokens get 403
 //
 // {name} is a path parameter of the operation. The records of the path
 // (`{minecraft_id}`, `{pack_id}`, ...) are loaded into the request context for
-// the handler, a missing one answers 404. Anything that cannot be decided (no
+// the handler, a missing one answers 404, and so does a relation the user
+// lacks (platform rules answer 403). Anything that cannot be decided (no
 // rule, unknown route, missing user, backend down) never lets a request
 // through. A test fails for an operation without a rule.
 
@@ -65,6 +67,11 @@ type Rule struct {
 
 	// Also are further relations that must hold after the first one.
 	Also []Check
+
+	// Session operations are for interactive sessions only, an access token
+	// is refused there with 403. They are the ones that hand out or manage
+	// credentials.
+	Session bool
 }
 
 // Check is a single relation to an object.
@@ -121,7 +128,7 @@ func parseRule(operationID string, raw any) (Rule, error) {
 		return Rule{}, fmt.Errorf("operation %s has no x-authz", operationID)
 	}
 
-	known := []string{"public", "authenticated", "list", "relation", "object", "also"}
+	known := []string{"public", "authenticated", "list", "relation", "object", "also", "session"}
 
 	for key := range values {
 		if !slices.Contains(known, key) {
@@ -136,6 +143,7 @@ func parseRule(operationID string, raw any) (Rule, error) {
 	rule.List, _ = values["list"].(string)
 	rule.Relation, _ = values["relation"].(string)
 	rule.Object, _ = values["object"].(string)
+	rule.Session, _ = values["session"].(bool)
 
 	if raw, ok := values["also"]; ok {
 		items, ok := raw.([]any)
@@ -166,6 +174,10 @@ func parseRule(operationID string, raw any) (Rule, error) {
 
 	switch {
 	case rule.Public:
+		if rule.Session {
+			return Rule{}, fmt.Errorf("operation %s is public and cannot be session only", operationID)
+		}
+
 		if rule.Authenticated || rule.Relation != "" || rule.Object != "" || len(rule.Also) > 0 {
 			return Rule{}, fmt.Errorf("operation %s mixes a public x-authz with more", operationID)
 		}
@@ -293,29 +305,27 @@ func newAuthorizer(routes []Route) *authorizer {
 	return &authorizer{routes: index}
 }
 
-var (
-	checkErrorsOnce sync.Once
-	checkErrors     *prometheus.CounterVec
-)
+// newCheckErrors registers the counter of checks the backend could not decide.
+func newCheckErrors(registry *metrics.Metrics) *prometheus.CounterVec {
+	if registry == nil {
+		return nil
+	}
+
+	return registry.RegisterCounter(prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: registry.Namespace,
+			Name:      "authz_check_errors_total",
+			Help:      "Total number of authorization checks the backend could not decide.",
+		},
+		[]string{"relation"},
+	))
+}
 
 // countCheckError counts a check the authorization backend could not decide.
 func (a *API) countCheckError(relation string) {
-	if a.registry == nil {
-		return
+	if a.checkErrors != nil {
+		a.checkErrors.WithLabelValues(relation).Inc()
 	}
-
-	checkErrorsOnce.Do(func() {
-		checkErrors = a.registry.RegisterCounter(prometheus.NewCounterVec(
-			prometheus.CounterOpts{
-				Namespace: a.registry.Namespace,
-				Name:      "authz_check_errors_total",
-				Help:      "Total number of authorization checks the backend could not decide.",
-			},
-			[]string{"relation"},
-		))
-	})
-
-	checkErrors.WithLabelValues(relation).Inc()
 }
 
 // Authorize is the middleware of every operation of the contract: it finds the
@@ -357,6 +367,13 @@ func (a *API) Authorize(next http.Handler) http.Handler {
 
 		if principal == nil {
 			a.deny(w, r, http.StatusForbidden, "Authentication required")
+
+			return
+		}
+
+		// Operations that hand out credentials are for sessions only.
+		if rule.Session && current.GetToken(ctx) != nil {
+			a.deny(w, r, http.StatusForbidden, "Access tokens cannot do that")
 
 			return
 		}
@@ -474,7 +491,8 @@ func (a *API) allowed(w http.ResponseWriter, r *http.Request, principal *model.U
 	}
 
 	if !allowed {
-		a.deny(w, r, http.StatusForbidden, fmt.Sprintf("Not allowed to access this %s", match[1]))
+		// A record the user may not see looks like one that does not exist.
+		a.deny(w, r, http.StatusNotFound, fmt.Sprintf("Failed to find %s", match[1]))
 
 		return false
 	}

@@ -146,7 +146,7 @@ paths:
     get:
       summary: "Refresh an auth token before it expires"
       operationId: "RefreshAuth"
-      x-authz: {authenticated: true}
+      x-authz: {authenticated: true, session: true}
       tags:
         - "auth"
       responses:
@@ -211,7 +211,7 @@ paths:
     get:
       summary: "Fetch the access tokens of the current user"
       operationId: "ListProfileTokens"
-      x-authz: {authenticated: true}
+      x-authz: {authenticated: true, session: true}
       tags:
         - "profile"
       responses:
@@ -225,7 +225,7 @@ paths:
     post:
       summary: "Create an access token for the current user"
       operationId: "CreateProfileToken"
-      x-authz: {authenticated: true}
+      x-authz: {authenticated: true, session: true}
       tags:
         - "profile"
       requestBody:
@@ -246,7 +246,7 @@ paths:
     delete:
       summary: "Revoke an access token of the current user"
       operationId: "DeleteProfileToken"
-      x-authz: {authenticated: true}
+      x-authz: {authenticated: true, session: true}
       tags:
         - "profile"
       parameters:
@@ -2688,7 +2688,7 @@ paths:
     delete:
       summary: "Revoke an access token of a service account"
       operationId: "DeleteServiceAccountToken"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       parameters:
@@ -2708,7 +2708,7 @@ paths:
     get:
       summary: "Fetch the access tokens of a service account"
       operationId: "ListServiceAccountTokens"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       parameters:
@@ -2726,7 +2726,7 @@ paths:
     post:
       summary: "Create an access token for a service account"
       operationId: "CreateServiceAccountToken"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       parameters:

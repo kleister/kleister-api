@@ -3,6 +3,8 @@ package v1
 import (
 	"context"
 	"errors"
+	"github.com/kleister/kleister-api/pkg/metrics"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -212,7 +214,7 @@ func TestAuthorizeAnswers(t *testing.T) {
 			}{"user", "pack:pack1", true, nil},
 		},
 		{
-			name: "slug is looked up as id", method: http.MethodPut, path: "/packs/alpha", user: "user", status: http.StatusForbidden,
+			name: "slug is looked up as id", method: http.MethodPut, path: "/packs/alpha", user: "user", status: http.StatusNotFound,
 			check: &struct {
 				relation, object string
 				allow            bool
@@ -306,4 +308,105 @@ type recordServer struct {
 func (s recordServer) ShowBuild(w http.ResponseWriter, r *http.Request, _ PackID, _ BuildID) {
 	s.seen(r.Context())
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func TestSessionRuleIsParsed(t *testing.T) {
+	rule, err := parseRule("Op", map[string]any{"authenticated": true, "session": true})
+	require.NoError(t, err)
+	require.True(t, rule.Session)
+
+	_, err = parseRule("Op", map[string]any{"public": true, "session": true})
+	require.Error(t, err)
+}
+
+func TestCredentialOperationsAreSessionOnly(t *testing.T) {
+	routes, err := Routes()
+	require.NoError(t, err)
+
+	session := []string{}
+
+	for _, route := range routes {
+		if route.Rule.Session {
+			session = append(session, route.OperationID)
+		}
+	}
+
+	require.ElementsMatch(t, []string{
+		"RefreshAuth",
+		"ListProfileTokens", "CreateProfileToken", "DeleteProfileToken",
+		"ListServiceAccountTokens", "CreateServiceAccountToken", "DeleteServiceAccountToken",
+	}, session)
+}
+
+func TestDeniedRelationLooksLikeAMissingRecord(t *testing.T) {
+	fixture := newAuthzFixture(t, "/")
+	fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(false, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/packs/pack1", nil)
+	req.Header.Set("X-User", "user")
+
+	rec := httptest.NewRecorder()
+	fixture.handler.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	require.Contains(t, rec.Body.String(), "Failed to find pack")
+}
+
+// every check of a rule, the ones of also included, must decide, and an
+// undecidable one is a 503 that is counted and never a pass.
+func TestAlsoChecksAreAllEnforced(t *testing.T) {
+	rule := Rule{
+		Relation: "user", Object: "pack:{pack_id}",
+		Also: []Check{{Relation: "user", Object: "pack:{pack_id}"}},
+	}
+
+	for name, tc := range map[string]struct {
+		first, second bool
+		err           error
+		status        int
+	}{
+		"both hold":          {true, true, nil, http.StatusNotImplemented},
+		"second denies":      {true, false, nil, http.StatusNotFound},
+		"second undecidable": {true, false, errors.New("down"), http.StatusServiceUnavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fixture := newAuthzFixture(t, "/")
+			fixture.api.authorizer.routes["GET /packs/{pack_id}"] = Route{
+				Method: "GET", Path: "/packs/{pack_id}", OperationID: "ShowPack", Rule: rule,
+			}
+
+			gomock.InOrder(
+				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(tc.first, nil),
+				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(tc.second, tc.err),
+			)
+
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/packs/pack1", nil)
+			req.Header.Set("X-User", "user")
+
+			rec := httptest.NewRecorder()
+			fixture.handler.ServeHTTP(rec, req)
+
+			require.Equal(t, tc.status, rec.Code)
+		})
+	}
+}
+
+func TestCheckErrorsAreCountedWithTheNamespace(t *testing.T) {
+	registry := metrics.New(metrics.WithNamespace("kleister_api"))
+	counter := newCheckErrors(registry)
+
+	api := &API{checkErrors: counter}
+	api.countCheckError("user")
+
+	require.Equal(t, 1.0, testutil.ToFloat64(counter.WithLabelValues("user")))
+
+	families, err := registry.Registry.Gather()
+	require.NoError(t, err)
+
+	names := []string{}
+	for _, f := range families {
+		names = append(names, f.GetName())
+	}
+
+	require.Contains(t, names, "kleister_api_authz_check_errors_total")
 }

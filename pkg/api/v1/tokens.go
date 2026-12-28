@@ -13,22 +13,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/validate"
 )
 
-// refuseToken answers 403 and returns true when the request was authenticated
-// with an access token: a token never manages tokens, so a leaked one cannot
-// outlive its revocation or mint a successor.
-func (a *API) refuseToken(w http.ResponseWriter, r *http.Request) bool {
-	if current.GetToken(r.Context()) == nil {
-		return false
-	}
-
-	a.RenderNotify(w, r, Notification{
-		Message: ToPtr("Access tokens cannot manage access tokens"),
-		Status:  ToPtr(http.StatusForbidden),
-	})
-
-	return true
-}
-
 // renderValidation answers a validation failure of the store with 422 and
 // returns true, false for any other error.
 func (a *API) renderValidation(w http.ResponseWriter, r *http.Request, err error, subject string) bool {
@@ -63,19 +47,11 @@ func (a *API) ListProfileTokens(w http.ResponseWriter, r *http.Request) {
 
 // CreateProfileToken implements the v1.ServerInterface.
 func (a *API) CreateProfileToken(w http.ResponseWriter, r *http.Request) {
-	if a.refuseToken(w, r) {
-		return
-	}
-
 	a.createToken(w, r, current.GetUser(r.Context()), "CreateProfileToken")
 }
 
 // DeleteProfileToken implements the v1.ServerInterface.
 func (a *API) DeleteProfileToken(w http.ResponseWriter, r *http.Request, tokenID AccessTokenID) {
-	if a.refuseToken(w, r) {
-		return
-	}
-
 	a.revokeToken(w, r, current.GetUser(r.Context()), tokenID, "DeleteProfileToken")
 }
 
@@ -86,19 +62,11 @@ func (a *API) ListServiceAccountTokens(w http.ResponseWriter, r *http.Request, _
 
 // CreateServiceAccountToken implements the v1.ServerInterface.
 func (a *API) CreateServiceAccountToken(w http.ResponseWriter, r *http.Request, _ ServiceAccountID) {
-	if a.refuseToken(w, r) {
-		return
-	}
-
 	a.createToken(w, r, a.ServiceAccountFromContext(r.Context()), "CreateServiceAccountToken")
 }
 
 // DeleteServiceAccountToken implements the v1.ServerInterface.
 func (a *API) DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request, _ ServiceAccountID, tokenID AccessTokenID) {
-	if a.refuseToken(w, r) {
-		return
-	}
-
 	a.revokeToken(w, r, a.ServiceAccountFromContext(r.Context()), tokenID, "DeleteServiceAccountToken")
 }
 
