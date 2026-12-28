@@ -82,7 +82,7 @@ export const useAuthStore = defineStore('auth', () => {
   let initializing: Promise<void> | undefined
   let refreshing: Promise<boolean> | undefined
 
-  const isAuthed = computed(() => unref(tokens) !== undefined)
+  const isAuthenticated = computed(() => unref(tokens) !== undefined)
 
   function clearSession() {
     if (refreshTimer) {
@@ -341,7 +341,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user,
     tokens,
-    isAuthed,
+    isAuthenticated,
     issuers,
     startSignIn,
     completeSignIn,

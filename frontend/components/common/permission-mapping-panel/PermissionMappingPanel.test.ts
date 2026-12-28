@@ -58,9 +58,7 @@ describe('PermissionMappingPanel', () => {
     await flushPromises()
     props.fetchRows.mockClear()
 
-    await wrapper
-      .find('button[aria-label="Remove alice"]')
-      .trigger('click')
+    await wrapper.find('button[aria-label="Remove alice"]').trigger('click')
     await flushPromises()
 
     expect(props.dropRow).toHaveBeenCalledWith('1')

@@ -127,10 +127,7 @@ onMounted(load)
 
 <template>
   <div class="flex flex-col gap-4">
-    <form
-      class="flex flex-wrap items-end gap-2"
-      @submit.prevent="onAttach"
-    >
+    <form class="flex flex-wrap items-end gap-2" @submit.prevent="onAttach">
       <div class="grid gap-1.5">
         <label class="text-sm font-medium" :for="`${subjectLabel}-id`">
           {{ subjectLabel }}
@@ -175,9 +172,7 @@ onMounted(load)
               <TableCell>
                 <Select
                   :model-value="row.perm"
-                  @update:model-value="
-                    (value) => onPermit(row, String(value))
-                  "
+                  @update:model-value="(value) => onPermit(row, String(value))"
                 >
                   <SelectTrigger class="w-[120px]">
                     <SelectValue />

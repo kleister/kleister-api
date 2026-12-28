@@ -157,9 +157,7 @@ function dropGroup(subjectId: string) {
 
           <TabsContent value="overview" class="grid gap-2">
             <div><span class="font-medium">Slug:</span> {{ mod.slug }}</div>
-            <div>
-              <span class="font-medium">Author:</span> {{ mod.author }}
-            </div>
+            <div><span class="font-medium">Author:</span> {{ mod.author }}</div>
             <div>
               <span class="font-medium">Website:</span> {{ mod.website }}
             </div>

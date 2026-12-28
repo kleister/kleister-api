@@ -108,8 +108,11 @@ const columnOrder = ref<ColumnOrderState>([])
 
 const debouncedGlobalFilter = refDebounced(globalFilter, 300)
 
-function sortableHeader(label: string, align: 'start' | 'end' = 'start') {
-  return ({ column }: HeaderContext<typeof features, Pack>) => {
+function sortableHeader<TValue>(
+  label: string,
+  align: 'start' | 'end' = 'start'
+) {
+  return ({ column }: HeaderContext<typeof features, Pack, TValue>) => {
     const sorted = column.getIsSorted()
     const icon =
       sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown
@@ -155,9 +158,10 @@ const columns = columnHelper.columns([
   columnHelper.accessor('created_at', {
     header: sortableHeader(columnLabels.created_at, 'end'),
     cell: (info) => {
-      const formattedDate = new Intl.DateTimeFormat('en-US').format(
-        new Date(info.getValue())
-      )
+      const value = info.getValue()
+      const formattedDate = value
+        ? new Intl.DateTimeFormat('en-US').format(new Date(value))
+        : ''
 
       return h('div', { class: 'text-end' }, formattedDate)
     },
@@ -165,9 +169,10 @@ const columns = columnHelper.columns([
   columnHelper.accessor('updated_at', {
     header: sortableHeader(columnLabels.updated_at, 'end'),
     cell: (info) => {
-      const formattedDate = new Intl.DateTimeFormat('en-US').format(
-        new Date(info.getValue())
-      )
+      const value = info.getValue()
+      const formattedDate = value
+        ? new Intl.DateTimeFormat('en-US').format(new Date(value))
+        : ''
 
       return h('div', { class: 'text-end' }, formattedDate)
     },
@@ -236,7 +241,7 @@ const table = useTable({
   },
 })
 
-function buildQuery(): ListPacksData['query'] {
+function buildQuery(): NonNullable<ListPacksData['query']> {
   const sort = sorting.value[0]
 
   return {

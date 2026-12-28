@@ -162,7 +162,10 @@ watch(isOpen, (value) => {
         <FormField v-slot="{ value, handleChange }" name="public">
           <FormItem class="flex flex-row items-center gap-2">
             <FormControl>
-              <Checkbox :model-value="value" @update:model-value="handleChange" />
+              <Checkbox
+                :model-value="value"
+                @update:model-value="handleChange"
+              />
             </FormControl>
             <FormLabel>Public</FormLabel>
           </FormItem>

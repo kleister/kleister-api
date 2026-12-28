@@ -99,7 +99,7 @@ describe('useAuthStore', () => {
   })
 
   it('is not authenticated by default', () => {
-    expect(useAuthStore().isAuthed).toBe(false)
+    expect(useAuthStore().isAuthenticated).toBe(false)
   })
 
   describe('init', () => {
@@ -109,7 +109,7 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       await store.init()
 
-      expect(store.isAuthed).toBe(true)
+      expect(store.isAuthenticated).toBe(true)
       expect(store.user).toEqual({
         displayName: 'Admin User',
         email: 'admin@test.com',
@@ -125,7 +125,7 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       await store.init()
 
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
       expect(mockShowProfile).not.toHaveBeenCalled()
     })
 
@@ -135,7 +135,7 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       await store.init()
 
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
     })
 
     it('renews an expired token with the refresh token', async () => {
@@ -147,7 +147,7 @@ describe('useAuthStore', () => {
 
       expect(mockRefresh).toHaveBeenCalledOnce()
       expect(store.tokens?.idToken).toBe('renewed')
-      expect(store.isAuthed).toBe(true)
+      expect(store.isAuthenticated).toBe(true)
     })
 
     it('ends the session when the refresh fails', async () => {
@@ -158,7 +158,7 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       await store.init()
 
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
       expect(sessionStorage.getItem('kleister.auth.session')).toBeNull()
     })
 
@@ -170,7 +170,7 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       await store.init()
 
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
     })
 
     it('runs once', async () => {
@@ -228,7 +228,7 @@ describe('useAuthStore', () => {
         configuration,
         expect.objectContaining({ code: 'code', clientId: 'web' })
       )
-      expect(store.isAuthed).toBe(true)
+      expect(store.isAuthenticated).toBe(true)
       expect(store.user.isAdmin).toBe(true)
       expect(sessionStorage.getItem('kleister.auth.pending')).toBeNull()
       expect(sessionStorage.getItem('kleister.auth.session')).toContain(
@@ -243,7 +243,7 @@ describe('useAuthStore', () => {
         'does not match'
       )
       expect(mockExchange).not.toHaveBeenCalled()
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
     })
 
     it('refuses a callback without a pending sign in', async () => {
@@ -258,7 +258,7 @@ describe('useAuthStore', () => {
       mockShowProfile.mockResolvedValue({ error: { status: 401 } })
 
       await expect(store.completeSignIn('code', state)).rejects.toThrow()
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
     })
   })
 
@@ -315,7 +315,7 @@ describe('useAuthStore', () => {
       await store.init()
       await store.signOutUser()
 
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
       expect(store.user.displayName).toBe('')
       expect(sessionStorage.getItem('kleister.auth.session')).toBeNull()
 
@@ -349,7 +349,7 @@ describe('useAuthStore', () => {
       await store.init()
       await store.expireSession()
 
-      expect(store.isAuthed).toBe(false)
+      expect(store.isAuthenticated).toBe(false)
       expect(sessionStorage.getItem('kleister.auth.session')).toBeNull()
       expect(mockRouterPush).toHaveBeenCalledExactlyOnceWith({
         name: 'signin',

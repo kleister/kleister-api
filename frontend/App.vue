@@ -21,17 +21,17 @@ import { storeToRefs } from 'pinia'
 import { useBreadcrumbs } from './composables/useBreadcrumbs'
 
 const authStore = useAuthStore()
-const { isAuthed } = storeToRefs(authStore)
+const { isAuthenticated } = storeToRefs(authStore)
 const { breadcrumbs } = useBreadcrumbs()
 </script>
 
 <template>
   <SidebarProvider>
-    <NavigationSidebar v-if="isAuthed" />
+    <NavigationSidebar v-if="isAuthenticated" />
 
     <SidebarInset>
       <header
-        v-if="isAuthed"
+        v-if="isAuthenticated"
         class="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
       >
         <div class="flex items-center gap-2 px-4">

@@ -102,9 +102,7 @@ describe('PacksList', () => {
       wrapper.findAll('button[aria-label="View pack details"]')
     ).toHaveLength(2)
     expect(wrapper.findAll('button[aria-label="Edit pack"]')).toHaveLength(2)
-    expect(wrapper.findAll('button[aria-label="Delete pack"]')).toHaveLength(
-      2
-    )
+    expect(wrapper.findAll('button[aria-label="Delete pack"]')).toHaveLength(2)
   })
 
   it('navigates to the pack detail page when "details" is clicked', async () => {

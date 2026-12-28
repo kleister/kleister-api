@@ -89,7 +89,7 @@ describe('handleUnauthorized', () => {
     const result = await call()
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(result.response.status).toBe(401)
+    expect(result.response?.status).toBe(401)
   })
 
   it('shares one renewal between concurrent requests', async () => {
@@ -104,7 +104,7 @@ describe('handleUnauthorized', () => {
     const results = await Promise.all([call(), call(), call()])
 
     expect(store.refresh).toHaveBeenCalledTimes(1)
-    expect(results.map((r) => r.response.status)).toEqual([200, 200, 200])
+    expect(results.map((r) => r.response?.status)).toEqual([200, 200, 200])
   })
 
   it('ends the session when the repeated request is refused too', async () => {
@@ -117,7 +117,7 @@ describe('handleUnauthorized', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(store.refresh).toHaveBeenCalledTimes(1)
     expect(store.expireSession).toHaveBeenCalledTimes(1)
-    expect(result.response.status).toBe(401)
+    expect(result.response?.status).toBe(401)
   })
 
   it('leaves other answers alone', async () => {
@@ -129,7 +129,7 @@ describe('handleUnauthorized', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(store.refresh).not.toHaveBeenCalled()
-    expect(result.response.status).toBe(403)
+    expect(result.response?.status).toBe(403)
   })
 
   it('leaves a 401 alone while nobody is signed in', async () => {
@@ -143,6 +143,6 @@ describe('handleUnauthorized', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(store.refresh).not.toHaveBeenCalled()
-    expect(result.response.status).toBe(401)
+    expect(result.response?.status).toBe(401)
   })
 })

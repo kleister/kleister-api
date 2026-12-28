@@ -87,9 +87,8 @@ function onTriggerClick(event: MouseEvent) {
         <DialogTitle>Delete mod</DialogTitle>
         <DialogDescription>
           Are you sure you want to delete
-          <strong>{{ mod.name }}</strong
-          >? This action cannot be undone. Tip: hold Shift while clicking
-          delete to skip this confirmation.
+          <strong>{{ mod.name }}</strong>? This action cannot be undone. Tip:
+          hold Shift while clicking delete to skip this confirmation.
         </DialogDescription>
       </DialogHeader>
 

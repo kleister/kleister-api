@@ -40,9 +40,8 @@ describe('DialogNewBuild', () => {
     await document
       .querySelector<HTMLInputElement>('input[name="name"]')!
       .dispatchEvent(new Event('input'))
-    document.querySelector<HTMLInputElement>(
-      'input[name="name"]'
-    )!.value = '1.0.0'
+    document.querySelector<HTMLInputElement>('input[name="name"]')!.value =
+      '1.0.0'
     document
       .querySelector<HTMLInputElement>('input[name="name"]')!
       .dispatchEvent(new Event('input'))

@@ -1,14 +1,15 @@
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, type RouteRecordNameGeneric } from 'vue-router'
 
 export function useBreadcrumbs() {
   const route = useRoute()
 
   const breadcrumbs = computed(() => {
-    const res = []
+    const res: { name: RouteRecordNameGeneric; url: string }[] = []
 
     res.push({
       name: route.name,
+      url: route.path,
     })
 
     return res

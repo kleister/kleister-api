@@ -148,7 +148,10 @@ const onSubmit = handleSubmit(async (values) => {
         <FormField v-slot="{ value, handleChange }" name="latest">
           <FormItem class="flex flex-row items-center gap-2">
             <FormControl>
-              <Checkbox :model-value="value" @update:model-value="handleChange" />
+              <Checkbox
+                :model-value="value"
+                @update:model-value="handleChange"
+              />
             </FormControl>
             <FormLabel>Latest</FormLabel>
           </FormItem>
@@ -157,7 +160,10 @@ const onSubmit = handleSubmit(async (values) => {
         <FormField v-slot="{ value, handleChange }" name="recommended">
           <FormItem class="flex flex-row items-center gap-2">
             <FormControl>
-              <Checkbox :model-value="value" @update:model-value="handleChange" />
+              <Checkbox
+                :model-value="value"
+                @update:model-value="handleChange"
+              />
             </FormControl>
             <FormLabel>Recommended</FormLabel>
           </FormItem>
@@ -166,7 +172,10 @@ const onSubmit = handleSubmit(async (values) => {
         <FormField v-slot="{ value, handleChange }" name="public">
           <FormItem class="flex flex-row items-center gap-2">
             <FormControl>
-              <Checkbox :model-value="value" @update:model-value="handleChange" />
+              <Checkbox
+                :model-value="value"
+                @update:model-value="handleChange"
+              />
             </FormControl>
             <FormLabel>Public</FormLabel>
           </FormItem>

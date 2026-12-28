@@ -87,9 +87,8 @@ function onTriggerClick(event: MouseEvent) {
         <DialogTitle>Delete group</DialogTitle>
         <DialogDescription>
           Are you sure you want to delete
-          <strong>{{ group.name }}</strong
-          >? This action cannot be undone. Tip: hold Shift while clicking delete
-          to skip this confirmation.
+          <strong>{{ group.name }}</strong>? This action cannot be undone. Tip:
+          hold Shift while clicking delete to skip this confirmation.
         </DialogDescription>
       </DialogHeader>
 
