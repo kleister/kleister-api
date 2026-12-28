@@ -173,7 +173,6 @@ func TestChartRendersLoadableConfig(t *testing.T) {
 
 			assert.NoError(t, server.Validate())
 			assert.Len(t, server.Encrypt.Passphrase, 32)
-			assert.NotEmpty(t, server.Auth.Session.Secret)
 			assert.NotContains(t, files["server.yaml"], "0123456789abcdef", "secrets stay references")
 
 		})

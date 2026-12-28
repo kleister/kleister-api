@@ -669,17 +669,6 @@
               "type": "array",
               "description": "External providers, drivers oidc and entraid, all active at the same time. The client secrets are file references below /etc/secrets/providers/<name>, see secrets.providers"
             },
-            "session": {
-              "type": "object",
-              "properties": {
-                "expire": {
-                  "type": "string",
-                  "description": "Lifetime of a browser session and of its tokens"
-                }
-              },
-              "additionalProperties": false,
-              "description": "Session settings, the signing secret is in secrets.session"
-            },
             "token": {
               "type": "object",
               "properties": {
@@ -1294,31 +1283,6 @@
           "additionalProperties": false,
           "description": "Password of the database, not needed for sqlite3"
         },
-        "session": {
-          "type": "object",
-          "properties": {
-            "secret": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Signing secret, generated if empty"
-            },
-            "secretKey": {
-              "type": "string",
-              "description": "Key within the secret to use"
-            },
-            "existingSecret": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Existing secret to use instead of a value"
-            }
-          },
-          "additionalProperties": false,
-          "description": "Secret that signs the session tokens"
-        },
         "encrypt": {
           "type": "object",
           "properties": {
@@ -1429,31 +1393,6 @@
           },
           "additionalProperties": false,
           "description": "Credentials of the object storage"
-        },
-        "dex": {
-          "type": "object",
-          "properties": {
-            "secret": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Secret of the static client, generated if empty"
-            },
-            "secretKey": {
-              "type": "string",
-              "description": "Key within the secret to use"
-            },
-            "existingSecret": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Existing secret to use instead of a value"
-            }
-          },
-          "additionalProperties": false,
-          "description": "Secret of the static client of the embedded Dex"
         },
         "authz": {
           "type": "object",

@@ -12,7 +12,6 @@ import (
 // The secrets that have no useful fixed default are generated once per
 // process, so that every read of the defaults agrees.
 var (
-	generatedSessionSecret     = secret.Generate(32)
 	generatedEncryptPassphrase = secret.Generate(32)
 )
 
@@ -52,7 +51,6 @@ func Defaults() *Config {
 		Provision: ProvisionAllow,
 		LinkBy:    []string{},
 		Providers: []AuthProvider{},
-		Session:   AuthSession{Secret: generatedSessionSecret, Expire: 24 * time.Hour},
 		Token:     AuthToken{MaxLifetime: 8760 * time.Hour},
 		Dex: AuthDex{
 			Connectors:  []AuthDexConnector{},
@@ -138,7 +136,7 @@ func DefaultsFor(prefixes ...string) map[string]any {
 // GeneratedKeys lists the settings whose default is generated at random once
 // per process, they have no fixed value to show in an example.
 func GeneratedKeys() []string {
-	return []string{"auth.session.secret", "encrypt.passphrase"}
+	return []string{"encrypt.passphrase"}
 }
 
 // Unflagged lists the settings that have no command line flag because they

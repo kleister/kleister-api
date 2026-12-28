@@ -18,7 +18,7 @@ func TestWriteRoutes(t *testing.T) {
 
 	require.NoError(t, writeRoutes(&table, "table", "/", routes))
 	require.Contains(t, table.String(), "METHOD")
-	require.Contains(t, table.String(), "/api/v1/auth/providers")
+	require.Contains(t, table.String(), "/api/v1/auth/config")
 	require.Contains(t, table.String(), "public")
 	require.Contains(t, table.String(), "admin pack:{pack_id}")
 	require.Contains(t, table.String(), "admin platform:kleister")

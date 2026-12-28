@@ -39,6 +39,26 @@ func (c *Config) Validate() error {
 		problem("auth.providers needs at least one provider with auth.mode=external, inline or in the file of auth.config")
 	}
 
+	if c.Auth.Mode == AuthModeExternal {
+		for i, p := range c.Auth.Providers {
+			if p.Driver != "oidc" && p.Driver != "entraid" {
+				problem("auth.providers[%d].driver %q does not speak OpenID Connect, use auth.mode=embedded, where Dex connects it", i, p.Driver)
+			}
+		}
+	}
+
+	if c.Auth.Mode == AuthModeEmbedded {
+		if c.Server.Host == "" {
+			problem("server.host is required with auth.mode=embedded, it is the base of the issuer")
+		}
+
+		for i, p := range c.Auth.Providers {
+			if p.Driver == "gitea" && p.Endpoints.Auth == "" {
+				problem("auth.providers[%d].endpoints.auth is required for the driver gitea to find the instance", i)
+			}
+		}
+	}
+
 	for _, msg := range validateProviders(c.Auth.Providers) {
 		problem("%s", msg)
 	}

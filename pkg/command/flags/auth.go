@@ -7,7 +7,6 @@ import (
 
 var authTexts = map[string]string{
 	"auth.config":               "Optional file with providers and connectors, a path, file:///path or base64://content",
-	"auth.dex.client.secret":    "Secret of the static Dex client",
 	"auth.dex.development":      "Enable Dex development mode",
 	"auth.dex.local_users":      "Enable Dex local password users",
 	"auth.dex.storage.address":  "Address of the Dex storage",
@@ -24,8 +23,6 @@ var authTexts = map[string]string{
 	"auth.mode":                 "Authentication mode, embedded (Dex in process) or external (auth.providers)",
 	"auth.provision":            "User provisioning, allow or require-preprovisioned",
 	"auth.token.max_lifetime":   "Longest lifetime of an access token",
-	"auth.session.expire":       "Lifetime of a browser session and of its tokens",
-	"auth.session.secret":       "Secret that signs the tokens of a session",
 }
 
 // Auth registers the flags of the auth section.

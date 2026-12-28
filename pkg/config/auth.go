@@ -57,14 +57,10 @@ type AuthProvider struct {
 	Display string `mapstructure:"display"`
 	// Icon of the login button.
 	Icon string `mapstructure:"icon"`
-	// Callback URL registered at the provider.
-	Callback string `mapstructure:"callback"`
 	// Client id, accepts file:// and base64://.
 	ClientID string `mapstructure:"client_id"`
 	// Client secret, accepts file:// and base64://.
 	ClientSecret string `mapstructure:"client_secret"`
-	// Secret that signs the state of a login, generated if empty.
-	Verifier string `mapstructure:"verifier"`
 	// Tenant id, only for the driver entraid.
 	Tenant string `mapstructure:"tenant"`
 	// Scopes to request, empty uses the ones of the driver.
@@ -112,8 +108,6 @@ type Auth struct {
 	Config string `mapstructure:"config"`
 	// External OpenID Connect providers, all active at the same time, required with mode external unless auth.config provides them.
 	Providers []AuthProvider `mapstructure:"providers"`
-	// Browser session and the tokens of its login.
-	Session AuthSession `mapstructure:"session"`
 	// Access tokens of users and service accounts.
 	Token AuthToken `mapstructure:"token"`
 	// Settings of the embedded Dex.
@@ -124,14 +118,6 @@ type Auth struct {
 type AuthToken struct {
 	// Longest lifetime of an access token, also the default when none is asked for.
 	MaxLifetime time.Duration `mapstructure:"max_lifetime"`
-}
-
-// AuthSession defines the browser session settings.
-type AuthSession struct {
-	// Secret that signs the tokens of a session, accepts file:// and base64://.
-	Secret string `mapstructure:"secret" secret:"true"`
-	// Lifetime of a browser session and of its tokens.
-	Expire time.Duration `mapstructure:"expire"`
 }
 
 // AuthDex defines the embedded Dex.
@@ -148,8 +134,6 @@ type AuthDex struct {
 	Development bool `mapstructure:"development"`
 	// Look of the login pages.
 	Theme AuthDexTheme `mapstructure:"theme"`
-	// Static OIDC client of the application.
-	Client AuthDexClient `mapstructure:"client"`
 }
 
 // AuthDexStorage defines where Dex keeps its state, empty driver uses the
@@ -192,12 +176,6 @@ type AuthDexTheme struct {
 	Logo string `mapstructure:"logo"`
 	// URL of the favicon.
 	Favicon string `mapstructure:"favicon"`
-}
-
-// AuthDexClient defines the static OIDC client of the application.
-type AuthDexClient struct {
-	// Secret of the static client.
-	Secret string `mapstructure:"secret" secret:"true"`
 }
 
 // LinkOrder returns the ordered claims used to link a login to a user
@@ -273,7 +251,6 @@ func (c *Config) resolveAuth() error {
 		for name, ref := range map[string]*string{
 			"client_id":     &p.ClientID,
 			"client_secret": &p.ClientSecret,
-			"verifier":      &p.Verifier,
 		} {
 			resolved, err := Value(*ref)
 

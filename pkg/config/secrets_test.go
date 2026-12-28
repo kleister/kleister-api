@@ -19,7 +19,7 @@ func TestResolveSecrets(t *testing.T) {
 
 	cfg := valid(t)
 	cfg.Database.Password = "file://" + file
-	cfg.Auth.Session.Secret = "base64://" + base64.StdEncoding.EncodeToString([]byte("from-base64"))
+	cfg.Encrypt.Passphrase = "base64://" + base64.StdEncoding.EncodeToString([]byte("from-base64"))
 	cfg.Scim.Token = "plain"
 	cfg.Server.Host = "file://not-a-secret"
 
@@ -27,7 +27,7 @@ func TestResolveSecrets(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, "from-file", cfg.Database.Password)
-	assert.Equal(t, "from-base64", cfg.Auth.Session.Secret)
+	assert.Equal(t, "from-base64", cfg.Encrypt.Passphrase)
 	assert.Equal(t, "plain", cfg.Scim.Token)
 	assert.Equal(t, "file://not-a-secret", cfg.Server.Host, "only secret settings are resolved")
 	assert.Equal(t, map[string]string{"database.password": file}, files)

@@ -102,13 +102,6 @@
             },
             "type": "object"
           },
-          "callback": {
-            "description": "Callback URL registered at the provider.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "client_id": {
             "description": "Client id, accepts file:// and base64://.",
             "type": [
@@ -252,13 +245,6 @@
           },
           "tenant": {
             "description": "Tenant id, only for the driver entraid.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "verifier": {
-            "description": "Secret that signs the state of a login, generated if empty.",
             "type": [
               "string",
               "null"

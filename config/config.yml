@@ -63,12 +63,6 @@ auth:
   config: ~
   # External OpenID Connect providers, all active at the same time, required with mode external unless auth.config provides them.
   providers: ~
-  # Browser session and the tokens of its login.
-  session:
-    # Secret that signs the tokens of a session, accepts file:// and base64://.
-    secret: ~
-    # Lifetime of a browser session and of its tokens.
-    expire: 24h
   # Access tokens of users and service accounts.
   token:
     # Longest lifetime of an access token, also the default when none is asked for.
@@ -107,10 +101,6 @@ auth:
       logo: ~
       # URL of the favicon.
       favicon: ~
-    # Static OIDC client of the application.
-    client:
-      # Secret of the static client.
-      secret: ~
 
 # Main database.
 database:

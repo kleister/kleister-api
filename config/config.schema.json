@@ -116,20 +116,6 @@
           "additionalProperties": false,
           "description": "Settings of the embedded Dex.",
           "properties": {
-            "client": {
-              "additionalProperties": false,
-              "description": "Static OIDC client of the application.",
-              "properties": {
-                "secret": {
-                  "description": "Secret of the static client.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "type": "object"
-            },
             "connectors": {
               "description": "Upstream logins of the embedded Dex.",
               "items": {
@@ -405,13 +391,6 @@
                 },
                 "type": "object"
               },
-              "callback": {
-                "description": "Callback URL registered at the provider.",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
               "client_id": {
                 "description": "Client id, accepts file:// and base64://.",
                 "type": [
@@ -559,13 +538,6 @@
                   "string",
                   "null"
                 ]
-              },
-              "verifier": {
-                "description": "Secret that signs the state of a login, generated if empty.",
-                "type": [
-                  "string",
-                  "null"
-                ]
               }
             },
             "type": "object"
@@ -586,27 +558,6 @@
             "string",
             "null"
           ]
-        },
-        "session": {
-          "additionalProperties": false,
-          "description": "Browser session and the tokens of its login.",
-          "properties": {
-            "expire": {
-              "description": "Lifetime of a browser session and of its tokens.",
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "secret": {
-              "description": "Secret that signs the tokens of a session, accepts file:// and base64://.",
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "type": "object"
         },
         "token": {
           "additionalProperties": false,

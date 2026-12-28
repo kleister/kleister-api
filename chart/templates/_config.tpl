@@ -75,8 +75,6 @@ the project come from kleister-api.project.secrets.
 {{- $groups = append $groups (dict "name" "upload" "enabled" (eq $c.upload.driver "s3") "fields" (list (dict "field" "access" "setting" "upload.access") (dict "field" "secret" "setting" "upload.secret"))) -}}
 {{- $groups = append $groups (dict "name" "ratelimit" "enabled" (and $c.ratelimit.enabled (eq $c.ratelimit.driver "redis")) "fields" (list (dict "field" "password" "setting" "ratelimit.password"))) -}}
 {{- $groups = append $groups (dict "name" "encrypt" "enabled" true "generate" true "fields" (list (dict "field" "passphrase" "setting" "encrypt.passphrase"))) -}}
-{{- $groups = append $groups (dict "name" "session" "enabled" true "generate" true "fields" (list (dict "field" "secret" "setting" "auth.session.secret"))) -}}
-{{- $groups = append $groups (dict "name" "dex" "enabled" (eq $c.auth.mode "embedded") "generate" true "fields" (list (dict "field" "secret" "setting" "auth.dex.client.secret"))) -}}
 {{- $groups = append $groups (dict "name" "admin" "enabled" $c.admin.create "generate" true "fields" (list (dict "field" "password" "setting" "admin.password"))) -}}
 {{- $groups = append $groups (dict "name" "scim" "enabled" $c.scim.enabled "generate" true "fields" (list (dict "field" "token" "setting" "scim.token"))) -}}
 {{- $groups = append $groups (dict "name" "metrics" "enabled" (or (not (not $s.metrics.token)) (not (not $s.metrics.existingSecret))) "fields" (list (dict "field" "token" "setting" "metrics.token"))) -}}

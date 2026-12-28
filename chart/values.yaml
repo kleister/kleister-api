@@ -350,11 +350,6 @@ config:
     # -- (list) External providers, drivers oidc and entraid, all active at the same time. The client secrets are file references below /etc/secrets/providers/<name>, see secrets.providers
     providers: []
 
-    # -- (object) Session settings, the signing secret is in secrets.session
-    session:
-      # -- (string) Lifetime of a browser session and of its tokens
-      expire: 12h
-
     # -- (object) Access tokens of users and service accounts
     token:
       # -- (string) Longest lifetime of an access token, also the default when none is asked for
@@ -639,17 +634,6 @@ secrets:
     # -- (string) Existing secret to use instead of a value
     existingSecret: ~
 
-  # -- (object) Secret that signs the session tokens
-  session:
-    # -- (string) Signing secret, generated if empty
-    secret: ~
-
-    # -- (string) Key within the secret to use
-    secretKey: secret
-
-    # -- (string) Existing secret to use instead of a value
-    existingSecret: ~
-
   # -- (object) Encryption of secrets at rest
   encrypt:
     # -- (string) Passphrase, generated if empty. Keep it, a lost passphrase makes encrypted values unreadable.
@@ -698,17 +682,6 @@ secrets:
     secretKey: secret
 
     # -- (string) Existing secret to use instead of values
-    existingSecret: ~
-
-  # -- (object) Secret of the static client of the embedded Dex
-  dex:
-    # -- (string) Secret of the static client, generated if empty
-    secret: ~
-
-    # -- (string) Key within the secret to use
-    secretKey: secret
-
-    # -- (string) Existing secret to use instead of a value
     existingSecret: ~
 
   # -- (object) Credentials of the embedded authorization datastore or of an external OpenFGA

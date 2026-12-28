@@ -55,7 +55,6 @@ that is set to an empty string is not referenced (for an existing Secret that
 does not hold it). Credentials of `config.auth.providers` and `authFile.providers` use the same references:
 set `secrets.providers.existingSecret`, its keys appear below
 `/etc/secrets/providers/` and a provider says `client_secret: file:///etc/secrets/providers/<key>`. `config.auth.providers` and `config.auth.dex.connectors` are inline; `authFile` (keys `providers` and `connectors`) becomes `auth.yaml` and `auth.config` points at it, its entries are appended and names must be unique across both.
-The session secret (`secrets.session`, `auth.session.secret`) is generated.
 
 ### Migrate hook job
 

@@ -34,9 +34,6 @@ auth:
   link_by: ~ # sub|email|username|upn
   config: ~
   providers: ~
-  session:
-    secret: ~
-    expire: 24h
   token:
     max_lifetime: 8760h
   dex:
@@ -56,8 +53,6 @@ auth:
       name: ~
       logo: ~
       favicon: ~
-    client:
-      secret: ~
 
 database:
   driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql

@@ -33,10 +33,6 @@
     "link_by": null,
     "config": null,
     "providers": null,
-    "session": {
-      "secret": null,
-      "expire": "24h"
-    },
     "token": {
       "max_lifetime": "8760h"
     },
@@ -58,9 +54,6 @@
         "name": null,
         "logo": null,
         "favicon": null
-      },
-      "client": {
-        "secret": null
       }
     }
   },

@@ -113,3 +113,27 @@ func TestValidateDLQMaxAge(t *testing.T) {
 	cfg.Queue.DLQMaxAge = 0
 	require.ErrorContains(t, cfg.Validate(), "queue.dlq_max_age")
 }
+
+func TestValidateAuthModes(t *testing.T) {
+	cfg := valid(t)
+	cfg.Auth.Mode = AuthModeExternal
+	cfg.Auth.Providers = []AuthProvider{{Driver: "github", Name: "gh", ClientID: "id", ClientSecret: "s"}}
+
+	err := cfg.Validate()
+	require.ErrorContains(t, err, "does not speak OpenID Connect")
+
+	cfg.Auth.Providers[0] = AuthProvider{Driver: "oidc", Name: "kc", ClientID: "id", ClientSecret: "s", Endpoints: AuthEndpoints{Issuer: "https://kc.example.com"}}
+	require.NoError(t, cfg.Validate())
+
+	cfg.Auth.Mode = AuthModeEmbedded
+	cfg.Auth.Providers = []AuthProvider{{Driver: "github", Name: "gh", ClientID: "id", ClientSecret: "s"}, {Driver: "gitea", Name: "gt", ClientID: "id", ClientSecret: "s"}}
+
+	err = cfg.Validate()
+	require.ErrorContains(t, err, "endpoints.auth is required for the driver gitea")
+
+	cfg.Auth.Providers = cfg.Auth.Providers[:1]
+	require.NoError(t, cfg.Validate())
+
+	cfg.Server.Host = ""
+	require.ErrorContains(t, cfg.Validate(), "server.host is required")
+}
