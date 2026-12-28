@@ -496,6 +496,11 @@ Providers are configured inline (`auth.providers`) or in the optional file of
 
 - ORM: **bun** (`uptrace/bun`)
 - Supported drivers: `sqlite3`, `mysql`/`mariadb`, `postgres`/`postgresql`
+- Who migrates: with `database.migrate=true` (default) the server migrates at
+  start; with `false` it waits for `kleister-api database migrate` (the chart's
+  hook job) and never writes the schema. It must be `false` with more than one
+  replica. `database migrate` always migrates, the embedded authorization
+  datastore included.
 - Migrations live in `pkg/migrations/` as timestamped Go files (e.g.,
   `20250116073247_create_templates.go`).
 - To add a migration: create a new `YYYYMMDDHHMMSS_description.go` file in
@@ -593,16 +598,15 @@ and `--to-*` flags with the shape of the `authz` section, an `--*-api` URL
 selects an external OpenFGA). It is a snapshot taken while the server is stopped
 and safe to run again. The copy itself is `authz.Migrate`.
 
-**Background jobs.** Periodic work (the cleanup of expired tokens, in gexec also
-the dispatch watchdog) is a `jobs.Job` of `pkg/jobs`, registered in the start
-command and carried by the durable queue (`Broker.Enqueue` and `Broker.Work`,
-JetStream): every replica asks for a job when it is due, the queue keeps one per
-period and one replica works it. A job is idempotent. Do not add tickers to
-`pkg/command`. Work that belongs to the domain, like the execution of a job by a
-runner in gexec, is not a background job. A job that fails on its last delivery
-or returns `queue.Permanent(err)` moves to the dead letter queue instead of
-being dropped; admins retry or discard it (`GET /admin/dead-letters`, the web
-UI).
+**Background jobs.** Periodic work (the cleanup of expired tokens) is a
+`jobs.Job` of `pkg/jobs`, registered in the start command and carried by the
+durable queue (`Broker.Enqueue` and `Broker.Work`, JetStream): every replica
+asks for a job when it is due, the queue keeps one per period and one replica
+works it. A job is idempotent. Do not add tickers to `pkg/command`. Work that
+belongs to the domain is not a background job. A job that fails on its last
+delivery or returns `queue.Permanent(err)` moves to the dead letter queue
+instead of being dropped; admins retry or discard it (`GET /admin/dead-letters`,
+the web UI).
 
 **Adding a key** (all of it, in one change): the field in `pkg/config` (with a
 doc comment, which becomes the description in the schema, a
@@ -626,7 +630,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | Section     | Env prefix                 | Purpose                                                                                                                                                                                                                 |
 | ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server`    | `KLEISTER_API_SERVER_*`    | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations)                                                                           |
-| `database`  | `KLEISTER_API_DATABASE_*`  | Driver, host, credentials (SQLite by default)                                                                                                                                                                           |
+| `database`  | `KLEISTER_API_DATABASE_*`  | Driver, host, credentials (SQLite by default), `migrate` (apply migrations at start)                                                                                                                                    |
 | `auth`      | `KLEISTER_API_AUTH_*`      | `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `token.max_lifetime` (access tokens `klt_…`, default `8760h`), `dex.*` (incl. `dex.expiry.*`, the session lifetime of the embedded Dex) |
 | `authz`     | `KLEISTER_API_AUTHZ_*`     | `mode` embedded or external OpenFGA, embedded datastore                                                                                                                                                                 |
 | `queue`     | `KLEISTER_API_QUEUE_*`     | `driver` embedded or nats; `dlq_max_age` (default `720h`, how long dead letters are kept); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests)                                     |
