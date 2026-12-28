@@ -302,7 +302,11 @@ All access decisions are OpenFGA relationship checks.
   (404 when denied, 503 when the backend cannot decide). The rules are validated
   strictly at start and all problems are listed: unknown keys, object types and
   relations the model does not have, path parameters the path lacks, a security
-  that does not match `public`. A user route (`/users/{user_id}`) only addresses
+  that does not match `public`. Paths accept the id or the slug of a record (the username for
+  users and service accounts, the name for game versions and builds): a value with the shape of an ULID is an id first and a slug when
+  no record has it, anything else is a slug. The shared resolver
+  (`authorize_resolve.go`) does this for every type through a lookup and hands
+  the record id to the relation checks. A user route (`/users/{user_id}`) only addresses
   people; a service account id there answers 404, service accounts are reached
   through `/service-accounts`. Identifiers of every table are 26 character
   ULIDs. The router returns an error when the contract cannot be loaded and the

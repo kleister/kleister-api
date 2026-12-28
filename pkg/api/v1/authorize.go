@@ -302,7 +302,9 @@ func NewAuthorizer(
 // Authorizer returns the middleware of the contract of this API, mounted
 // below the given base path.
 func (a *API) Authorizer(operations Operations, base string) *Authorizer {
-	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, a.recordID, base, a.failures)
+	resolver := NewResolver(a.resources(), isNotFound)
+
+	return NewAuthorizer(operations, a.storage.Authz(), resolver.Load, resolver.Identify, base, a.failures)
 }
 
 // authzFailures registers the counter of authorization questions the backend

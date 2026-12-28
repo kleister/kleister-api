@@ -54,7 +54,7 @@ func (s *Minecraft) Show(ctx context.Context, name string) (*model.Minecraft, er
 
 	if err := s.client.handle.NewSelect().
 		Model(record).
-		Where("id = ? OR slug = ?", name, name).
+		Where("id = ? OR name = ?", name, name).
 		Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return record, ErrMinecraftNotFound

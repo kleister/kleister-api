@@ -54,7 +54,7 @@ func (s *Forge) Show(ctx context.Context, name string) (*model.Forge, error) {
 
 	if err := s.client.handle.NewSelect().
 		Model(record).
-		Where("id = ? OR slug = ?", name, name).
+		Where("id = ? OR name = ?", name, name).
 		Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return record, ErrForgeNotFound

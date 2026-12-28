@@ -182,10 +182,10 @@ func newAuthzFixture(t *testing.T, root string) *authzFixture {
 	_, err = storage.Migrate(context.Background())
 	require.NoError(t, err)
 
-	_, err = storage.Handle().NewInsert().Model(&model.Pack{ID: "pack1", Slug: "alpha", Name: "Alpha"}).Exec(context.Background())
+	_, err = storage.Handle().NewInsert().Model(&model.Pack{ID: "01JPACK0000000000000000001", Slug: "alpha", Name: "Alpha"}).Exec(context.Background())
 	require.NoError(t, err)
 
-	_, err = storage.Handle().NewInsert().Model(&model.Build{ID: "build1", PackID: "pack1", Name: "One"}).Exec(context.Background())
+	_, err = storage.Handle().NewInsert().Model(&model.Build{ID: "01JBXXD0000000000000000001", PackID: "01JPACK0000000000000000001", Name: "One"}).Exec(context.Background())
 	require.NoError(t, err)
 
 	api := New(&config.Config{Server: config.Server{Root: root}}, nil, nil, nil, uploads, storage, broker)
@@ -250,17 +250,25 @@ func TestAuthorizeAnswers(t *testing.T) {
 		{name: "platform rule denies a user on write", method: http.MethodPost, path: "/groups", user: "user", status: http.StatusForbidden},
 		{name: "platform rule allows an admin", method: http.MethodPost, path: "/groups", user: "admin", status: http.StatusNotImplemented},
 		{name: "platform rule on a path", method: http.MethodGet, path: "/users/nobody", user: "user", status: http.StatusForbidden},
-		{name: "admin skips the backend", method: http.MethodDelete, path: "/packs/pack1", user: "admin", status: http.StatusNotImplemented},
+		{name: "admin skips the backend", method: http.MethodDelete, path: "/packs/01JPACK0000000000000000001", user: "admin", status: http.StatusNotImplemented},
 		{name: "missing record answers 404", method: http.MethodGet, path: "/packs/nothing", user: "user", status: http.StatusNotFound},
 		{name: "missing record of the admin answers 404", method: http.MethodGet, path: "/packs/nothing", user: "admin", status: http.StatusNotFound},
-		{name: "missing build answers 404", method: http.MethodGet, path: "/packs/pack1/builds/nothing", user: "user", status: http.StatusNotFound},
+		{name: "missing build answers 404", method: http.MethodGet, path: "/packs/01JPACK0000000000000000001/builds/nothing", user: "user", status: http.StatusNotFound},
 		{
-			name: "allowed by the backend", method: http.MethodGet, path: "/packs/pack1", user: "user", status: http.StatusNotImplemented,
+			name: "a slug is asked for the id", method: http.MethodGet, path: "/packs/alpha", user: "user", status: http.StatusNotImplemented,
 			check: &struct {
 				relation, object string
 				allow            bool
 				err              error
-			}{"user", "pack:pack1", true, nil},
+			}{"user", "pack:01JPACK0000000000000000001", true, nil},
+		},
+		{
+			name: "allowed by the backend", method: http.MethodGet, path: "/packs/01JPACK0000000000000000001", user: "user", status: http.StatusNotImplemented,
+			check: &struct {
+				relation, object string
+				allow            bool
+				err              error
+			}{"user", "pack:01JPACK0000000000000000001", true, nil},
 		},
 		{
 			name: "slug is looked up as id", method: http.MethodPut, path: "/packs/alpha", user: "user", status: http.StatusNotFound,
@@ -268,23 +276,23 @@ func TestAuthorizeAnswers(t *testing.T) {
 				relation, object string
 				allow            bool
 				err              error
-			}{"admin", "pack:pack1", false, nil},
+			}{"admin", "pack:01JPACK0000000000000000001", false, nil},
 		},
 		{
-			name: "build is checked on the build", method: http.MethodPut, path: "/packs/pack1/builds/build1", user: "user", status: http.StatusNotImplemented,
+			name: "build is checked on the build", method: http.MethodPut, path: "/packs/01JPACK0000000000000000001/builds/01JBXXD0000000000000000001", user: "user", status: http.StatusNotImplemented,
 			check: &struct {
 				relation, object string
 				allow            bool
 				err              error
-			}{"admin", "build:build1", true, nil},
+			}{"admin", "build:01JBXXD0000000000000000001", true, nil},
 		},
 		{
-			name: "backend down never lets through", method: http.MethodGet, path: "/packs/pack1", user: "user", status: http.StatusServiceUnavailable,
+			name: "backend down never lets through", method: http.MethodGet, path: "/packs/01JPACK0000000000000000001", user: "user", status: http.StatusServiceUnavailable,
 			check: &struct {
 				relation, object string
 				allow            bool
 				err              error
-			}{"user", "pack:pack1", false, errors.New("backend is down")},
+			}{"user", "pack:01JPACK0000000000000000001", false, errors.New("backend is down")},
 		},
 	}
 
@@ -341,11 +349,11 @@ func TestAuthorizeLoadsRecordsForTheHandler(t *testing.T) {
 	}}, ChiServerOptions{BaseRouter: mux, BaseURL: "/api/v1", Middlewares: []MiddlewareFunc{authorizerOf(t, fixture.api, "/api/v1")}})
 
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/packs/pack1/builds/build1", nil))
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/packs/01JPACK0000000000000000001/builds/01JBXXD0000000000000000001", nil))
 
 	require.Equal(t, http.StatusNoContent, rec.Code)
 	require.NotNil(t, seen)
-	require.Equal(t, "build1", seen.ID)
+	require.Equal(t, "01JBXXD0000000000000000001", seen.ID)
 }
 
 type recordServer struct {
@@ -392,9 +400,9 @@ func TestCredentialOperationsAreSessionOnly(t *testing.T) {
 
 func TestDeniedRelationLooksLikeAMissingRecord(t *testing.T) {
 	fixture := newAuthzFixture(t, "/")
-	fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(false, nil)
+	fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:01JPACK0000000000000000001").Return(false, nil)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/packs/pack1", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/packs/01JPACK0000000000000000001", nil)
 	req.Header.Set("X-User", "user")
 
 	rec := httptest.NewRecorder()
@@ -426,11 +434,11 @@ func TestAlsoChecksAreAllEnforced(t *testing.T) {
 			fixture.operations["GET /packs/{pack_id}"].Rule = rule
 
 			gomock.InOrder(
-				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(tc.first, nil),
-				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(tc.second, tc.err),
+				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:01JPACK0000000000000000001").Return(tc.first, nil),
+				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:01JPACK0000000000000000001").Return(tc.second, tc.err),
 			)
 
-			req := httptest.NewRequest(http.MethodGet, "/api/v1/packs/pack1", nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/packs/01JPACK0000000000000000001", nil)
 			req.Header.Set("X-User", "user")
 
 			rec := httptest.NewRecorder()
@@ -501,4 +509,26 @@ func TestAllProblemsOfTheContractAreListed(t *testing.T) {
 	for _, name := range names {
 		require.ErrorContains(t, err, name)
 	}
+}
+
+// serveAs serves one request through the authorizer as the user.
+func serveAs(t *testing.T, authorizer *Authorizer, user *model.User, pattern, target string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	router := chi.NewRouter()
+	router.Use(current.Middleware)
+	router.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			current.SetUser(r.Context(), user)
+			next.ServeHTTP(w, r)
+		})
+	})
+	router.Get(pattern, authorizer.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP)
+
+	res := httptest.NewRecorder()
+	router.ServeHTTP(res, httptest.NewRequest(http.MethodGet, target, nil))
+
+	return res
 }

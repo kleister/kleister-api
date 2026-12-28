@@ -400,7 +400,7 @@ task fe:install fe:build be:build
 
 # Individual steps
 task fe:install        # npm install --ci
-task fe:build          # vue-tsc && vite build
+task fe:build          # vue-tsc -b && vite build
 task be:build          # builds the Go binary into bin/
 
 # Code generation (run after changing openapi/v1.yaml or adding //go:generate)
@@ -727,7 +727,7 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
    `list` or `public`, plus `session: true` when it hands out credentials; see `pkg/api/v1/authorize.go`), a test fails without it
 4. Implement the new handler in `pkg/api/`; routes, authorization and the
    loading of the records of the path come from the contract, there is nothing
-   to add in `pkg/router/`. `kleister-api routes` prints the result. The order of the checks and the strict rule validation are in `SPEC.md`; `pkg/api/v1/resources.go` is the one repository specific file (loader, object types, `Identify`). A migration creates a table in its final shape; never add an `ALTER` migration for a column that exists only on an unreleased branch. `kleister-api token create` prints a personal access token
+   to add in `pkg/router/`. `kleister-api routes` prints the result. The order of the checks and the strict rule validation are in `SPEC.md`; `pkg/api/v1/resources.go` is the one repository specific file (the table of path parameters, object types and store lookups; ids or slugs are resolved by the shared `authorize_resolve.go`, declare a type id-only explicitly with a nil slug). A migration creates a table in its final shape; never add an `ALTER` migration for a column that exists only on an unreleased branch. `kleister-api token create` prints a personal access token
    (stdout only the token) for scripting without the web UI
    Authentication is `Header` (`X-API-Key`) or `Bearer` only, each carrying an OIDC token
    of the configured issuer or a `klt_` access token; there is no basic scheme (a password belongs to Dex or the issuer)
