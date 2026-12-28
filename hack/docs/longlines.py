@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List the markdown lines over 80 characters with the reason they may be long.
 
-Reasons: table, code, heading, definition, unbreakable (one token that cannot
+Reasons: table, code, heading, definition, badge, unbreakable (one token that cannot
 be wrapped), inline-code (a code span that has spaces but must not be broken).
 Anything else is unexplained and fails the run. Inline links of the form
 [text](https://...) outside code are reported as well, except where a reference
@@ -38,6 +38,8 @@ def classify(line, in_code):
         return "heading"
     if re.match(r"^\[[^\]]+\]: ", line):
         return "definition"
+    if line.startswith("[!["):
+        return "badge"
     if len(re.sub(r"`[^`]*`", "`x`", line)) <= LIMIT:
         return "inline-code"
     words = re.sub(r"^\s*([-*+]|\d+\.)\s+", "", line).split(" ")
