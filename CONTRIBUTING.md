@@ -9,15 +9,14 @@ involved!
 Please search the issues on the issue tracker with a variety of keywords to
 ensure your bug is not already reported.
 
-If unique, [open an issue][issues] and
-answer the questions so we can understand and reproduce the problematic
-behavior.
+If unique, [open an issue][issues] and answer the questions so we can understand
+and reproduce the problematic behavior.
 
 The burden is on you to convince us that it is actually a bug in our project.
 This is easiest to do when you write clear, concise instructions so we can
 reproduce the behavior (even if it seems obvious). The more detailed and
-specific you are, the faster we will be able to help you. Check out
-[How to Report Bugs Effectively][bugreport].
+specific you are, the faster we will be able to help you. Check out [How to
+Report Bugs Effectively][bugreport].
 
 Please be kind, remember that this project comes at no cost to you, and you're
 getting free help.
@@ -71,7 +70,7 @@ the rest of the file.
 The sign-off is a simple line at the end of the explanation for the patch. Your
 signature certifies that you wrote the patch or otherwise have the right to pass
 it on as an open-source patch. The rules are pretty simple: If you can certify
-[DCO](./DCO), then you just add a line to every git commit message:
+[DCO][dco], then you just add a line to every git commit message:
 
 ```console
 Signed-off-by: Joe Smith <joe.smith@example.com>
@@ -117,5 +116,6 @@ faster.
 Thanks for your help! This project would not be what it is today without your
 contributions.
 
-[issues]: https://github.com/kleister/kleister-api/issues
 [bugreport]: http://www.chiark.greenend.org.uk/~sgtatham/bugs.html
+[dco]: ./DCO
+[issues]: https://github.com/kleister/kleister-api/issues

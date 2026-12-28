@@ -1,0 +1,6 @@
+# Their front matter must stay as written (the description is one line),
+# so prettier leaves the agent definitions alone; wrap them by hand at 80.
+.claude/agents/*.md
+# Vendored skills and the release tooling output keep their upstream shape.
+.claude/skills
+CHANGELOG.md

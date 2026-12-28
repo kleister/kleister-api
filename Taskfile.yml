@@ -33,6 +33,7 @@ tasks:
       - task: be:golangci
       - task: be:test
       - task: fe:fmt
+      - task: docs:check
       - task: fe:lint
       - task: fe:test
       - task: fe:build
@@ -111,6 +112,17 @@ tasks:
     desc: Install dependencies for frontend
     cmds:
       - npm install --ci
+
+  docs:fmt:
+    desc: Wrap the markdown files at 80 characters
+    cmds:
+      - npx prettier --write '**/*.md'
+
+  docs:check:
+    desc: Fail when a markdown file is not wrapped or uses inline links
+    cmds:
+      - npx prettier --check '**/*.md'
+      - python3 hack/docs/longlines.py
 
   fe:fmt:
     desc: Run standard formatter for frontend
