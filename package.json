@@ -19,7 +19,7 @@
     "preview": "vite preview",
     "lint": "eslint ./frontend",
     "format": "eslint ./frontend --fix && prettier ./frontend --write",
-    "openapi": "rimraf frontend/client && openapi-ts --input ./openapi/v1.yaml --output ./frontend/client",
+    "openapi": "rimraf frontend/client && openapi-ts && prettier ./frontend/client --write",
     "test": "vitest run",
     "deps:upgrade": "ncu --upgrade"
   },

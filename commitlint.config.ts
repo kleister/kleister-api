@@ -1,5 +1,6 @@
-// yaml-language-server: $schema=https://json.schemastore.org/commitlintrc.json
-module.exports = {
+import { type UserConfig } from '@commitlint/types'
+
+export default {
   extends: ['@commitlint/config-conventional'],
   rules: {
     'type-enum': [
@@ -24,4 +25,4 @@ module.exports = {
       ],
     ],
   },
-};
+} satisfies UserConfig
