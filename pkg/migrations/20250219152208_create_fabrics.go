@@ -12,7 +12,7 @@ func init() {
 		type Fabric struct {
 			bun.BaseModel `bun:"table:fabrics"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
 			Name      string    `bun:",unique,type:varchar(64)"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 			UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

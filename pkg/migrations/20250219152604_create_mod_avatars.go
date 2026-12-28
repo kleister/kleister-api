@@ -12,8 +12,8 @@ func init() {
 		type ModAvatar struct {
 			bun.BaseModel `bun:"table:mod_avatars"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
-			ModID     string    `bun:"type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
+			ModID     string    `bun:"type:varchar(26)"`
 			Slug      string    `bun:"type:varchar(255)"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 			UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

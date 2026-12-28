@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,8 +15,8 @@ var (
 type UserAuth struct {
 	bun.BaseModel `bun:"table:user_auths"`
 
-	ID        string    `bun:",pk,type:varchar(20)"`
-	UserID    string    `bun:"type:varchar(20)"`
+	ID        string    `bun:",pk,type:varchar(26)"`
+	UserID    string    `bun:"type:varchar(26)"`
 	User      *User     `bun:"rel:belongs-to,join:user_id=id"`
 	Provider  string    `bun:"type:varchar(255)"`
 	Ref       string    `bun:"type:varchar(255)"`
@@ -34,14 +32,14 @@ func (m *UserAuth) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

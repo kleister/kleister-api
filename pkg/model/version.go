@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 	"github.com/vincent-petithory/dataurl"
 )
@@ -18,8 +16,8 @@ var (
 type Version struct {
 	bun.BaseModel `bun:"table:versions"`
 
-	ID         string           `bun:",pk,type:varchar(20)"`
-	ModID      string           `bun:"type:varchar(20)"`
+	ID         string           `bun:",pk,type:varchar(26)"`
+	ModID      string           `bun:"type:varchar(26)"`
 	Mod        *Mod             `bun:"rel:belongs-to,join:mod_id=id"`
 	Name       string           `bun:",unique,type:varchar(255)"`
 	File       *VersionFile     `bun:"rel:has-one,join:id=version_id"`
@@ -35,14 +33,14 @@ func (m *Version) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

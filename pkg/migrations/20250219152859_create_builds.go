@@ -12,14 +12,14 @@ func init() {
 		type Build struct {
 			bun.BaseModel `bun:"table:builds"`
 
-			ID          string    `bun:",pk,type:varchar(20)"`
-			PackID      string    `bun:"type:varchar(20)"`
+			ID          string    `bun:",pk,type:varchar(26)"`
+			PackID      string    `bun:"type:varchar(26)"`
 			Name        string    `bun:"type:varchar(255)"`
-			MinecraftID *string   `bun:"type:varchar(20)"`
-			ForgeID     *string   `bun:"type:varchar(20)"`
-			NeoforgeID  *string   `bun:"type:varchar(20)"`
-			QuiltID     *string   `bun:"type:varchar(20)"`
-			FabricID    *string   `bun:"type:varchar(20)"`
+			MinecraftID *string   `bun:"type:varchar(26)"`
+			ForgeID     *string   `bun:"type:varchar(26)"`
+			NeoforgeID  *string   `bun:"type:varchar(26)"`
+			QuiltID     *string   `bun:"type:varchar(26)"`
+			FabricID    *string   `bun:"type:varchar(26)"`
 			Java        string    `bun:"type:varchar(255)"`
 			Memory      string    `bun:"type:varchar(255)"`
 			Latest      bool      `bun:"default:false"`

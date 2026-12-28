@@ -12,8 +12,8 @@ func init() {
 		type VersionFile struct {
 			bun.BaseModel `bun:"table:version_files"`
 
-			ID          string    `bun:",pk,type:varchar(20)"`
-			VersionID   string    `bun:"type:varchar(20)"`
+			ID          string    `bun:",pk,type:varchar(26)"`
+			VersionID   string    `bun:"type:varchar(26)"`
 			Slug        string    `bun:"type:varchar(255)"`
 			ContentType string    `bun:"type:varchar(255)"`
 			MD5         string    `bun:"column:md5,type:varchar(255)"`

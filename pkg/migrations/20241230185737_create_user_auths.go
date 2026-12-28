@@ -12,8 +12,8 @@ func init() {
 		type UserAuth struct {
 			bun.BaseModel `bun:"table:user_auths"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
-			UserID    string    `bun:"type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
+			UserID    string    `bun:"type:varchar(26)"`
 			Provider  string    `bun:"type:varchar(255)"`
 			Ref       string    `bun:"type:varchar(255)"`
 			Login     string    `bun:"type:varchar(255)"`

@@ -12,8 +12,8 @@ func init() {
 		type Version struct {
 			bun.BaseModel `bun:"table:versions"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
-			ModID     string    `bun:"type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
+			ModID     string    `bun:"type:varchar(26)"`
 			Name      string    `bun:",unique,type:varchar(255)"`
 			Public    bool      `bun:"default:true"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

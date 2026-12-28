@@ -12,7 +12,7 @@ func init() {
 		type Minecraft struct {
 			bun.BaseModel `bun:"table:minecrafts"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
 			Name      string    `bun:",unique,type:varchar(64)"`
 			Type      string    `bun:"type:varchar(64)"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

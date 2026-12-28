@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -27,7 +25,7 @@ const (
 type User struct {
 	bun.BaseModel `bun:"table:users"`
 
-	ID        string      `bun:",pk,type:varchar(20)"`
+	ID        string      `bun:",pk,type:varchar(26)"`
 	Scim      string      `bun:"type:varchar(255)"`
 	Username  string      `bun:",unique,type:varchar(255)"`
 	Password  string      `bun:"-"`
@@ -54,7 +52,7 @@ func (m *User) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		if m.Kind == "" {
@@ -65,7 +63,7 @@ func (m *User) BeforeAppendModel(_ context.Context, query bun.Query) error {
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

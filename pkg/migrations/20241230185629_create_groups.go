@@ -12,7 +12,7 @@ func init() {
 		type Group struct {
 			bun.BaseModel `bun:"table:groups"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
 			Scim      string    `bun:"type:varchar(255)"`
 			Slug      string    `bun:",unique,type:varchar(255)"`
 			Name      string    `bun:"type:varchar(255)"`

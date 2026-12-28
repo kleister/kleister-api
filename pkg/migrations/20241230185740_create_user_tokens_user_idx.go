@@ -11,8 +11,8 @@ func init() {
 		type UserToken struct {
 			bun.BaseModel `bun:"table:user_tokens"`
 
-			ID     string `bun:",pk,type:varchar(20)"`
-			UserID string `bun:"type:varchar(20)"`
+			ID     string `bun:",pk,type:varchar(26)"`
+			UserID string `bun:"type:varchar(26)"`
 		}
 
 		_, err := db.NewCreateIndex().

@@ -12,7 +12,7 @@ func init() {
 		type Pack struct {
 			bun.BaseModel `bun:"table:packs"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
 			Slug      string    `bun:",unique,type:varchar(255)"`
 			Name      string    `bun:",unique,type:varchar(255)"`
 			Website   string    `bun:"type:varchar(255)"`

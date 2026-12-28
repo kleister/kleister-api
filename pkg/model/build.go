@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,19 +15,19 @@ var (
 type Build struct {
 	bun.BaseModel `bun:"table:builds"`
 
-	ID          string          `bun:",pk,type:varchar(20)"`
-	PackID      string          `bun:"type:varchar(20)"`
+	ID          string          `bun:",pk,type:varchar(26)"`
+	PackID      string          `bun:"type:varchar(26)"`
 	Pack        *Pack           `bun:"rel:belongs-to,join:pack_id=id"`
 	Name        string          `bun:"type:varchar(255)"`
-	MinecraftID *string         `bun:"type:varchar(20)"`
+	MinecraftID *string         `bun:"type:varchar(26)"`
 	Minecraft   *Minecraft      `bun:"rel:belongs-to,join:minecraft_id=id"`
-	ForgeID     *string         `bun:"type:varchar(20)"`
+	ForgeID     *string         `bun:"type:varchar(26)"`
 	Forge       *Forge          `bun:"rel:belongs-to,join:forge_id=id"`
-	NeoforgeID  *string         `bun:"type:varchar(20)"`
+	NeoforgeID  *string         `bun:"type:varchar(26)"`
 	Neoforge    *Neoforge       `bun:"rel:belongs-to,join:neoforge_id=id"`
-	QuiltID     *string         `bun:"type:varchar(20)"`
+	QuiltID     *string         `bun:"type:varchar(26)"`
 	Quilt       *Quilt          `bun:"rel:belongs-to,join:quilt_id=id"`
-	FabricID    *string         `bun:"type:varchar(20)"`
+	FabricID    *string         `bun:"type:varchar(26)"`
 	Fabric      *Fabric         `bun:"rel:belongs-to,join:fabric_id=id"`
 	Java        string          `bun:"type:varchar(255)"`
 	Memory      string          `bun:"type:varchar(255)"`
@@ -46,14 +44,14 @@ func (m *Build) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

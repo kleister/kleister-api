@@ -12,8 +12,8 @@ func init() {
 		type BuildVersion struct {
 			bun.BaseModel `bun:"table:build_versions"`
 
-			BuildID   string    `bun:",pk,type:varchar(20)"`
-			VersionID string    `bun:",pk,type:varchar(20)"`
+			BuildID   string    `bun:",pk,type:varchar(26)"`
+			VersionID string    `bun:",pk,type:varchar(26)"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 			UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 		}

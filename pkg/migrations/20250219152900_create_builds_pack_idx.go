@@ -11,8 +11,8 @@ func init() {
 		type Build struct {
 			bun.BaseModel `bun:"table:builds"`
 
-			ID     string `bun:",pk,type:varchar(20)"`
-			PackID string `bun:"type:varchar(20)"`
+			ID     string `bun:",pk,type:varchar(26)"`
+			PackID string `bun:"type:varchar(26)"`
 		}
 
 		_, err := db.NewCreateIndex().

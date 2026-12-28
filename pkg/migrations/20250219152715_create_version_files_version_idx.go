@@ -11,8 +11,8 @@ func init() {
 		type VersionFile struct {
 			bun.BaseModel `bun:"table:version_files"`
 
-			ID        string `bun:",pk,type:varchar(20)"`
-			VersionID string `bun:"type:varchar(20)"`
+			ID        string `bun:",pk,type:varchar(26)"`
+			VersionID string `bun:"type:varchar(26)"`
 		}
 
 		_, err := db.NewCreateIndex().

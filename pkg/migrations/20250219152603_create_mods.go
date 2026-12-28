@@ -12,7 +12,7 @@ func init() {
 		type Mod struct {
 			bun.BaseModel `bun:"table:mods"`
 
-			ID          string    `bun:",pk,type:varchar(20)"`
+			ID          string    `bun:",pk,type:varchar(26)"`
 			Slug        string    `bun:",unique,type:varchar(255)"`
 			Name        string    `bun:",unique,type:varchar(255)"`
 			Side        string    `bun:"type:varchar(64)"`
