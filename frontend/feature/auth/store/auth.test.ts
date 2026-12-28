@@ -277,6 +277,22 @@ describe('useAuthStore', () => {
     })
   })
 
+  describe('refresh', () => {
+    it('shares one renewal between concurrent callers', async () => {
+      storeSession()
+      mockRefresh.mockResolvedValue({ ...tokens(), idToken: 'shared' })
+
+      const store = useAuthStore()
+      await store.init()
+
+      const results = await Promise.all([store.refresh(), store.refresh()])
+
+      expect(results).toEqual([true, true])
+      expect(mockRefresh).toHaveBeenCalledOnce()
+      expect(store.tokens?.idToken).toBe('shared')
+    })
+  })
+
   describe('issuers', () => {
     it('loads the issuers of the server', async () => {
       mockShowAuthConfig.mockResolvedValue({ data: { issuers: [issuer] } })

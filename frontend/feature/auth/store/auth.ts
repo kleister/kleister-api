@@ -80,6 +80,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   let refreshTimer: ReturnType<typeof setTimeout> | undefined
   let initializing: Promise<void> | undefined
+  let refreshing: Promise<boolean> | undefined
 
   const isAuthed = computed(() => unref(tokens) !== undefined)
 
@@ -152,7 +153,17 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // Renews the tokens with the refresh token, a failure ends the session.
-  async function refresh(): Promise<boolean> {
+  // Callers that ask while a renewal runs share it, a refresh token is used
+  // once.
+  function refresh(): Promise<boolean> {
+    refreshing ??= renew().finally(() => {
+      refreshing = undefined
+    })
+
+    return refreshing
+  }
+
+  async function renew(): Promise<boolean> {
     const current = unref(tokens)
     const known = unref(session)
 
