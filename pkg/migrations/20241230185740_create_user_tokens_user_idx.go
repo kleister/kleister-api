@@ -23,16 +23,6 @@ func init() {
 
 		return err
 	}, func(ctx context.Context, db *bun.DB) error {
-		type UserToken struct {
-			bun.BaseModel `bun:"table:user_tokens"`
-		}
-
-		_, err := db.NewDropIndex().
-			Model((*UserToken)(nil)).
-			IfExists().
-			Index("user_tokens_user_id_idx").
-			Exec(ctx)
-
-		return err
+		return dropIndex(ctx, db, "user_tokens", "user_tokens_user_id_idx")
 	})
 }

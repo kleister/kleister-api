@@ -23,16 +23,6 @@ func init() {
 
 		return err
 	}, func(ctx context.Context, db *bun.DB) error {
-		type ModAvatar struct {
-			bun.BaseModel `bun:"table:mod_avatars"`
-		}
-
-		_, err := db.NewDropIndex().
-			Model((*ModAvatar)(nil)).
-			IfExists().
-			Index("mod_avatars_mod_id_idx").
-			Exec(ctx)
-
-		return err
+		return dropIndex(ctx, db, "mod_avatars", "mod_avatars_mod_id_idx")
 	})
 }

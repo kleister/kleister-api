@@ -23,16 +23,6 @@ func init() {
 
 		return err
 	}, func(ctx context.Context, db *bun.DB) error {
-		type Build struct {
-			bun.BaseModel `bun:"table:builds"`
-		}
-
-		_, err := db.NewDropIndex().
-			Model((*Build)(nil)).
-			IfExists().
-			Index("builds_pack_id_idx").
-			Exec(ctx)
-
-		return err
+		return dropIndex(ctx, db, "builds", "builds_pack_id_idx")
 	})
 }

@@ -66,6 +66,13 @@ func TestMigrationsAndTokensOnTheNetworkedDrivers(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _, _ = storage.Close() })
 
+	// The steps go up, all the way down and up again.
+	_, err = storage.Migrate(ctx)
+	require.NoError(t, err)
+
+	_, err = storage.Rollback(ctx)
+	require.NoError(t, err)
+
 	_, err = storage.Migrate(ctx)
 	require.NoError(t, err)
 
