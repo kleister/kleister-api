@@ -39,10 +39,6 @@ auth:
     static_users: ~
     local_users: true
     development: false
-    theme:
-      name: ~
-      logo: ~
-      favicon: ~
     expiry:
       id_tokens: 24h
       refresh_idle: 168h

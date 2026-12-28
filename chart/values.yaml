@@ -381,17 +381,6 @@ config:
         # -- (string) The longest a session lives
         refresh_absolute: 720h
 
-      # -- (object) Look of the Dex login pages
-      theme:
-        # -- (string) Name of the login page theme
-        name: ~
-
-        # -- (string) URL of the logo
-        logo: ~
-
-        # -- (string) URL of the favicon
-        favicon: ~
-
   # -- (object) Authorization
   authz:
     # -- (string) Authorization mode, embedded (OpenFGA in process) or external

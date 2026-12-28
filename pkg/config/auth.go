@@ -131,8 +131,6 @@ type AuthDex struct {
 	LocalUsers bool `mapstructure:"local_users"`
 	// Development mode of Dex, never in production.
 	Development bool `mapstructure:"development"`
-	// Look of the login pages.
-	Theme AuthDexTheme `mapstructure:"theme"`
 	// Lifetime of the sessions of the embedded Dex, an external issuer decides on its own.
 	Expiry AuthDexExpiry `mapstructure:"expiry"`
 }
@@ -159,16 +157,6 @@ type AuthDexUser struct {
 	Email string `mapstructure:"email"`
 	// bcrypt hash of the password.
 	Hash string `mapstructure:"hash"`
-}
-
-// AuthDexTheme defines the look of the Dex login pages.
-type AuthDexTheme struct {
-	// Name of the theme.
-	Name string `mapstructure:"name"`
-	// URL of the logo.
-	Logo string `mapstructure:"logo"`
-	// URL of the favicon.
-	Favicon string `mapstructure:"favicon"`
 }
 
 // LinkOrder returns the ordered claims used to link a login to a user

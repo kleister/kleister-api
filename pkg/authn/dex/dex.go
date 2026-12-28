@@ -123,7 +123,17 @@ func New(ctx context.Context, cfg *config.Config, db *bun.DB, opts Options) (*Em
 		return nil, fmt.Errorf("failed to open the signer of Dex: %w", err)
 	}
 
+	assets, err := webFS()
+
+	if err != nil {
+		cancel()
+		_ = store.Close()
+
+		return nil, err
+	}
+
 	config := dexserver.Config{
+		Web:                    dexserver.WebConfig{WebFS: assets, Theme: theme, Issuer: Name},
 		Issuer:                 issuer,
 		Storage:                store,
 		Logger:                 logger,

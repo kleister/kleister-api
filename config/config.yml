@@ -73,14 +73,6 @@ auth:
     local_users: true
     # Development mode of Dex, never in production.
     development: false
-    # Look of the login pages.
-    theme:
-      # Name of the theme.
-      name: ~
-      # URL of the logo.
-      logo: ~
-      # URL of the favicon.
-      favicon: ~
     # Lifetime of the sessions of the embedded Dex, an external issuer decides on its own.
     expiry:
       # Validity of an id token, the browser renews it before it ends. Ignored with auth.mode external.

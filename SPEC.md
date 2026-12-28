@@ -175,7 +175,7 @@ sidecar or child process.
 - **Bootstrap:** with no connector configured, a static password connector
   (`auth.dex.static_users`) runs **only** with `auth.dex.development: true` or when
   explicitly enabled, with a loud warning. Production configures a real
-  connector. Branding of the login pages from `auth.dex.theme`. The lifetime of a
+  connector. Branding of the login pages is fixed by the project and has no settings: the product name, the logo and the favicon are embedded in the binary (`pkg/authn/dex/web.go`, `pkg/authn/dex/brand/`, rendered from `frontend/public/favicon.ico`) and served from the Dex mount at `theme/logo.png` and `theme/favicon.png`. The lifetime of a
   session is the one of Dex: `auth.dex.expiry.id_tokens` (`24h`, the token the
   SPA sends), `auth.dex.expiry.refresh_idle` (`168h`, a refresh token unused for
   that long ends the session) and `auth.dex.expiry.refresh_absolute` (`720h`,
@@ -618,7 +618,7 @@ combination names the offending key and stops the process.
 | `tracing` | `endpoint`, `sample_ratio` |
 | `log` | `level` (`info`), `pretty`, `color` |
 | `database` | `driver` (`sqlite3`; `postgres`, `mysql`, `mariadb`), `address`, `port`, `username`, `password`, `name`, `options` |
-| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
+| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `client.secret`) |
 | `authz` | `mode` (`embedded`; `external`); embedded datastore `driver`, `address`, `port`, `username`, `password`, `name`, `options` (empty: the main database, SQLite gets its own file); external `api`, `store`, `token`, `tls.*` |
 | `queue` | `driver` (`embedded`; `nats`), `dlq_max_age` (`720h`, how long dead letters are kept), `address`, `username`, `password`, `token`, `tls.*`; embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
 | `upload` | `driver` (`file`; `s3`), `path` (`storage/uploads`), `perms`, `endpoint`, `bucket`, `region`, `access`, `secret`, `pathstyle`, `proxy` |
@@ -791,6 +791,7 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |
 | 2026-12-28 | Periodic background work (the cleanup of expired tokens) runs as jobs of `pkg/jobs` on the durable JetStream queue with one enqueue id per period, so several replicas work it once; the commands have no tickers. Tracing (`pkg/tracing`, `tracing.endpoint`, `tracing.sample_ratio`) is part of the baseline. Redis is no queue driver, it stays for rate limiting only. `/readyz` reports each dependency and always answers 200, `<namespace>_dependency_up` exposes them as metrics. |
 | 2026-12-28 | The embedded Dex always stores in the main database through `pkg/authn/dex/store`, our own implementation of Dex's `storage.Storage` on bun (SQLite, PostgreSQL, MariaDB) on the table `dex_objects`, so no Dex SQL storage, no `mattn/go-sqlite3` and no CGO are involved. The keys `auth.dex.storage.*` are gone. Dex's conformance suite must pass against it on all three databases; a Dex update that changes the `Storage` interface fails the build on purpose. |
+| 2026-12-28 | The look of the embedded Dex (name, logo, favicon, theme) is fixed by the project and not configurable: the keys `auth.dex.theme.*` are gone. The pages show the product name, the logo and favicon are embedded assets served from the Dex mount under `theme/`. |
 | 2026-12-25 | Bootstrap admin is a local Dex user from `admin.*` with `admin.password_policy` (`initial`, `enforce`); local users are managed with the `kleister-api user` subcommand. |
 | 2026-12-24 | CLI and SDKs live in their own repositories, generated from the published OpenAPI document. |
 | 2026-12-24 | Rate limiting is optional and off by default. |

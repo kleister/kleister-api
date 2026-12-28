@@ -717,34 +717,6 @@
                   },
                   "additionalProperties": false,
                   "description": "Lifetime of the sessions of the embedded Dex, ignored with auth.mode=external"
-                },
-                "theme": {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Name of the login page theme"
-                    },
-                    "logo": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "URL of the logo"
-                    },
-                    "favicon": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "URL of the favicon"
-                    }
-                  },
-                  "additionalProperties": false,
-                  "description": "Look of the Dex login pages"
                 }
               },
               "additionalProperties": false,

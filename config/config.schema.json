@@ -241,34 +241,6 @@
                 "array",
                 "null"
               ]
-            },
-            "theme": {
-              "additionalProperties": false,
-              "description": "Look of the login pages.",
-              "properties": {
-                "favicon": {
-                  "description": "URL of the favicon.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "logo": {
-                  "description": "URL of the logo.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "name": {
-                  "description": "Name of the theme.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "type": "object"
             }
           },
           "type": "object"

@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -275,4 +277,42 @@ func TestSessionsSurviveARestart(t *testing.T) {
 
 	_, err = identity.Verify(context.Background(), idToken)
 	require.NoError(t, err)
+}
+
+// The look of the login pages is the project's: its name, its logo and its
+// favicon, served from the Dex mount, and no setting exists for them.
+func TestLoginPagesCarryTheBrand(t *testing.T) {
+	e := start(t, testConfig(t))
+
+	get := func(path string) (*http.Response, string) {
+		res, err := e.Client().Get(e.Issuer() + path)
+		require.NoError(t, err)
+
+		body, err := io.ReadAll(res.Body)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+
+		return res, string(body)
+	}
+
+	for _, path := range []string{"/theme/logo.png", "/theme/favicon.png"} {
+		res, body := get(path)
+		require.Equal(t, http.StatusOK, res.StatusCode, path)
+		require.Contains(t, res.Header.Get("Content-Type"), "image/png", path)
+		require.True(t, strings.HasPrefix(body, "\x89PNG"), path)
+	}
+
+	res, html := get("/auth?client_id=" + authn.WebClientID + "&response_type=code&scope=openid&state=x&redirect_uri=" + url.QueryEscape(strings.TrimSuffix(e.Issuer(), "/dex")+"/auth/callback"))
+	require.Equal(t, http.StatusOK, res.StatusCode)
+	require.Contains(t, html, "<title>"+Name+"</title>")
+	require.Contains(t, html, "theme/logo.png")
+	require.Contains(t, html, "theme/favicon.png")
+}
+
+func TestNoSettingForTheLook(t *testing.T) {
+	for _, key := range config.Keys() {
+		require.NotContains(t, key, "theme")
+		require.NotContains(t, key, "logo")
+		require.NotContains(t, key, "favicon")
+	}
 }

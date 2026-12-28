@@ -38,11 +38,6 @@
       "static_users": null,
       "local_users": true,
       "development": false,
-      "theme": {
-        "name": null,
-        "logo": null,
-        "favicon": null
-      },
       "expiry": {
         "id_tokens": "24h",
         "refresh_idle": "168h",
