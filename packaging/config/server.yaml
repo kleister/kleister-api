@@ -53,6 +53,10 @@ auth:
       name: ~
       logo: ~
       favicon: ~
+    expiry:
+      id_tokens: 24h
+      refresh_idle: 168h
+      refresh_absolute: 720h
 
 database:
   driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql

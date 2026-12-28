@@ -137,3 +137,24 @@ func TestValidateAuthModes(t *testing.T) {
 	cfg.Server.Host = ""
 	require.ErrorContains(t, cfg.Validate(), "server.host is required")
 }
+
+func TestValidateDexExpiry(t *testing.T) {
+	cfg := Defaults()
+	require.NoError(t, cfg.Validate())
+
+	cfg.Auth.Dex.Expiry.IDTokens = 0
+	require.ErrorContains(t, cfg.Validate(), "auth.dex.expiry.id_tokens")
+
+	cfg = Defaults()
+	cfg.Auth.Dex.Expiry.RefreshIdle = 0
+	require.ErrorContains(t, cfg.Validate(), "auth.dex.expiry.refresh_idle")
+
+	cfg = Defaults()
+	cfg.Auth.Dex.Expiry.RefreshAbsolute = -time.Hour
+	require.ErrorContains(t, cfg.Validate(), "auth.dex.expiry.refresh_absolute")
+
+	cfg = Defaults()
+	cfg.Auth.Dex.Expiry.RefreshIdle = 48 * time.Hour
+	cfg.Auth.Dex.Expiry.RefreshAbsolute = 24 * time.Hour
+	require.ErrorContains(t, cfg.Validate(), "must not exceed")
+}

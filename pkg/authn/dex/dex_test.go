@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/kleister/kleister-api/pkg/authn"
 	"github.com/kleister/kleister-api/pkg/config"
@@ -148,4 +149,57 @@ func TestConnectorsMapTheProviders(t *testing.T) {
 	_, err = Connectors(cfg, "x")
 	require.ErrorContains(t, err, "endpoints.auth")
 
+}
+
+// tokenResponse signs in with the password grant and returns the answer.
+func tokenResponse(t *testing.T, e *Embedded, values url.Values) (int, map[string]any) {
+	t.Helper()
+
+	res, err := e.Client().PostForm(e.Issuer()+"/token", values)
+	require.NoError(t, err)
+
+	defer func() { _ = res.Body.Close() }()
+
+	body := map[string]any{}
+	require.NoError(t, json.NewDecoder(res.Body).Decode(&body))
+
+	return res.StatusCode, body
+}
+
+func TestExpiryReachesDex(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.Auth.Dex.Expiry.IDTokens = 90 * time.Minute
+	cfg.Auth.Dex.Expiry.RefreshIdle = time.Second
+	cfg.Auth.Dex.Expiry.RefreshAbsolute = time.Hour
+
+	e := start(t, cfg)
+
+	hash, err := bcrypt.GenerateFromPassword([]byte("s3cret-pass"), 10)
+	require.NoError(t, err)
+	require.NoError(t, e.SetPassword(context.Background(), "", "root", "root@example.com", string(hash), false))
+
+	status, body := tokenResponse(t, e, url.Values{
+		"grant_type": {"password"},
+		"client_id":  {authn.WebClientID},
+		"username":   {"root@example.com"},
+		"password":   {"s3cret-pass"},
+		"scope":      {"openid email offline_access"},
+	})
+
+	require.Equal(t, http.StatusOK, status)
+	require.InDelta(t, 90*60, body["expires_in"], 2)
+
+	refresh, _ := body["refresh_token"].(string)
+	require.NotEmpty(t, refresh)
+
+	// A refresh token that stays unused for longer than refresh_idle ends.
+	time.Sleep(2 * time.Second)
+
+	status, _ = tokenResponse(t, e, url.Values{
+		"grant_type":    {"refresh_token"},
+		"client_id":     {authn.WebClientID},
+		"refresh_token": {refresh},
+	})
+
+	require.Equal(t, http.StatusBadRequest, status)
 }

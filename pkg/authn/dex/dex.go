@@ -17,6 +17,7 @@ import (
 	dexserver "github.com/dexidp/dex/server"
 	"github.com/dexidp/dex/server/connectors"
 	"github.com/dexidp/dex/server/signer"
+	"github.com/dexidp/dex/server/tokens"
 	"github.com/dexidp/dex/storage"
 	"github.com/dexidp/dex/storage/memory"
 	dexsql "github.com/dexidp/dex/storage/sql"
@@ -107,7 +108,7 @@ func New(ctx context.Context, cfg *config.Config, db config.Database, opts Optio
 	run, cancel := context.WithCancel(context.Background())
 
 	local := signer.LocalConfig{KeysRotationPeriod: "6h"}
-	idTokens := time.Hour
+	idTokens := cfg.Auth.Dex.Expiry.IDTokens
 
 	sig, err := local.Open(run, store, idTokens, func() time.Time { return time.Now().UTC() }, logger)
 
@@ -118,7 +119,23 @@ func New(ctx context.Context, cfg *config.Config, db config.Database, opts Optio
 		return nil, fmt.Errorf("failed to open the signer of Dex: %w", err)
 	}
 
+	policy, err := tokens.NewRefreshTokenPolicy(
+		logger,
+		true,
+		cfg.Auth.Dex.Expiry.RefreshIdle.String(),
+		cfg.Auth.Dex.Expiry.RefreshAbsolute.String(),
+		"3s",
+	)
+
+	if err != nil {
+		cancel()
+		_ = store.Close()
+
+		return nil, fmt.Errorf("failed to set up the refresh token policy of Dex: %w", err)
+	}
+
 	config := dexserver.Config{
+		RefreshTokenPolicy:     policy,
 		Issuer:                 issuer,
 		Storage:                store,
 		Logger:                 logger,

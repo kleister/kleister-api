@@ -390,6 +390,17 @@ config:
         # -- (object) Additional storage options of Dex
         options: {}
 
+      # -- (object) Lifetime of the sessions of the embedded Dex, ignored with auth.mode=external
+      expiry:
+        # -- (string) Lifetime of an ID token, the web interface renews it
+        id_tokens: 24h
+
+        # -- (string) A refresh token unused for this long ends the session
+        refresh_idle: 168h
+
+        # -- (string) The longest a session lives
+        refresh_absolute: 720h
+
       # -- (object) Look of the Dex login pages
       theme:
         # -- (string) Name of the login page theme

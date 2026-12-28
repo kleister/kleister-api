@@ -581,7 +581,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 |---|---|---|
 | `server` | `KLEISTER_API_SERVER_*` | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations) |
 | `database` | `KLEISTER_API_DATABASE_*` | Driver, host, credentials (SQLite by default) |
-| `auth` | `KLEISTER_API_AUTH_*` | `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `token.max_lifetime` (access tokens `klt_…`, default `8760h`), `dex.*` |
+| `auth` | `KLEISTER_API_AUTH_*` | `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `token.max_lifetime` (access tokens `klt_…`, default `8760h`), `dex.*` (incl. `dex.expiry.*`, the session lifetime of the embedded Dex) |
 | `authz` | `KLEISTER_API_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
 | `queue` | `KLEISTER_API_QUEUE_*` | `driver` embedded or nats; `dlq_max_age` (default `720h`, how long dead letters are kept); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `KLEISTER_API_UPLOAD_*` | File storage (`file` or `s3`) |

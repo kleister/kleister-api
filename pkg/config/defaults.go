@@ -57,6 +57,11 @@ func Defaults() *Config {
 			StaticUsers: []AuthDexUser{},
 			LocalUsers:  true,
 			Storage:     AuthDexStorage{Options: map[string]string{}},
+			Expiry: AuthDexExpiry{
+				IDTokens:        24 * time.Hour,
+				RefreshIdle:     168 * time.Hour,
+				RefreshAbsolute: 720 * time.Hour,
+			},
 		},
 	}
 

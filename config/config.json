@@ -54,6 +54,11 @@
         "name": null,
         "logo": null,
         "favicon": null
+      },
+      "expiry": {
+        "id_tokens": "24h",
+        "refresh_idle": "168h",
+        "refresh_absolute": "720h"
       }
     }
   },

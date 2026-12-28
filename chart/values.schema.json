@@ -749,6 +749,25 @@
                   "additionalProperties": false,
                   "description": "Storage of Dex, an empty driver uses the main database"
                 },
+                "expiry": {
+                  "type": "object",
+                  "properties": {
+                    "id_tokens": {
+                      "type": "string",
+                      "description": "Lifetime of an ID token, the web interface renews it"
+                    },
+                    "refresh_idle": {
+                      "type": "string",
+                      "description": "A refresh token unused for this long ends the session"
+                    },
+                    "refresh_absolute": {
+                      "type": "string",
+                      "description": "The longest a session lives"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Lifetime of the sessions of the embedded Dex, ignored with auth.mode=external"
+                },
                 "theme": {
                   "type": "object",
                   "properties": {

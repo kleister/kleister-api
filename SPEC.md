@@ -168,7 +168,12 @@ sidecar or child process.
 - **Bootstrap:** with no connector configured, a static password connector
   (`auth.dex.static_users`) runs **only** with `auth.dex.development: true` or when
   explicitly enabled, with a loud warning. Production configures a real
-  connector. Branding of the login pages from `auth.dex.theme`.
+  connector. Branding of the login pages from `auth.dex.theme`. The lifetime of a
+  session is the one of Dex: `auth.dex.expiry.id_tokens` (`24h`, the token the
+  SPA sends), `auth.dex.expiry.refresh_idle` (`168h`, a refresh token unused for
+  that long ends the session) and `auth.dex.expiry.refresh_absolute` (`720h`,
+  the longest a session lives). They apply to the embedded Dex only, an external
+  issuer has its own.
 - **Replacing Dex:** `auth.mode` is `embedded` (default) or `external`
   (providers from `auth.config`: Keycloak, Authentik, Kanidm, Entra ID, Okta,
   an external Dex, …). Both may be combined.
@@ -773,6 +778,7 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-28 | Personal and service account access tokens (`klt_pat_`, `klt_sat_`) are accepted as bearer credentials next to the sessions of Dex or external issuers, are bound to a live owner, limited by `auth.token.max_lifetime`, and cannot manage tokens. `GET /profile/token` is removed. |
 | 2026-12-28 | The legacy session JWT login is gone: `/auth/login`, `/auth/refresh`, `/auth/redirect`, `/auth/providers`, `/auth/{provider}/*`, `/auth/verify`, the per-provider OAuth2 drivers, `ByCreds` and the keys `auth.session.secret`, `auth.session.expire`, `auth.dex.client.secret` and the provider keys `callback` and `verifier`. `pkg/authn` is a generic OIDC resource server: Header and Bearer carry a `klt_` access token or an OIDC token of the issuer, users are linked by `auth.link_by` or provisioned, admins come from the existing admin claim mapping. `auth.mode=embedded` runs Dex in the server process (`pkg/authn/dex`) with `auth.providers` as connectors, `auth.mode=external` trusts the `oidc` and `entraid` providers. The bootstrap admin is seeded into Dex from `admin.*`. The only route under `/auth` is the public `GET /auth/config`. |
 | 2026-12-28 | The SPA is the public client `web` with authorization code and PKCE, scopes `openid profile email groups offline_access`, against the issuer listed by `GET /auth/config`. |
+| 2026-12-28 | The session lifetime is configured in the embedded Dex, not by Kleister: `auth.dex.expiry.id_tokens` (`24h`), `auth.dex.expiry.refresh_idle` (`168h`, Dex `validIfNotUsedFor`) and `auth.dex.expiry.refresh_absolute` (`720h`, Dex `absoluteLifetime`), restart class, positive with idle not above absolute, ignored with `auth.mode=external`. The SPA renews its tokens by the `expires_in` of the issuer. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |
 | 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |

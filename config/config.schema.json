@@ -165,6 +165,34 @@
                 "null"
               ]
             },
+            "expiry": {
+              "additionalProperties": false,
+              "description": "Lifetime of the sessions Dex hands out. Ignored with auth.mode=external.",
+              "properties": {
+                "id_tokens": {
+                  "description": "Lifetime of an ID token, the credential the web interface sends. Ignored with auth.mode=external.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "refresh_absolute": {
+                  "description": "The longest a session lives, however often it is renewed. Ignored with auth.mode=external.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "refresh_idle": {
+                  "description": "A refresh token that is not used for this long ends the session. Ignored with auth.mode=external.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
             "local_users": {
               "description": "Offer local users through the password connector of Dex.",
               "type": [

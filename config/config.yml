@@ -101,6 +101,14 @@ auth:
       logo: ~
       # URL of the favicon.
       favicon: ~
+    # Lifetime of the sessions Dex hands out. Ignored with auth.mode=external.
+    expiry:
+      # Lifetime of an ID token, the credential the web interface sends. Ignored with auth.mode=external.
+      id_tokens: 24h
+      # A refresh token that is not used for this long ends the session. Ignored with auth.mode=external.
+      refresh_idle: 168h
+      # The longest a session lives, however often it is renewed. Ignored with auth.mode=external.
+      refresh_absolute: 720h
 
 # Main database.
 database:

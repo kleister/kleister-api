@@ -80,6 +80,22 @@ func (c *Config) Validate() error {
 		problem("auth.token.max_lifetime must be positive")
 	}
 
+	if c.Auth.Dex.Expiry.IDTokens <= 0 {
+		problem("auth.dex.expiry.id_tokens must be a positive duration")
+	}
+
+	if c.Auth.Dex.Expiry.RefreshIdle <= 0 {
+		problem("auth.dex.expiry.refresh_idle must be a positive duration")
+	}
+
+	if c.Auth.Dex.Expiry.RefreshAbsolute <= 0 {
+		problem("auth.dex.expiry.refresh_absolute must be a positive duration")
+	}
+
+	if c.Auth.Dex.Expiry.RefreshIdle > c.Auth.Dex.Expiry.RefreshAbsolute {
+		problem("auth.dex.expiry.refresh_idle must not exceed auth.dex.expiry.refresh_absolute")
+	}
+
 	if c.Queue.DLQMaxAge <= 0 {
 		problem("queue.dlq_max_age must be a positive duration")
 	}
