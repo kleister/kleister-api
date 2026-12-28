@@ -8,6 +8,13 @@ go run ./hack/jsonschema --root . --out config --check
 go run ./hack/jsonschema --root . --out config --example --check
 python3 -I hack/chart/schema.py --check chart
 
+# The chart readme is generated, compare a dry run with the file.
+if ! helm-docs --chart-search-root chart --log-level error --dry-run |
+  cmp -s - chart/README.md; then
+  echo "chart/README.md is stale, run: mise run chart:docs" >&2
+  exit 1
+fi
+
 # Every configuration file that ships carries a reference to its schema and
 # validates against it.
 config=(config/config.yml config/config.json packaging/config/server.yaml)

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Generate chart/README.md from chart/README.md.gotmpl and the comments of chart/values.yaml with helm-docs"
+set -euo pipefail
+
+helm-docs --chart-search-root chart --log-level warning

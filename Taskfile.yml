@@ -48,6 +48,11 @@ tasks:
     cmds:
       - mise run schema:check
 
+  chart:docs:
+    desc: Generate the chart README with helm-docs
+    cmds:
+      - mise run chart:docs
+
   chart:lint:
     desc: Lint and render the Helm chart for every profile in chart/ci
     cmds:

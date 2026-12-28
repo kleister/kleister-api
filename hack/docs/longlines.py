@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 LIMIT = 80
-SKIP = ("CHANGELOG.md", ".claude/skills/")
+SKIP = ("CHANGELOG.md", ".claude/skills/", "chart/README.md")
 
 
 def files():

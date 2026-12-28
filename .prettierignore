@@ -4,3 +4,4 @@
 # Vendored skills and the release tooling output keep their upstream shape.
 .claude/skills
 CHANGELOG.md
+chart/README.md

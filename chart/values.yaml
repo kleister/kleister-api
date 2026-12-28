@@ -57,8 +57,9 @@ httpRoute:
 pullSecrets: []
 
 # -- (string) Deployment profile, standalone or ha. standalone: one replica, everything embedded, one
-# volume for the data. ha: several replicas, external database, queue and
-# object storage; the chart refuses unsafe combinations for either profile.
+# volume for the data (persistence), SQLite, local uploads and the embedded queue. ha: several
+# replicas, external database, queue and object storage, see ci/ha-values.yaml. The chart
+# refuses combinations the server would refuse, helm template fails with one message per problem.
 profile: standalone
 
 # -- (object) Volume for the data of the standalone profile
@@ -227,7 +228,12 @@ migrate:
   # -- (bool) Run the database migrations as a Helm hook (pre-install, pre-upgrade)
   # before the pods start. The hook is configured by environment variables from
   # the values of config.database, because the ConfigMap and the Secrets of the
-  # release do not exist yet on the first install, see the chart README.
+  # release do not exist yet on the first install. The passwords come from the
+  # Secret you keep (secrets.database.existingSecret, secrets.authz.existingSecret)
+  # or, when the chart makes the Secrets, from the Secret <release>-migrate that is
+  # a hook resource itself. The passwords are then stored twice and that Secret
+  # stays until the next install or upgrade replaces it, because Helm does not
+  # delete a hook that is not listed. Keep the Secrets yourself to avoid both.
   enabled: true
 
   # -- (object) Additional annotations for the migrate hook job
@@ -268,12 +274,15 @@ migrate:
       type: RuntimeDefault
 
 # The configuration of the server, rendered into a ConfigMap that is mounted as
-# a directory at /etc/kleister (see chart/README.md). The keys are the keys of
-# config/config.yml; a key that is not set keeps the default of the binary.
-# Only real configuration keys belong here. Secrets are never part of it: the
-# file holds file:///etc/secrets/<name>/<key> references and the values live
-# under `secrets` below.
-# -- (object) The configuration file, rendered from these keys
+# a directory at /etc/kleister, never with subPath, so the kubelet updates the
+# files in place. The keys are the keys of config/config.yml; a key that is not
+# set keeps the default of the binary. Only real configuration keys belong here.
+# Secrets are never part of it: the file holds file:///etc/secrets/<name>/<key>
+# references and the values live under `secrets` below.
+# -- (object) The configuration file, rendered from these keys. The chart computes server.addr,
+# server.replicas, metrics.addr, log.pretty, log.color and auth.config itself,
+# set them nowhere. Every pod gets --config-file /etc/kleister/server.yaml and no
+# environment variable carries configuration, the migrate hook job is the only exception.
 config:
   # -- (object) Settings of the web server
   server:
@@ -603,7 +612,11 @@ config:
 # is left empty is generated and kept on upgrades where the application needs
 # one, never defaulted to a constant. A key name that is set to an empty string
 # is not referenced, for an existing Secret that does not hold it.
-# -- (object) Sources of the secret values
+# -- (object) Sources of the secret values. The server resolves file:// and base64:// for
+# all secret settings when it loads the configuration. Credentials of
+# config.auth.providers and authFile.providers use the same references: set
+# secrets.providers.existingSecret and write client_secret as
+# file:///etc/secrets/providers/<key>.
 secrets:
   # -- (object) Password of the database, not needed for sqlite3
   database:
@@ -727,7 +740,7 @@ secrets:
     # -- (string) Existing secret whose keys are mounted as files below /etc/secrets/providers, refer to them from auth.providers with file:///etc/secrets/providers/<key>
     existingSecret: ~
 
-# -- (object) Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors.
+# -- (object) Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors, names must be unique across both.
 authFile:
   # -- (list) Providers of the file, same entries as config.auth.providers
   providers: []
