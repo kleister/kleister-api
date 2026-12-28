@@ -983,7 +983,9 @@ passing, and never claim something works that you did not run.
   file (tables, code blocks, headings and definitions may be wider). Format with
   `npx prettier --write <file>` (`task docs:fmt` for all) and check with
   `task docs:check`. A GitHub alert marker such as `> [!NOTE]` stays alone on
-  its line with `<!-- prettier-ignore -->` above the block.
+  its line with `<!-- prettier-ignore -->` above the block. A reference would
+  only hide the target of a badge, a link to localhost or a mail address, those
+  stay inline.
 
 **Hygiene**
 

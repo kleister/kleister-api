@@ -2,8 +2,10 @@
 """List the markdown lines over 80 characters with the reason they may be long.
 
 Reasons: table, code, heading, definition, unbreakable (one token that cannot
-be wrapped), inline-code (a code span that has spaces but must not be broken). Anything else is unexplained and fails the run. Inline links of
-the form [text](https://...) outside code are reported as well.
+be wrapped), inline-code (a code span that has spaces but must not be broken).
+Anything else is unexplained and fails the run. Inline links of the form
+[text](https://...) outside code are reported as well, except where a reference
+would only hide the target: badges, links to localhost and mail addresses.
 """
 import re
 import subprocess
@@ -16,6 +18,15 @@ SKIP = ("CHANGELOG.md", ".claude/skills/")
 def files():
     out = subprocess.check_output(["git", "ls-files", "*.md"], text=True)
     return [f for f in out.split() if not f.startswith(SKIP) and f not in SKIP]
+
+
+def inline_link(line):
+    """Reports an inline link that should be a reference."""
+    line = re.sub(r"`[^`]*`", "", line)
+    if line.startswith("[!["):
+        return False
+    line = re.sub(r"\]\(https?://(localhost|127\.0\.0\.1)[^)]*\)", "", line)
+    return re.search(r"\]\(https?://", line) is not None
 
 
 def classify(line, in_code):
@@ -51,7 +62,7 @@ def main():
             if line.lstrip().startswith("```"):
                 in_code = not in_code
                 continue
-            if not in_code and re.search(r"\]\(https?://", re.sub(r"`[^`]*`", "", line)):
+            if not in_code and inline_link(line):
                 print(f"{path}:{number}: inline link, use a reference")
                 bad += 1
             if not in_code and re.match(r"\s*>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\S*.", line):
