@@ -42,13 +42,13 @@ func TestEmbeddedDSN(t *testing.T) {
 			name:   "mysql defaults",
 			cfg:    config.Authz{Driver: "mariadb", Address: "db", Username: "u", Password: "p", Name: "authz"},
 			engine: "mysql",
-			uri:    "u:p@tcp(db:3306)/authz?charset=utf8&loc=Local&parseTime=True",
+			uri:    "u:p@tcp(db:3306)/authz?charset=utf8&loc=UTC&parseTime=True",
 		},
 		{
 			name:   "mysql without password and with a port",
 			cfg:    config.Authz{Driver: "mysql", Address: "db", Port: "3307", Username: "u", Name: "authz", Options: map[string]string{"charset": "utf8mb4"}},
 			engine: "mysql",
-			uri:    "u@tcp(db:3307)/authz?charset=utf8mb4&loc=Local&parseTime=True",
+			uri:    "u@tcp(db:3307)/authz?charset=utf8mb4&loc=UTC&parseTime=True",
 		},
 		{
 			name:   "postgres defaults",

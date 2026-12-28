@@ -596,7 +596,7 @@ func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, upl
 		if val, ok := cfg.Options["loc"]; ok {
 			client.meta.Set("loc", val)
 		} else {
-			client.meta.Set("loc", "Local")
+			client.meta.Set("loc", "UTC")
 		}
 
 	case "postgres", "postgresql":

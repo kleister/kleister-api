@@ -75,7 +75,7 @@ func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
 		}
 
 		if !meta.Has("loc") {
-			meta.Set("loc", "Local")
+			meta.Set("loc", "UTC")
 		}
 
 		auth := username
