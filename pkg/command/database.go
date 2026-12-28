@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
 	"strings"
 	"time"
 
@@ -103,12 +102,7 @@ func dbCleanupAction(ccmd *cobra.Command, _ []string) {
 	if err := storage.Users.CleanupRedirectTokens(
 		context.Background(),
 	); err != nil {
-		slog.Error(
-			"Failed to cleanup redirect tokens",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to cleanup redirect tokens")
 	}
 
 	slog.Info(
@@ -123,12 +117,7 @@ func dbMigrateAction(ccmd *cobra.Command, _ []string) {
 	group, err := storage.Migrate(ccmd.Context())
 
 	if err != nil {
-		slog.Error(
-			"Failed to migrate database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to migrate database")
 	}
 
 	if group.IsZero() {
@@ -149,12 +138,7 @@ func dbRollbackAction(ccmd *cobra.Command, _ []string) {
 	group, err := storage.Rollback(ccmd.Context())
 
 	if err != nil {
-		slog.Error(
-			"Failed to rollback database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to rollback database")
 	}
 
 	if group.IsZero() {
@@ -177,21 +161,11 @@ func dbLockAction(ccmd *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to init migrator",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to init migrator")
 	}
 
 	if err := migrator.Lock(ccmd.Context()); err != nil {
-		slog.Error(
-			"Failed to lock database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to lock database")
 	}
 
 	slog.Debug(
@@ -208,21 +182,11 @@ func dbUnlockAction(ccmd *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to init migrator",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to init migrator")
 	}
 
 	if err := migrator.Unlock(ccmd.Context()); err != nil {
-		slog.Error(
-			"Failed to unlock database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to unlock database")
 	}
 
 	slog.Debug(
@@ -239,12 +203,7 @@ func dbStatusAction(ccmd *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to init migrator",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to init migrator")
 	}
 
 	m, err := migrator.MigrationsWithStatus(
@@ -252,12 +211,7 @@ func dbStatusAction(ccmd *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to check migrations",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to check migrations")
 	}
 
 	pending := []string{}
@@ -283,12 +237,7 @@ func dbDemoAction(ccmd *cobra.Command, _ []string) {
 	checker, err := authz.New(cfg.Authz)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup authz",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup authz")
 	}
 
 	defer func() { _ = checker.Close() }()
@@ -297,21 +246,11 @@ func dbDemoAction(ccmd *cobra.Command, _ []string) {
 	defer func() { _, _ = storage.Close() }()
 
 	if _, err := storage.Migrate(ccmd.Context()); err != nil {
-		slog.Error(
-			"Failed to migrate database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to migrate database")
 	}
 
 	if err := seedDemo(ccmd.Context(), storage); err != nil {
-		slog.Error(
-			"Failed to bootstrap demo data",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to bootstrap demo data")
 	}
 }
 
@@ -379,12 +318,7 @@ func dbCreateAction(ccmd *cobra.Command, args []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to init migrator",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to init migrator")
 	}
 
 	m, err := migrator.CreateGoMigration(
@@ -396,12 +330,7 @@ func dbCreateAction(ccmd *cobra.Command, args []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to generate migration",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to generate migration")
 	}
 
 	slog.Info(

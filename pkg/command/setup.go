@@ -109,12 +109,7 @@ func setupConfig() {
 	}
 
 	if _, err := config.ResolveSecrets(cfg); err != nil {
-		slog.Error(
-			"Failed to resolve secrets",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to resolve secrets")
 	}
 
 	cfg.Normalize()
@@ -142,21 +137,11 @@ func checkConfig(cfg *config.Config) {
 	}
 
 	if err := cfg.MergeAuthFile(); err != nil {
-		slog.Error(
-			"Invalid configuration",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Invalid configuration")
 	}
 
 	if err := cfg.Validate(); err != nil {
-		slog.Error(
-			"Invalid configuration",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Invalid configuration")
 	}
 }
 

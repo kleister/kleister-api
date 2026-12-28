@@ -9,6 +9,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"fmt"
+	"github.com/kleister/kleister-api/pkg/command/common"
 	"log/slog"
 	"math/big"
 	"net"
@@ -46,12 +47,7 @@ func genCertAction(_ *cobra.Command, _ []string) {
 	priv, err := parseEcdsaCurve()
 
 	if err != nil {
-		slog.Error(
-			"Failed to gen private key",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to gen private key")
 	}
 
 	notBefore := time.Now()
@@ -60,12 +56,7 @@ func genCertAction(_ *cobra.Command, _ []string) {
 	serialNumber, err := buildSerialNumber()
 
 	if err != nil {
-		slog.Error(
-			"Failed to gen serial number",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to gen serial number")
 	}
 
 	template := x509.Certificate{
@@ -105,12 +96,7 @@ func genCertAction(_ *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to create certificate",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to create certificate")
 	}
 
 	crt, err := os.OpenFile(
@@ -133,12 +119,7 @@ func genCertAction(_ *cobra.Command, _ []string) {
 		crt,
 		publicEncodeBlock(der),
 	); err != nil {
-		slog.Error(
-			"Failed to encode cert",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to encode cert")
 	}
 
 	if err := crt.Close(); err != nil {
@@ -171,12 +152,7 @@ func genCertAction(_ *cobra.Command, _ []string) {
 		key,
 		privateEncodeBlock(priv),
 	); err != nil {
-		slog.Error(
-			"Failed to encode key",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to encode key")
 	}
 
 	if err := key.Close(); err != nil {
