@@ -103,7 +103,9 @@ func (e *embedded) Ready(ctx context.Context) error {
 }
 
 func (e *embedded) Close() error {
-	e.close()
+	if e.stopAdvisory != nil {
+		_ = e.stopAdvisory()
+	}
 
 	if err := e.nc.Drain(); err != nil {
 		e.nc.Close()

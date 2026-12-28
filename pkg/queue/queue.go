@@ -32,21 +32,25 @@ type Broker interface {
 	// returned function stops it. A failing handler gets the job again later.
 	Work(ctx context.Context, name string, handler Handler) (stop func() error, err error)
 
-	// DeadLetters lists the jobs that failed for good, a page by stream
-	// sequence (oldest or newest first, see DeadQuery). The second result is
-	// the cursor of the next page, 0 for the last one.
-	DeadLetters(ctx context.Context, query DeadQuery) ([]DeadLetter, uint64, error)
+	// DeadLetters lists a page of the jobs of the dead letter queue by stream
+	// sequence, oldest or newest first. The returned cursor is the one of the
+	// next page, zero for the last page.
+	DeadLetters(ctx context.Context, query DeadLetterQuery) ([]DeadLetter, uint64, error)
 
-	// RetryDead enqueues a dead letter as a new job and removes it. A
-	// sequence that is not there answers ErrDeadNotFound.
-	RetryDead(ctx context.Context, seq uint64) error
+	// RetryDead puts the dead letter with the sequence back on its queue as a
+	// new job and removes it, ErrDeadLetterNotFound if it is gone.
+	RetryDead(ctx context.Context, sequence uint64) error
 
-	// DiscardDead removes a dead letter without working it again. A sequence
-	// that is not there answers ErrDeadNotFound.
-	DiscardDead(ctx context.Context, seq uint64) error
+	// DiscardDead removes the dead letter with the sequence for good,
+	// ErrDeadLetterNotFound if it is gone.
+	DiscardDead(ctx context.Context, sequence uint64) error
 
-	// CountDead returns the number of dead letters.
-	CountDead(ctx context.Context) (uint64, error)
+	// CountDead returns how many jobs wait in the dead letter queue.
+	CountDead(ctx context.Context) (int64, error)
+
+	// OnDeadLetter registers a function that is called with the queue of
+	// every job this process moves to the dead letter queue.
+	OnDeadLetter(hook func(queue string))
 
 	// Ready reports whether the broker is ready to serve requests.
 	Ready(ctx context.Context) error

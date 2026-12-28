@@ -55,10 +55,10 @@ func (mr *MockBrokerMockRecorder) Close() *gomock.Call {
 }
 
 // CountDead mocks base method.
-func (m *MockBroker) CountDead(ctx context.Context) (uint64, error) {
+func (m *MockBroker) CountDead(ctx context.Context) (int64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CountDead", ctx)
-	ret0, _ := ret[0].(uint64)
+	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -70,7 +70,7 @@ func (mr *MockBrokerMockRecorder) CountDead(ctx any) *gomock.Call {
 }
 
 // DeadLetters mocks base method.
-func (m *MockBroker) DeadLetters(ctx context.Context, query DeadQuery) ([]DeadLetter, uint64, error) {
+func (m *MockBroker) DeadLetters(ctx context.Context, query DeadLetterQuery) ([]DeadLetter, uint64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "DeadLetters", ctx, query)
 	ret0, _ := ret[0].([]DeadLetter)
@@ -86,17 +86,17 @@ func (mr *MockBrokerMockRecorder) DeadLetters(ctx, query any) *gomock.Call {
 }
 
 // DiscardDead mocks base method.
-func (m *MockBroker) DiscardDead(ctx context.Context, seq uint64) error {
+func (m *MockBroker) DiscardDead(ctx context.Context, sequence uint64) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DiscardDead", ctx, seq)
+	ret := m.ctrl.Call(m, "DiscardDead", ctx, sequence)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DiscardDead indicates an expected call of DiscardDead.
-func (mr *MockBrokerMockRecorder) DiscardDead(ctx, seq any) *gomock.Call {
+func (mr *MockBrokerMockRecorder) DiscardDead(ctx, sequence any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiscardDead", reflect.TypeOf((*MockBroker)(nil).DiscardDead), ctx, seq)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiscardDead", reflect.TypeOf((*MockBroker)(nil).DiscardDead), ctx, sequence)
 }
 
 // Enqueue mocks base method.
@@ -111,6 +111,18 @@ func (m *MockBroker) Enqueue(ctx context.Context, name, id string, payload []byt
 func (mr *MockBrokerMockRecorder) Enqueue(ctx, name, id, payload any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Enqueue", reflect.TypeOf((*MockBroker)(nil).Enqueue), ctx, name, id, payload)
+}
+
+// OnDeadLetter mocks base method.
+func (m *MockBroker) OnDeadLetter(hook func(string)) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "OnDeadLetter", hook)
+}
+
+// OnDeadLetter indicates an expected call of OnDeadLetter.
+func (mr *MockBrokerMockRecorder) OnDeadLetter(hook any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OnDeadLetter", reflect.TypeOf((*MockBroker)(nil).OnDeadLetter), hook)
 }
 
 // Publish mocks base method.
@@ -142,17 +154,17 @@ func (mr *MockBrokerMockRecorder) Ready(ctx any) *gomock.Call {
 }
 
 // RetryDead mocks base method.
-func (m *MockBroker) RetryDead(ctx context.Context, seq uint64) error {
+func (m *MockBroker) RetryDead(ctx context.Context, sequence uint64) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RetryDead", ctx, seq)
+	ret := m.ctrl.Call(m, "RetryDead", ctx, sequence)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RetryDead indicates an expected call of RetryDead.
-func (mr *MockBrokerMockRecorder) RetryDead(ctx, seq any) *gomock.Call {
+func (mr *MockBrokerMockRecorder) RetryDead(ctx, sequence any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RetryDead", reflect.TypeOf((*MockBroker)(nil).RetryDead), ctx, seq)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RetryDead", reflect.TypeOf((*MockBroker)(nil).RetryDead), ctx, sequence)
 }
 
 // Subscribe mocks base method.

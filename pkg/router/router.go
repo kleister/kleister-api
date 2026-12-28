@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"os"
 	"path"
 	"time"
 
@@ -173,6 +174,27 @@ func Server(
 				broker,
 			)
 
+			operations, err := v1.LoadOperations(swagger)
+
+			if err != nil {
+				slog.Error(
+					"Failed to load the authorization of the openapi spec",
+					slog.Any("error", err),
+					slog.String("version", "v1"),
+				)
+
+				os.Exit(1)
+			}
+
+			authorizer := apiv1.Authorizer(
+				operations,
+				path.Join(
+					cfg.Server.Root,
+					"api",
+					"v1",
+				),
+			)
+
 			v1.HandlerWithOptions(apiv1, v1.ChiServerOptions{
 				BaseRouter: r.With(cgmw.OapiRequestValidatorWithOptions(
 					swagger,
@@ -193,7 +215,7 @@ func Server(
 					},
 				)),
 				Middlewares: []v1.MiddlewareFunc{
-					apiv1.Authorize,
+					authorizer.Middleware,
 				},
 				ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 					apiv1.RenderNotify(w, r, v1.Notification{

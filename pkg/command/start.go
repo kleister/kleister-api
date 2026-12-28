@@ -225,7 +225,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		}
 	}
 
-	registry.Registry.MustRegister(queue.NewCollector(registry.Namespace, broker))
+	registry.Registry.MustRegister(queue.NewDeadLetterMetrics(registry.Namespace, broker))
 
 	gr := run.Group{}
 	setupReload(registry, &gr)

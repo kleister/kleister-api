@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"mime/multipart"
 	"net/http"
-	"path"
 	"strings"
 	"time"
 
@@ -22,7 +21,6 @@ import (
 	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
-	"github.com/kleister/kleister-api/pkg/queue"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/upload"
@@ -52,32 +50,19 @@ func New(
 	issuers []authn.Issuer,
 	uploads upload.Upload,
 	storage *store.Store,
-	broker queue.Broker,
+	jobs DeadLetterQueue,
 ) *API {
-	routes, err := Routes()
-
-	if err != nil {
-		// The contract is embedded, an operation without a rule is a build
-		// error that the tests catch, never a state to serve in.
-		slog.Error(
-			"Failed to read the authorization rules",
-			slog.Any("error", err),
-		)
-	}
-
 	return &API{
-		config:      cfg,
-		registry:    registry,
-		identity:    identity,
-		issuers:     issuers,
-		admins:      authn.AdminsFrom(cfg),
-		linked:      authn.NewCache[*model.User](5*time.Second, time.Now),
-		uploads:     uploads,
-		storage:     storage,
-		broker:      broker,
-		authorizer:  newAuthorizer(routes),
-		checkErrors: newCheckErrors(registry),
-		base:        path.Join("/", cfg.Server.Root, "api", "v1"),
+		config:   cfg,
+		registry: registry,
+		failures: authzFailures(registry),
+		identity: identity,
+		issuers:  issuers,
+		admins:   authn.AdminsFrom(cfg),
+		linked:   authn.NewCache[*model.User](5*time.Second, time.Now),
+		uploads:  uploads,
+		storage:  storage,
+		jobs:     jobs,
 	}
 }
 
@@ -85,17 +70,14 @@ func New(
 type API struct {
 	config   *config.Config
 	registry *metrics.Metrics
+	failures *prometheus.CounterVec
 	identity *authn.Authenticator
 	issuers  []authn.Issuer
 	admins   authn.Admins
 	linked   *authn.Cache[*model.User]
 	uploads  upload.Upload
 	storage  *store.Store
-	broker   queue.Broker
-
-	authorizer  *authorizer
-	checkErrors *prometheus.CounterVec
-	base        string
+	jobs     DeadLetterQueue
 }
 
 // RenderNotify is a helper to set a correct status for notifications.

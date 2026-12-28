@@ -448,6 +448,10 @@ func (a *API) ListModGroups(w http.ResponseWriter, r *http.Request, _ UserID, pa
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load mod groups",
 			slog.Any("error", err),
@@ -786,6 +790,10 @@ func (a *API) ListModUsers(w http.ResponseWriter, r *http.Request, _ UserID, par
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load mod users",
 			slog.Any("error", err),

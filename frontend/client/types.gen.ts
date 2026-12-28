@@ -430,17 +430,17 @@ export type Validation = {
 /**
  * DeadLetter
  *
- * Model to represent a job that failed for good, never with its payload
+ * A job of the queue that could not be worked, without its payload
  */
 export type DeadLetter = {
-  readonly sequence?: number
-  readonly queue?: string
-  readonly error?: string
-  readonly reason?: string
-  readonly attempts?: number
-  readonly failed_at?: string
-  readonly trace_id?: string
-  readonly size?: number
+  sequence: number
+  queue: string
+  error: string
+  attempts: number
+  failed_at: string
+  trace_id?: string
+  message_id?: string
+  size: number
 }
 
 /**
@@ -798,7 +798,7 @@ export type ServiceAccountParam = string
 export type AccessTokenParam = string
 
 /**
- * The sequence of a job in the dead letter queue
+ * The sequence of a dead letter
  */
 export type DeadLetterParam = number
 
@@ -7247,6 +7247,10 @@ export type ListDeadLettersData = {
 
 export type ListDeadLettersErrors = {
   /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
    * User is not authorized
    */
   403: Notification
@@ -7278,7 +7282,7 @@ export type DiscardDeadLetterData = {
   body?: never
   path: {
     /**
-     * The sequence of a job in the dead letter queue
+     * The sequence of a dead letter
      */
     sequence: number
   }
@@ -7318,7 +7322,7 @@ export type RetryDeadLetterData = {
   body?: never
   path: {
     /**
-     * The sequence of a job in the dead letter queue
+     * The sequence of a dead letter
      */
     sequence: number
   }

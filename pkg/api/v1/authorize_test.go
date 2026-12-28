@@ -3,10 +3,13 @@ package v1
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/kleister/kleister-api/pkg/metrics"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"path/filepath"
 	"testing"
 
@@ -23,6 +26,40 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+// loadRule runs a raw x-authz value through the loader of the contract.
+func loadRule(raw any) (Rule, error) {
+	spec := &openapi3.T{Paths: openapi3.NewPaths()}
+	spec.Paths.Set("/things/{pack_id}/{mod_id}", &openapi3.PathItem{
+		Get: &openapi3.Operation{
+			OperationID: "ListThings",
+			Extensions:  map[string]any{"x-authz": raw},
+		},
+	})
+
+	operations, err := LoadOperations(spec)
+
+	if err != nil {
+		return Rule{}, err
+	}
+
+	op, _ := operations.Lookup(http.MethodGet, "/things/{pack_id}/{mod_id}")
+
+	return op.Rule, nil
+}
+
+// authorizerOf builds the middleware of the contract for the fixture.
+func authorizerOf(t *testing.T, api *API, base string) MiddlewareFunc {
+	t.Helper()
+
+	spec, err := GetSpec()
+	require.NoError(t, err)
+
+	operations, err := LoadOperations(spec)
+	require.NoError(t, err)
+
+	return api.Authorizer(operations, base).Middleware
+}
+
 func TestEveryOperationDeclaresItsAuthorization(t *testing.T) {
 	spec, err := GetSpec()
 	require.NoError(t, err)
@@ -33,13 +70,13 @@ func TestEveryOperationDeclaresItsAuthorization(t *testing.T) {
 		operations += len(item.Operations())
 	}
 
-	routes, err := RoutesOf(spec)
+	routes, err := LoadOperations(spec)
 	require.NoError(t, err)
 	require.Len(t, routes, operations)
 
 	for _, route := range routes {
-		require.NotEmpty(t, route.OperationID)
-		require.NotEmpty(t, route.Rule.Kind(), route.OperationID)
+		require.NotEmpty(t, route.ID)
+		require.NotEmpty(t, route.Rule.Kind(), route.ID)
 	}
 }
 
@@ -51,7 +88,7 @@ func TestOperationWithoutRuleFails(t *testing.T) {
 		for _, operation := range item.Operations() {
 			delete(operation.Extensions, "x-authz")
 
-			_, err := RoutesOf(spec)
+			_, err := LoadOperations(spec)
 			require.ErrorContains(t, err, operation.OperationID)
 
 			return
@@ -73,12 +110,12 @@ func TestMalformedRulesFail(t *testing.T) {
 
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := parseRule("Op", raw)
+			_, err := loadRule(raw)
 			require.Error(t, err)
 		})
 	}
 
-	rule, err := parseRule("Op", map[string]any{
+	rule, err := loadRule(map[string]any{
 		"relation": "admin",
 		"object":   "pack:{pack_id}",
 		"also":     []any{map[string]any{"relation": "user", "object": "mod:{mod_id}"}},
@@ -96,7 +133,7 @@ func TestRulePathParametersExistInPath(t *testing.T) {
 		},
 	})
 
-	_, err := RoutesOf(spec)
+	_, err := LoadOperations(spec)
 	require.ErrorContains(t, err, "pack_id")
 }
 
@@ -107,6 +144,10 @@ type authzFixture struct {
 	checker *authz.MockChecker
 	broker  *queue.MockBroker
 	api     *API
+
+	// operations is the table the middleware of the fixture enforces, a test
+	// may change the rule of an operation.
+	operations Operations
 }
 
 func newAuthzFixture(t *testing.T, root string) *authzFixture {
@@ -166,16 +207,24 @@ func newAuthzFixture(t *testing.T, root string) *authzFixture {
 		})
 	})
 
+	spec, err := GetSpec()
+	require.NoError(t, err)
+
+	operations, err := LoadOperations(spec)
+	require.NoError(t, err)
+
+	authorizer := api.Authorizer(operations, path.Join(root, "api", "v1"))
+
 	mux.Route(root, func(r chi.Router) {
 		r.Route("/api/v1", func(r chi.Router) {
 			HandlerWithOptions(Unimplemented{}, ChiServerOptions{
 				BaseRouter:  r,
-				Middlewares: []MiddlewareFunc{api.Authorize},
+				Middlewares: []MiddlewareFunc{authorizer.Middleware},
 			})
 		})
 	})
 
-	return &authzFixture{handler: mux, checker: checker, broker: broker, api: api}
+	return &authzFixture{handler: mux, checker: checker, broker: broker, api: api, operations: operations}
 }
 
 func TestAuthorizeAnswers(t *testing.T) {
@@ -194,7 +243,7 @@ func TestAuthorizeAnswers(t *testing.T) {
 		}
 	}{
 		{name: "public without user", method: http.MethodGet, path: "/auth/config", status: http.StatusNotImplemented},
-		{name: "authenticated without user", method: http.MethodGet, path: "/profile/self", status: http.StatusForbidden},
+		{name: "authenticated without user", method: http.MethodGet, path: "/profile/self", status: http.StatusUnauthorized},
 		{name: "authenticated with user", method: http.MethodGet, path: "/profile/self", user: "user", status: http.StatusNotImplemented},
 		{name: "list is the handlers business", method: http.MethodGet, path: "/packs", user: "user", status: http.StatusNotImplemented},
 		{name: "listing is open to a user", method: http.MethodGet, path: "/groups", user: "user", status: http.StatusNotImplemented},
@@ -289,7 +338,7 @@ func TestAuthorizeLoadsRecordsForTheHandler(t *testing.T) {
 	HandlerWithOptions(recordServer{seen: func(ctx context.Context) {
 		seen = fixture.api.BuildFromContext(ctx)
 		require.NotNil(t, fixture.api.PackFromContext(ctx))
-	}}, ChiServerOptions{BaseRouter: mux, BaseURL: "/api/v1", Middlewares: []MiddlewareFunc{fixture.api.Authorize}})
+	}}, ChiServerOptions{BaseRouter: mux, BaseURL: "/api/v1", Middlewares: []MiddlewareFunc{authorizerOf(t, fixture.api, "/api/v1")}})
 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/packs/pack1/builds/build1", nil))
@@ -311,23 +360,26 @@ func (s recordServer) ShowBuild(w http.ResponseWriter, r *http.Request, _ PackID
 }
 
 func TestSessionRuleIsParsed(t *testing.T) {
-	rule, err := parseRule("Op", map[string]any{"authenticated": true, "session": true})
+	rule, err := loadRule(map[string]any{"authenticated": true, "session": true})
 	require.NoError(t, err)
 	require.True(t, rule.Session)
 
-	_, err = parseRule("Op", map[string]any{"public": true, "session": true})
+	_, err = loadRule(map[string]any{"public": true, "session": true})
 	require.Error(t, err)
 }
 
 func TestCredentialOperationsAreSessionOnly(t *testing.T) {
-	routes, err := Routes()
+	spec, err := GetSpec()
+	require.NoError(t, err)
+
+	routes, err := LoadOperations(spec)
 	require.NoError(t, err)
 
 	session := []string{}
 
 	for _, route := range routes {
 		if route.Rule.Session {
-			session = append(session, route.OperationID)
+			session = append(session, route.ID)
 		}
 	}
 
@@ -349,7 +401,7 @@ func TestDeniedRelationLooksLikeAMissingRecord(t *testing.T) {
 	fixture.handler.ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusNotFound, rec.Code)
-	require.Contains(t, rec.Body.String(), "Failed to find pack")
+	require.Contains(t, rec.Body.String(), "Failed to find the resource")
 }
 
 // every check of a rule, the ones of also included, must decide, and an
@@ -371,9 +423,7 @@ func TestAlsoChecksAreAllEnforced(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			fixture := newAuthzFixture(t, "/")
-			fixture.api.authorizer.routes["GET /packs/{pack_id}"] = Route{
-				Method: "GET", Path: "/packs/{pack_id}", OperationID: "ShowPack", Rule: rule,
-			}
+			fixture.operations["GET /packs/{pack_id}"].Rule = rule
 
 			gomock.InOrder(
 				fixture.checker.EXPECT().Check(gomock.Any(), "user:u2", "user", "pack:pack1").Return(tc.first, nil),
@@ -393,10 +443,9 @@ func TestAlsoChecksAreAllEnforced(t *testing.T) {
 
 func TestCheckErrorsAreCountedWithTheNamespace(t *testing.T) {
 	registry := metrics.New(metrics.WithNamespace("kleister_api"))
-	counter := newCheckErrors(registry)
+	counter := authzFailures(registry)
 
-	api := &API{checkErrors: counter}
-	api.countCheckError("user")
+	counter.WithLabelValues("user").Inc()
 
 	require.Equal(t, 1.0, testutil.ToFloat64(counter.WithLabelValues("user")))
 
@@ -409,4 +458,21 @@ func TestCheckErrorsAreCountedWithTheNamespace(t *testing.T) {
 	}
 
 	require.Contains(t, names, "kleister_api_authz_check_errors_total")
+}
+
+func TestListingAnswersUnavailableWhenTheBackendFails(t *testing.T) {
+	failures := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "failures"}, []string{"relation"})
+	api := &API{failures: failures}
+
+	res := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/packs", nil)
+
+	require.False(t, api.undecidable(res, req, errors.New("database is gone")))
+	require.Equal(t, float64(0), testutil.ToFloat64(failures.WithLabelValues("list")))
+
+	err := fmt.Errorf("%w: %w", authz.ErrUndecidable, errors.New("down"))
+
+	require.True(t, api.undecidable(res, req, err))
+	require.Equal(t, http.StatusServiceUnavailable, res.Code)
+	require.Equal(t, float64(1), testutil.ToFloat64(failures.WithLabelValues("list")))
 }

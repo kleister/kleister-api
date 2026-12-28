@@ -10,8 +10,6 @@ import (
 
 	v1 "github.com/kleister/kleister-api/pkg/api/v1"
 	"github.com/kleister/kleister-api/pkg/command/common"
-	"github.com/kleister/kleister-api/pkg/command/flags"
-	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/spf13/cobra"
 )
 
@@ -19,10 +17,9 @@ var (
 	routesCmd = &cobra.Command{
 		Use:   "routes",
 		Short: "Print the routes of the API",
-		Long: `Prints every operation of the API contract with its method, path,
-operation id and what it requires: public, authenticated, or the relation to
-an object (x-authz). The listing is built from the embedded contract, the
-same one the server routes and authorizes by.`,
+		Long: `Prints every route of the API with its operation and the authorization rule
+(x-authz) that protects it. The list is built from the same OpenAPI contract
+the server registers its routes from, so it cannot drift from what is served.`,
 		Run:  routesAction,
 		Args: cobra.NoArgs,
 	}
@@ -31,43 +28,67 @@ same one the server routes and authorizes by.`,
 func init() {
 	rootCmd.AddCommand(routesCmd)
 
-	flags.Server(routesCmd, config.Defaults())
-	routesCmd.Flags().String("format", "table", "Output format, either table or json")
+	routesCmd.Flags().String("format", "table", "Output format, table or json")
 }
 
-// routeRow is a line of the route listing.
-type routeRow struct {
-	Method         string `json:"method"`
-	Path           string `json:"path"`
-	OperationID    string `json:"operation_id"`
-	Authentication string `json:"authentication"`
-}
+func routesAction(cmd *cobra.Command, _ []string) {
+	format, _ := cmd.Flags().GetString("format")
 
-func routesAction(ccmd *cobra.Command, _ []string) {
-	format, _ := ccmd.Flags().GetString("format")
-
-	routes, err := v1.Routes()
+	spec, err := v1.GetSpec()
 
 	if err != nil {
-		common.Fail(err, "Failed to read the routes")
+		common.Fail(err, "Failed to load the openapi spec")
 	}
 
-	if err := writeRoutes(ccmd.OutOrStdout(), format, cfg.Server.Root, routes); err != nil {
+	operations, err := v1.LoadOperations(spec)
+
+	if err != nil {
+		common.Fail(err, "Failed to load the authorization of the openapi spec")
+	}
+
+	base := path.Join(cfg.Server.Root, "api", "v1")
+
+	if err := printRoutes(cmd.OutOrStdout(), operations, base, format); err != nil {
 		common.Fail(err, "Failed to print the routes")
 	}
 }
 
-// writeRoutes prints the routes below the root of the server.
-func writeRoutes(w io.Writer, format, root string, routes []v1.Route) error {
-	rows := make([]routeRow, 0, len(routes))
+// route is one line of the routes output.
+type route struct {
+	Method         string   `json:"method"`
+	Path           string   `json:"path"`
+	Operation      string   `json:"operation"`
+	Authentication string   `json:"authentication"`
+	Relation       string   `json:"relation,omitempty"`
+	Object         string   `json:"object,omitempty"`
+	List           string   `json:"list,omitempty"`
+	Tags           []string `json:"tags,omitempty"`
+}
 
-	for _, route := range routes {
-		rows = append(rows, routeRow{
-			Method:         strings.ToUpper(route.Method),
-			Path:           path.Join("/", root, "api", "v1", route.Path),
-			OperationID:    route.OperationID,
-			Authentication: route.Rule.Kind(),
-		})
+func printRoutes(w io.Writer, operations v1.Operations, base, format string) error {
+	routes := make([]route, 0, len(operations))
+
+	for _, op := range operations.Sorted() {
+		item := route{
+			Method:    op.Method,
+			Path:      path.Join(base, op.Path),
+			Operation: op.ID,
+			Tags:      op.Tags,
+			List:      op.Rule.List,
+		}
+
+		switch {
+		case op.Rule.Public:
+			item.Authentication = "public"
+		case op.Rule.Authenticated:
+			item.Authentication = "authenticated"
+		default:
+			item.Authentication = op.Rule.Relation + " " + op.Rule.Object
+			item.Relation = op.Rule.Relation
+			item.Object = op.Rule.Object
+		}
+
+		routes = append(routes, item)
 	}
 
 	switch format {
@@ -75,18 +96,32 @@ func writeRoutes(w io.Writer, format, root string, routes []v1.Route) error {
 		encoder := json.NewEncoder(w)
 		encoder.SetIndent("", "  ")
 
-		return encoder.Encode(rows)
+		return encoder.Encode(routes)
 	case "table":
 		table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
-		_, _ = fmt.Fprintln(table, "METHOD\tPATH\tOPERATION\tAUTHENTICATION")
+		_, _ = fmt.Fprintln(table, "METHOD\tPATH\tOPERATION\tAUTHENTICATION\tTAGS")
 
-		for _, row := range rows {
-			_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", row.Method, row.Path, row.OperationID, row.Authentication)
+		for _, item := range routes {
+			authentication := item.Authentication
+
+			if item.List != "" {
+				authentication += " (list " + item.List + ")"
+			}
+
+			_, _ = fmt.Fprintf(
+				table,
+				"%s\t%s\t%s\t%s\t%s\n",
+				item.Method,
+				item.Path,
+				item.Operation,
+				authentication,
+				strings.Join(item.Tags, ","),
+			)
 		}
 
 		return table.Flush()
+	default:
+		return fmt.Errorf("unknown format %q, use table or json", format)
 	}
-
-	return fmt.Errorf("unknown format %q, use table or json", format)
 }

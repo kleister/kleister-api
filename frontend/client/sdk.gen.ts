@@ -3123,9 +3123,9 @@ export const createServiceAccount = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Fetch all jobs of the dead letter queue
+ * Fetch all dead letters of the job queue
  *
- * Sorted by sequence or failed_at (the default) the page is read from the queue directly. A sort by queue or attempts is done in memory over the newest 5000 jobs only.
+ * Without a sort or with the sort failed_at the queue is read in the order the jobs failed, oldest first or newest first by order, and a page reads no more than the entries it skips and returns. Any other sort (queue, attempts) loads at most the first 5000 entries of the queue into memory, sorts them and pages them, the total is then the number of entries loaded.
  */
 export const listDeadLetters = <ThrowOnError extends boolean = false>(
   options?: Options<ListDeadLettersData, ThrowOnError>
@@ -3148,7 +3148,7 @@ export const listDeadLetters = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Discard a job of the dead letter queue
+ * Discard a dead letter for good
  */
 export const discardDeadLetter = <ThrowOnError extends boolean = false>(
   options: Options<DiscardDeadLetterData, ThrowOnError>
@@ -3171,7 +3171,7 @@ export const discardDeadLetter = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Enqueue a job of the dead letter queue again
+ * Put a dead letter back on its queue as a new job
  */
 export const retryDeadLetter = <ThrowOnError extends boolean = false>(
   options: Options<RetryDeadLetterData, ThrowOnError>

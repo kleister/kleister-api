@@ -11,6 +11,12 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 )
 
+// undecidable marks the failure of an authorization read as one the caller
+// must answer with "unavailable" instead of an empty result.
+func undecidable(err error) error {
+	return fmt.Errorf("%w: %w", authz.ErrUndecidable, err)
+}
+
 // permTiers lists the relation names that make up an object's permission
 // hierarchy, highest tier first.
 var permTiers = []string{model.OwnerPerm, model.AdminPerm, model.UserPerm}
@@ -76,7 +82,7 @@ func authzDirectAssignments(ctx context.Context, checker authz.Checker, object s
 	tuples, err := checker.Read(ctx, object, permTiers...)
 
 	if err != nil {
-		return nil, err
+		return nil, undecidable(err)
 	}
 
 	out := make(map[string]authzAssignment, len(tuples))
@@ -116,7 +122,7 @@ func authzSubjectAssignments(ctx context.Context, checker authz.Checker, objectT
 	tuples, err := checker.ReadByUser(ctx, subject, objectType, permTiers...)
 
 	if err != nil {
-		return nil, err
+		return nil, undecidable(err)
 	}
 
 	out := make(map[string]authzAssignment, len(tuples))

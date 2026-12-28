@@ -2701,8 +2701,14 @@ paths:
 
   /admin/dead-letters:
     get:
-      summary: "Fetch all jobs of the dead letter queue"
-      description: "Sorted by sequence or failed_at (the default) the page is read from the queue directly. A sort by queue or attempts is done in memory over the newest 5000 jobs only."
+      summary: "Fetch all dead letters of the job queue"
+      description: >-
+        Without a sort or with the sort failed_at the queue is read in the order
+        the jobs failed, oldest first or newest first by order, and a page reads
+        no more than the entries it skips and returns. Any other sort (queue,
+        attempts) loads at most the first 5000 entries of the queue into
+        memory, sorts them and pages them, the total is then the number of
+        entries loaded.
       operationId: "ListDeadLetters"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
@@ -2715,6 +2721,8 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/DeadLettersResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "500":
@@ -2722,7 +2730,7 @@ paths:
 
   /admin/dead-letters/{sequence}:
     delete:
-      summary: "Discard a job of the dead letter queue"
+      summary: "Discard a dead letter for good"
       operationId: "DiscardDeadLetter"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
@@ -2741,7 +2749,7 @@ paths:
 
   /admin/dead-letters/{sequence}/retry:
     post:
-      summary: "Enqueue a job of the dead letter queue again"
+      summary: "Put a dead letter back on its queue as a new job"
       operationId: "RetryDeadLetter"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
@@ -2943,13 +2951,13 @@ components:
     DeadLetterParam:
       in: "path"
       name: "sequence"
-      description: "The sequence of a job in the dead letter queue"
+      description: "The sequence of a dead letter"
       schema:
         type: "integer"
         format: "int64"
+        minimum: 1
       required: true
       x-example: 1
-      x-go-name: "DeadLetterSequence"
 
   requestBodies:
     UpdateProfileBody:
@@ -5857,36 +5865,36 @@ components:
 
     DeadLetter:
       title: "DeadLetter"
-      description: "Model to represent a job that failed for good, never with its payload"
+      description: "A job of the queue that could not be worked, without its payload"
       type: "object"
+      required:
+        - "sequence"
+        - "queue"
+        - "error"
+        - "attempts"
+        - "failed_at"
+        - "size"
       properties:
         sequence:
           type: "integer"
           format: "int64"
-          readOnly: true
         queue:
           type: "string"
-          readOnly: true
         error:
           type: "string"
-          readOnly: true
-        reason:
-          type: "string"
-          readOnly: true
         attempts:
           type: "integer"
-          readOnly: true
         failed_at:
           type: "string"
           format: "date-time"
-          readOnly: true
-          x-go-name: "FailedAt"
         trace_id:
           type: "string"
-          readOnly: true
+          x-omitempty: true
           x-go-name: "TraceID"
+        message_id:
+          type: "string"
+          x-omitempty: true
+          x-go-name: "MessageID"
         size:
           type: "integer"
-          readOnly: true
-
-...
+          format: "int64"

@@ -2,90 +2,75 @@ package v1
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"path"
 	"regexp"
-	"slices"
+	"sort"
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/render"
+	"github.com/kleister/kleister-api/pkg/authz"
 	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
-	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// Every operation of the OpenAPI contract declares what it needs in `x-authz`,
-// and nothing else decides about a request:
-//
-//	x-authz: {relation: admin, object: "pack:{pack_id}"}   a relation to a record of the path
-//	x-authz: {relation: admin, object: "platform:kleister"} platform admins
-//	x-authz: {authenticated: true}                          any signed in user
-//	x-authz: {authenticated: true, list: pack}              a list the handler scopes
-//	x-authz: {public: true}                                 anyone, without credentials
-//	x-authz: {relation: .., object: .., also: [{relation: .., object: ..}]}
-//	                                                        more relations that all must hold
-//	x-authz: {..., session: true}                           sessions only, access tokens get 403
-//
-// {name} is a path parameter of the operation. The records of the path
-// (`{minecraft_id}`, `{pack_id}`, ...) are loaded into the request context for
-// the handler, a missing one answers 404, and so does a relation the user
-// lacks (platform rules answer 403). Anything that cannot be decided (no
-// rule, unknown route, missing user, backend down) never lets a request
-// through. A test fails for an operation without a rule.
+// ExtensionAuthz is the name of the OpenAPI operation extension that carries
+// the authorization rule of an operation.
+const ExtensionAuthz = "x-authz"
 
-const (
-	// platformType is the object type of the rules for platform admins, the
-	// admin flag of the signed in user answers them.
-	platformType = "platform"
+// PlatformObject is the object of the rules that only platform admins pass.
+const PlatformObject = "platform:kleister"
 
-	// platformName is the one object of the platform type.
-	platformName = "kleister"
+var (
+	// ErrNoAuthz is returned for an operation without an x-authz rule.
+	ErrNoAuthz = errors.New("operation has no x-authz rule")
+
+	// ErrInvalidAuthz is returned for an x-authz rule that is not valid.
+	ErrInvalidAuthz = errors.New("operation has an invalid x-authz rule")
+
+	paramPattern = regexp.MustCompile(`\{([a-z_]+)\}`)
 )
 
-// Rule is the parsed x-authz of an operation.
+// Check is a single relation that the principal must hold on an object. The
+// object may reference path parameters like "project:{project_id}".
+type Check struct {
+	Relation string `json:"relation"`
+	Object   string `json:"object"`
+}
+
+// Rule is the authorization rule of one operation as written in x-authz.
 type Rule struct {
-	// Public is an operation anyone may call without credentials.
-	Public bool
+	// Public operations need neither authentication nor authorization.
+	Public bool `json:"public,omitempty"`
 
-	// Authenticated is an operation every signed in user may call.
-	Authenticated bool
+	// Authenticated operations need a known principal and nothing more, the
+	// handler scopes what the principal gets to see.
+	Authenticated bool `json:"authenticated,omitempty"`
 
-	// List names the type of records a list operation returns, the handler
-	// scopes the result to what the user may see.
-	List string
+	// List names the object type a handler scopes its list to.
+	List string `json:"list,omitempty"`
 
-	// Relation and Object are what the signed in user needs, Object is
-	// "<type>:{path_param}" or "platform:kleister".
-	Relation string
-	Object   string
+	// Relation and Object are the check the principal has to pass.
+	Relation string `json:"relation,omitempty"`
+	Object   string `json:"object,omitempty"`
 
-	// Also are further relations that must hold after the first one.
-	Also []Check
+	// Also lists further checks that must hold as well.
+	Also []Check `json:"also,omitempty"`
 
 	// Session operations are for interactive sessions only, an access token
-	// is refused there with 403. They are the ones that hand out or manage
-	// credentials.
-	Session bool
+	// is refused. They are the ones that hand out credentials.
+	Session bool `json:"session,omitempty"`
 }
 
-// Check is a single relation to an object.
-type Check struct {
-	Relation string
-	Object   string
-}
-
-// Platform tells whether the rule asks for a platform admin.
-func (r Rule) Platform() bool {
-	return strings.HasPrefix(r.Object, platformType+":")
-}
-
-// Kind describes the rule for humans and the route listing.
+// Kind describes the rule for people, as the routes command shows it.
 func (r Rule) Kind() string {
 	switch {
 	case r.Public:
@@ -99,214 +84,219 @@ func (r Rule) Kind() string {
 	}
 }
 
-// Route is one operation of the contract with its rule.
-type Route struct {
-	Method      string
-	Path        string
-	OperationID string
-	Rule        Rule
-}
-
-// operationTypes are the record types a rule may name and their relations.
-var operationTypes = map[string][]string{
-	"pack":    {model.OwnerPerm, model.AdminPerm, model.UserPerm},
-	"mod":     {model.OwnerPerm, model.AdminPerm, model.UserPerm},
-	"build":   {model.OwnerPerm, model.AdminPerm, model.UserPerm},
-	"version": {model.OwnerPerm, model.AdminPerm, model.UserPerm},
-	"group":   {model.OwnerPerm, model.AdminPerm, model.UserPerm},
-}
-
-var (
-	objectPattern = regexp.MustCompile(`^([a-z]+):(\{([a-z_]+)\}|[a-z]+)$`)
-)
-
-// parseRule reads the x-authz extension of an operation.
-func parseRule(operationID string, raw any) (Rule, error) {
-	values, ok := raw.(map[string]any)
-
-	if !ok {
-		return Rule{}, fmt.Errorf("operation %s has no x-authz", operationID)
-	}
-
-	known := []string{"public", "authenticated", "list", "relation", "object", "also", "session"}
-
-	for key := range values {
-		if !slices.Contains(known, key) {
-			return Rule{}, fmt.Errorf("operation %s has the unknown x-authz key %s", operationID, key)
-		}
-	}
-
-	rule := Rule{}
-
-	rule.Public, _ = values["public"].(bool)
-	rule.Authenticated, _ = values["authenticated"].(bool)
-	rule.List, _ = values["list"].(string)
-	rule.Relation, _ = values["relation"].(string)
-	rule.Object, _ = values["object"].(string)
-	rule.Session, _ = values["session"].(bool)
-
-	if raw, ok := values["also"]; ok {
-		items, ok := raw.([]any)
-
-		if !ok {
-			return Rule{}, fmt.Errorf("operation %s has an x-authz also that is no list", operationID)
-		}
-
-		for _, item := range items {
-			entry, ok := item.(map[string]any)
-
-			if !ok {
-				return Rule{}, fmt.Errorf("operation %s has an x-authz also entry that is no rule", operationID)
-			}
-
-			check := Check{}
-
-			check.Relation, _ = entry["relation"].(string)
-			check.Object, _ = entry["object"].(string)
-
-			if err := validateCheck(operationID, check.Relation, check.Object); err != nil {
-				return Rule{}, err
-			}
-
-			rule.Also = append(rule.Also, check)
-		}
-	}
-
-	switch {
-	case rule.Public:
-		if rule.Session {
-			return Rule{}, fmt.Errorf("operation %s is public and cannot be session only", operationID)
-		}
-
-		if rule.Authenticated || rule.Relation != "" || rule.Object != "" || len(rule.Also) > 0 {
-			return Rule{}, fmt.Errorf("operation %s mixes a public x-authz with more", operationID)
-		}
-	case rule.Authenticated:
-		if rule.Relation != "" || rule.Object != "" || len(rule.Also) > 0 {
-			return Rule{}, fmt.Errorf("operation %s mixes an authenticated x-authz with a relation", operationID)
-		}
-	default:
-		if err := validateCheck(operationID, rule.Relation, rule.Object); err != nil {
-			return Rule{}, err
-		}
-	}
-
-	if rule.List != "" && !rule.Authenticated {
-		return Rule{}, fmt.Errorf("operation %s has a list without authenticated", operationID)
-	}
-
-	return rule, nil
-}
-
-func validateCheck(operationID, relation, object string) error {
-	match := objectPattern.FindStringSubmatch(object)
-
-	if relation == "" || match == nil {
-		return fmt.Errorf("operation %s has an incomplete x-authz relation or object", operationID)
-	}
-
-	if match[1] == platformType {
-		if match[3] != "" || match[2] != platformName || relation != model.AdminPerm {
-			return fmt.Errorf("operation %s may only ask for admin of platform:%s", operationID, platformName)
-		}
-
+// Checks returns all checks of the rule, the main one first.
+func (r Rule) checks() []Check {
+	if r.Relation == "" {
 		return nil
 	}
 
-	relations, ok := operationTypes[match[1]]
+	return append([]Check{{Relation: r.Relation, Object: r.Object}}, r.Also...)
+}
 
-	if !ok || match[3] == "" {
-		return fmt.Errorf("operation %s names the object %s that is not a record of the path", operationID, object)
+func (r Rule) validate() error {
+	kinds := 0
+
+	if r.Public {
+		kinds++
+
+		if r.Session {
+			return fmt.Errorf("%w: a public operation has no session", ErrInvalidAuthz)
+		}
 	}
 
-	if !slices.Contains(relations, relation) {
-		return fmt.Errorf("operation %s names the unknown relation %s of %s", operationID, relation, match[1])
+	if r.Authenticated {
+		kinds++
+	}
+
+	if r.Relation != "" || r.Object != "" {
+		kinds++
+
+		if r.Relation == "" || r.Object == "" {
+			return fmt.Errorf("%w: relation and object belong together", ErrInvalidAuthz)
+		}
+	}
+
+	if kinds != 1 {
+		return fmt.Errorf("%w: exactly one of public, authenticated or relation with object", ErrInvalidAuthz)
+	}
+
+	if r.List != "" && !r.Authenticated {
+		return fmt.Errorf("%w: list needs authenticated", ErrInvalidAuthz)
+	}
+
+	for _, c := range r.checks() {
+		if !strings.Contains(c.Object, ":") {
+			return fmt.Errorf("%w: object %q is no type:id", ErrInvalidAuthz, c.Object)
+		}
 	}
 
 	return nil
 }
 
-// RoutesOf lists the operations of the contract with their rules, sorted by
-// path and method. An operation without a valid x-authz is an error.
-func RoutesOf(spec *openapi3.T) ([]Route, error) {
-	routes := []Route{}
+// Operation is one operation of the contract with its authorization rule.
+type Operation struct {
+	ID     string
+	Method string
+	Path   string
+	Public bool
+	Rule   Rule
+	Tags   []string
 
-	for pattern, item := range spec.Paths.Map() {
-		for method, operation := range item.Operations() {
-			rule, err := parseRule(operation.OperationID, operation.Extensions["x-authz"])
+	// Params are the path parameters in the order of the path.
+	Params []string
+}
+
+// mutatingReads are operations that change state although they are GETs.
+var mutatingReads = map[string]bool{}
+
+// readOnly reports whether the operation only reads, which is what a token
+// with the read scope may do.
+func (o *Operation) readOnly() bool {
+	if mutatingReads[o.ID] {
+		return false
+	}
+
+	return o.Method == http.MethodGet || o.Method == http.MethodHead
+}
+
+// Operations is the route table of the contract keyed by "METHOD /path".
+type Operations map[string]*Operation
+
+// Lookup returns the operation of a method and a path of the contract.
+func (o Operations) Lookup(method, route string) (*Operation, bool) {
+	op, ok := o[strings.ToUpper(method)+" "+route]
+
+	return op, ok
+}
+
+// Sorted returns the operations ordered by path and method.
+func (o Operations) Sorted() []*Operation {
+	result := make([]*Operation, 0, len(o))
+
+	for _, op := range o {
+		result = append(result, op)
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Path != result[j].Path {
+			return result[i].Path < result[j].Path
+		}
+
+		return result[i].Method < result[j].Method
+	})
+
+	return result
+}
+
+// LoadOperations reads the operations and their x-authz rules from the
+// contract. It fails if an operation has no valid rule, so that no route can
+// exist without an authorization decision.
+func LoadOperations(spec *openapi3.T) (Operations, error) {
+	result := Operations{}
+
+	for route, item := range spec.Paths.Map() {
+		for method, op := range item.Operations() {
+			raw, ok := op.Extensions[ExtensionAuthz]
+
+			if !ok {
+				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrNoAuthz)
+			}
+
+			encoded, err := json.Marshal(raw)
 
 			if err != nil {
+				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrInvalidAuthz)
+			}
+
+			// A raw message of the loader is already json, anything else
+			// has been marshalled above.
+			if message, ok := raw.(json.RawMessage); ok {
+				encoded = message
+			}
+
+			rule := Rule{}
+
+			if err := json.Unmarshal(encoded, &rule); err != nil {
+				return nil, fmt.Errorf("%s %s (%s): %w: %v", method, route, op.OperationID, ErrInvalidAuthz, err)
+			}
+
+			if err := rule.validate(); err != nil {
+				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, err)
+			}
+
+			if err := strictRule(op, route, encoded, rule); err != nil {
 				return nil, err
 			}
 
-			if rule.Public && operation.Security != nil && len(*operation.Security) > 0 {
-				return nil, fmt.Errorf("operation %s is public but declares a security", operation.OperationID)
+			params := []string{}
+
+			for _, match := range paramPattern.FindAllStringSubmatch(route, -1) {
+				params = append(params, match[1])
 			}
 
-			if !rule.Public && operation.Security != nil && len(*operation.Security) == 0 {
-				return nil, fmt.Errorf("operation %s drops the security without being public", operation.OperationID)
+			result[strings.ToUpper(method)+" "+route] = &Operation{
+				ID:     op.OperationID,
+				Method: strings.ToUpper(method),
+				Path:   route,
+				Public: rule.Public,
+				Rule:   rule,
+				Tags:   op.Tags,
+				Params: params,
 			}
-
-			for _, check := range append([]Check{{rule.Relation, rule.Object}}, rule.Also...) {
-				match := objectPattern.FindStringSubmatch(check.Object)
-
-				if match == nil || match[3] == "" {
-					continue
-				}
-
-				if !strings.Contains(pattern, "{"+match[3]+"}") {
-					return nil, fmt.Errorf("operation %s names the path parameter %s that its path lacks", operation.OperationID, match[3])
-				}
-			}
-
-			routes = append(routes, Route{
-				Method:      method,
-				Path:        pattern,
-				OperationID: operation.OperationID,
-				Rule:        rule,
-			})
 		}
 	}
 
-	slices.SortFunc(routes, func(a, b Route) int {
-		if c := strings.Compare(a.Path, b.Path); c != 0 {
-			return c
-		}
-
-		return strings.Compare(a.Method, b.Method)
-	})
-
-	return routes, nil
+	return result, nil
 }
 
-// Routes lists the operations of the embedded contract.
-func Routes() ([]Route, error) {
-	spec, err := GetSpec()
+// Loader puts the records of the path parameters of an operation into the
+// context. It returns the status and message to answer with on failure.
+type Loader func(ctx context.Context, r *http.Request, op *Operation) (context.Context, int, string)
 
-	if err != nil {
-		return nil, err
+// Authorizer enforces the x-authz rules of the contract on the request.
+type Authorizer struct {
+	operations Operations
+	checker    authz.Checker
+	loader     Loader
+	identify   Identify
+	base       string
+	failures   *prometheus.CounterVec
+}
+
+// Identify returns the id the relationship tuples use for the record of the
+// given type that the loader put into the context. A path may name a record by
+// a slug, the tuples always hold the id. The fallback is the value of the path.
+type Identify func(ctx context.Context, kind, fallback string) string
+
+// NewAuthorizer builds the authorization middleware for the operations. Base
+// is the prefix the contract is mounted below, loader and identify may be nil.
+func NewAuthorizer(
+	operations Operations,
+	checker authz.Checker,
+	loader Loader,
+	identify Identify,
+	base string,
+	failures *prometheus.CounterVec,
+) *Authorizer {
+	return &Authorizer{
+		operations: operations,
+		checker:    checker,
+		loader:     loader,
+		identify:   identify,
+		base:       path.Clean("/" + base),
+		failures:   failures,
 	}
-
-	return RoutesOf(spec)
 }
 
-// authorizer holds the rules of the contract by method and route pattern.
-type authorizer struct {
-	routes map[string]Route
+// Authorizer returns the middleware of the contract of this API, mounted
+// below the given base path.
+func (a *API) Authorizer(operations Operations, base string) *Authorizer {
+	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, a.recordID, base, a.failures)
 }
 
-func newAuthorizer(routes []Route) *authorizer {
-	index := make(map[string]Route, len(routes))
-
-	for _, route := range routes {
-		index[route.Method+" "+route.Path] = route
-	}
-
-	return &authorizer{routes: index}
-}
-
-// newCheckErrors registers the counter of checks the backend could not decide.
-func newCheckErrors(registry *metrics.Metrics) *prometheus.CounterVec {
+// authzFailures registers the counter of authorization questions the backend
+// could not answer. The middleware and the listings share it.
+func authzFailures(registry *metrics.Metrics) *prometheus.CounterVec {
 	if registry == nil {
 		return nil
 	}
@@ -315,49 +305,67 @@ func newCheckErrors(registry *metrics.Metrics) *prometheus.CounterVec {
 		prometheus.CounterOpts{
 			Namespace: registry.Namespace,
 			Name:      "authz_check_errors_total",
-			Help:      "Total number of authorization checks the backend could not decide.",
+			Help:      "Total number of authorization checks that failed to decide, by relation. Such a request is refused.",
 		},
 		[]string{"relation"},
 	))
 }
 
-// countCheckError counts a check the authorization backend could not decide.
-func (a *API) countCheckError(relation string) {
-	if a.checkErrors != nil {
-		a.checkErrors.WithLabelValues(relation).Inc()
+// undecidable answers 503 and counts the failure when the error says that the
+// authorization backend left a question open, as the middleware does for a
+// check. It reports whether it has answered.
+func (a *API) undecidable(w http.ResponseWriter, r *http.Request, err error) bool {
+	if !errors.Is(err, authz.ErrUndecidable) {
+		return false
 	}
+
+	slog.Error(
+		"Failed to decide authorization",
+		slog.Any("error", err),
+	)
+
+	if a.failures != nil {
+		a.failures.WithLabelValues("list").Inc()
+	}
+
+	a.RenderNotify(w, r, Notification{
+		Message: ToPtr("Failed to check authorization"),
+		Status:  ToPtr(http.StatusServiceUnavailable),
+	})
+
+	return true
 }
 
-// Authorize is the middleware of every operation of the contract: it finds the
-// rule of the matched operation, loads the records of the path into the
-// context and checks the rule before the handler runs.
-func (a *API) Authorize(next http.Handler) http.Handler {
+func (z *Authorizer) respond(w http.ResponseWriter, r *http.Request, status int, message string) {
+	render.Status(r, status)
+
+	render.JSON(w, r, Notification{
+		Message: ToPtr(message),
+		Status:  ToPtr(status),
+	})
+}
+
+// Middleware is applied to every route of the contract.
+func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		rctx := chi.RouteContext(ctx)
 
-		route, ok := Route{}, false
-
-		if rctx != nil && a.authorizer != nil {
-			pattern := strings.TrimPrefix(path.Clean(rctx.RoutePattern()), a.base)
-			route, ok = a.authorizer.routes[r.Method+" "+pattern]
-		}
+		route := strings.TrimPrefix(chi.RouteContext(ctx).RoutePattern(), z.base)
+		op, ok := z.operations.Lookup(r.Method, route)
 
 		if !ok {
 			slog.Error(
-				"Failed to find the authorization rule",
+				"Refused a route without an operation in the contract",
 				slog.String("method", r.Method),
-				slog.String("path", r.URL.Path),
+				slog.String("route", route),
 			)
 
-			a.deny(w, r, http.StatusForbidden, "Not allowed to access this resource")
+			z.respond(w, r, http.StatusForbidden, "You are not allowed to access the resource")
 
 			return
 		}
 
-		rule := route.Rule
-
-		if rule.Public {
+		if op.Public {
 			next.ServeHTTP(w, r)
 
 			return
@@ -366,304 +374,101 @@ func (a *API) Authorize(next http.Handler) http.Handler {
 		principal := current.GetUser(ctx)
 
 		if principal == nil {
-			a.deny(w, r, http.StatusForbidden, "Authentication required")
+			z.respond(w, r, http.StatusUnauthorized, "Authentication is required")
 
 			return
 		}
 
-		// Operations that hand out credentials are for sessions only.
-		if rule.Session && current.GetToken(ctx) != nil {
-			a.deny(w, r, http.StatusForbidden, "Access tokens cannot do that")
-
-			return
-		}
-
-		// A read-only token narrows its owner to reads, whatever the rule says.
-		if grant := current.GetToken(ctx); grant != nil && grant.Scope == model.AccessScopeRead && !safeMethod(r.Method) {
-			a.deny(w, r, http.StatusForbidden, "This access token is read-only")
-
-			return
-		}
-
-		if rule.Authenticated {
-			a.serve(w, r, next, rctx)
-
-			return
-		}
-
-		if rule.Platform() {
-			if !principal.Admin {
-				a.deny(w, r, http.StatusForbidden, "Only admins can access this resource")
+		if access := current.GetToken(ctx); access != nil {
+			if op.Rule.Session {
+				z.respond(w, r, http.StatusForbidden, "Access tokens cannot do that")
 
 				return
 			}
 
-			a.serve(w, r, next, rctx)
+			if access.Scope == model.AccessScopeRead && !op.readOnly() {
+				z.respond(w, r, http.StatusForbidden, "The access token is read only")
 
-			return
-		}
-
-		// The records of the path come first, so a record that does not
-		// exist answers 404 whatever the relation would have said.
-		ctx, ok = a.loadResources(w, r, rctx)
-
-		if !ok {
-			return
-		}
-
-		for _, check := range append([]Check{{rule.Relation, rule.Object}}, rule.Also...) {
-			if !a.allowed(w, r.WithContext(ctx), principal, check, rctx) {
 				return
 			}
 		}
 
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
-}
+		// Platform admin rules do not look at records, a stranger learns
+		// nothing about their existence.
+		if op.Rule.Object == PlatformObject && !principal.Admin {
+			z.respond(w, r, http.StatusForbidden, "Only admins can access this resource")
 
-// serve loads the records of the path and calls the handler.
-func (a *API) serve(w http.ResponseWriter, r *http.Request, next http.Handler, rctx *chi.Context) {
-	ctx, ok := a.loadResources(w, r, rctx)
-
-	if !ok {
-		return
-	}
-
-	next.ServeHTTP(w, r.WithContext(ctx))
-}
-
-// allowed checks one relation, it answers the request itself when denied.
-func (a *API) allowed(w http.ResponseWriter, r *http.Request, principal *model.User, check Check, rctx *chi.Context) bool {
-	match := objectPattern.FindStringSubmatch(check.Object)
-
-	if match == nil {
-		a.deny(w, r, http.StatusForbidden, "Not allowed to access this resource")
-
-		return false
-	}
-
-	if match[1] == platformType {
-		if principal.Admin {
-			return true
+			return
 		}
 
-		a.deny(w, r, http.StatusForbidden, "Only admins can access this resource")
+		// The records of the path come first, so a record that does not exist
+		// answers 404 whatever the relation would have said.
+		if z.loader != nil && len(op.Params) > 0 {
+			loaded, status, message := z.loader(ctx, r, op)
 
-		return false
-	}
+			if status != 0 {
+				z.respond(w, r, status, message)
 
-	// Platform admins hold every relation of every record.
-	if principal.Admin {
-		return true
-	}
-
-	id := rctx.URLParam(match[3])
-
-	if id == "" {
-		a.deny(w, r, http.StatusForbidden, "Not allowed to access this resource")
-
-		return false
-	}
-
-	// The loaded record names the id the tuples use, the path may hold a slug.
-	id = a.recordID(r.Context(), match[1], id)
-
-	allowed, err := a.storage.Authz().Check(
-		r.Context(),
-		"user:"+principal.ID,
-		check.Relation,
-		match[1]+":"+id,
-	)
-
-	if err != nil {
-		slog.Error(
-			"Failed to check authorization",
-			slog.Any("error", err),
-			slog.String("type", match[1]),
-			slog.String("relation", check.Relation),
-		)
-
-		a.countCheckError(check.Relation)
-
-		a.deny(w, r, http.StatusServiceUnavailable, "Failed to check authorization")
-
-		return false
-	}
-
-	if !allowed {
-		// A record the user may not see looks like one that does not exist.
-		a.deny(w, r, http.StatusNotFound, fmt.Sprintf("Failed to find %s", match[1]))
-
-		return false
-	}
-
-	return true
-}
-
-// recordID returns the id of the loaded record of the given type, or the one
-// of the path when it is none.
-func (a *API) recordID(ctx context.Context, kind, fallback string) string {
-	switch kind {
-	case "pack":
-		if record := a.PackFromContext(ctx); record != nil {
-			return record.ID
-		}
-	case "mod":
-		if record := a.ModFromContext(ctx); record != nil {
-			return record.ID
-		}
-	case "build":
-		if record := a.BuildFromContext(ctx); record != nil {
-			return record.ID
-		}
-	case "version":
-		if record := a.VersionFromContext(ctx); record != nil {
-			return record.ID
-		}
-	case "group":
-		if record := a.GroupFromContext(ctx); record != nil {
-			return record.ID
-		}
-	}
-
-	return fallback
-}
-
-func (a *API) deny(w http.ResponseWriter, r *http.Request, status int, message string) {
-	a.RenderNotify(w, r, Notification{
-		Message: ToPtr(message),
-		Status:  ToPtr(status),
-	})
-}
-
-// loadResources puts the records named by the path parameters of the route
-// into the context, in the order of their dependencies. It answers the request
-// itself and returns false when one is missing or cannot be loaded.
-func (a *API) loadResources(w http.ResponseWriter, r *http.Request, rctx *chi.Context) (context.Context, bool) {
-	ctx := r.Context()
-
-	if rctx == nil {
-		return ctx, true
-	}
-
-	for _, resource := range resources {
-		id := rctx.URLParam(resource.param)
-
-		if id == "" {
-			continue
-		}
-
-		next, err := resource.load(ctx, a, id)
-
-		if err != nil {
-			if errors.Is(err, resource.missing) || errors.Is(err, errParentMissing) {
-				a.deny(w, r, http.StatusNotFound, "Failed to find "+resource.kind)
-
-				return ctx, false
+				return
 			}
 
-			slog.Error(
-				"Failed to load "+resource.kind,
-				slog.Any("error", err),
-				slog.String("action", "Authorize"),
-				slog.String(resource.kind, id),
+			ctx = loaded
+			r = r.WithContext(ctx)
+		}
+
+		for _, check := range op.Rule.checks() {
+			object := paramPattern.ReplaceAllStringFunc(check.Object, func(match string) string {
+				return chi.URLParam(r, match[1:len(match)-1])
+			})
+
+			if kind, id, found := strings.Cut(object, ":"); found && z.identify != nil {
+				object = kind + ":" + z.identify(ctx, kind, id)
+			}
+
+			if object == PlatformObject {
+				if !principal.Admin {
+					z.respond(w, r, http.StatusForbidden, "Only admins can access this resource")
+
+					return
+				}
+
+				continue
+			}
+
+			if principal.Admin {
+				continue
+			}
+
+			allowed, err := z.checker.Check(
+				ctx,
+				"user:"+principal.ID,
+				check.Relation,
+				object,
 			)
 
-			a.deny(w, r, http.StatusInternalServerError, "Failed to load "+resource.kind)
+			if err != nil {
+				slog.Error(
+					"Failed to check authorization",
+					slog.Any("error", err),
+					slog.String("operation", op.ID),
+				)
 
-			return ctx, false
+				if z.failures != nil {
+					z.failures.WithLabelValues(check.Relation).Inc()
+				}
+
+				z.respond(w, r, http.StatusServiceUnavailable, "Failed to check authorization")
+
+				return
+			}
+
+			if !allowed {
+				z.respond(w, r, http.StatusNotFound, "Failed to find the resource")
+
+				return
+			}
 		}
 
-		ctx = next
-	}
-
-	return ctx, true
-}
-
-var errParentMissing = errors.New("parent record is missing")
-
-// resources are the records a path may name, parents before their children.
-var resources = []struct {
-	param   string
-	kind    string
-	missing error
-	load    func(ctx context.Context, a *API, id string) (context.Context, error)
-}{
-	{"minecraft_id", "minecraft", store.ErrMinecraftNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Minecraft.Show(ctx, id)
-
-		return context.WithValue(ctx, minecraftContext, record), err
-	}},
-	{"forge_id", "forge", store.ErrForgeNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Forge.Show(ctx, id)
-
-		return context.WithValue(ctx, forgeContext, record), err
-	}},
-	{"neoforge_id", "neoforge", store.ErrNeoforgeNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Neoforge.Show(ctx, id)
-
-		return context.WithValue(ctx, neoforgeContext, record), err
-	}},
-	{"quilt_id", "quilt", store.ErrQuiltNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Quilt.Show(ctx, id)
-
-		return context.WithValue(ctx, quiltContext, record), err
-	}},
-	{"fabric_id", "fabric", store.ErrFabricNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Fabric.Show(ctx, id)
-
-		return context.WithValue(ctx, fabricContext, record), err
-	}},
-	{"pack_id", "pack", store.ErrPackNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Packs.Show(ctx, id)
-
-		return context.WithValue(ctx, packContext, record), err
-	}},
-	{"build_id", "build", store.ErrBuildNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		pack := a.PackFromContext(ctx)
-
-		if pack == nil {
-			return ctx, errParentMissing
-		}
-
-		record, err := a.storage.Builds.Show(ctx, pack, id)
-
-		return context.WithValue(ctx, buildContext, record), err
-	}},
-	{"mod_id", "mod", store.ErrModNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Mods.Show(ctx, id)
-
-		return context.WithValue(ctx, modContext, record), err
-	}},
-	{"version_id", "version", store.ErrVersionNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		mod := a.ModFromContext(ctx)
-
-		if mod == nil {
-			return ctx, errParentMissing
-		}
-
-		record, err := a.storage.Versions.Show(ctx, mod, id)
-
-		return context.WithValue(ctx, versionContext, record), err
-	}},
-	{"group_id", "group", store.ErrGroupNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Groups.Show(ctx, id)
-
-		return context.WithValue(ctx, groupContext, record), err
-	}},
-	{"service_account_id", "service account", store.ErrServiceAccountNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.ServiceAccounts.Show(ctx, id)
-
-		return context.WithValue(ctx, serviceAccountContext, record), err
-	}},
-	{"user_id", "user", store.ErrUserNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.Users.Show(ctx, id)
-
-		return context.WithValue(ctx, userContext, record), err
-	}},
-}
-
-// safeMethod tells the methods that do not change anything.
-func safeMethod(method string) bool {
-	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
+		next.ServeHTTP(w, r)
+	})
 }

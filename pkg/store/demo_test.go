@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/upload"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 )
 
 func newDemoStore(t *testing.T) *Store {
@@ -85,4 +87,16 @@ func TestDemo(t *testing.T) {
 	packs, _, err := storage.Packs.List(ctx, model.ListParams{})
 	require.NoError(t, err)
 	require.Len(t, packs, len(demoPacks))
+}
+
+func TestReadingAssignmentsFailsUndecidableWhenTheBackendFails(t *testing.T) {
+	checker := authz.NewMockChecker(gomock.NewController(t))
+	checker.EXPECT().Read(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("down"))
+	checker.EXPECT().ReadByUser(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("down"))
+
+	_, err := authzDirectAssignments(context.Background(), checker, "pack:one")
+	require.ErrorIs(t, err, authz.ErrUndecidable)
+
+	_, err = authzUserAssignments(context.Background(), checker, "pack", "one")
+	require.ErrorIs(t, err, authz.ErrUndecidable)
 }

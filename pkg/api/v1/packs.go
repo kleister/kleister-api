@@ -416,6 +416,10 @@ func (a *API) ListPackGroups(w http.ResponseWriter, r *http.Request, _ UserID, p
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load pack groups",
 			slog.Any("error", err),
@@ -754,6 +758,10 @@ func (a *API) ListPackUsers(w http.ResponseWriter, r *http.Request, _ UserID, pa
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load pack users",
 			slog.Any("error", err),

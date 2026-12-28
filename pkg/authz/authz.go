@@ -7,6 +7,7 @@ package authz
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/kleister/kleister-api/pkg/config"
@@ -29,6 +30,11 @@ type TupleKey struct {
 	// written. It is ignored by Write and Delete.
 	CreatedAt time.Time
 }
+
+// ErrUndecidable marks a failure of the authorization backend that left a
+// question open. A request that depends on it is refused with 503 and never
+// answered as if the answer was no.
+var ErrUndecidable = errors.New("authorization could not be decided")
 
 // Checker provides the authorization operations used across the API and
 // store layers. It is implemented both by an embedded, in-process OpenFGA

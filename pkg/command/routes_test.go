@@ -3,35 +3,53 @@ package command
 import (
 	"bytes"
 	"encoding/json"
-	"strings"
 	"testing"
 
 	v1 "github.com/kleister/kleister-api/pkg/api/v1"
 	"github.com/stretchr/testify/require"
 )
 
-func TestWriteRoutes(t *testing.T) {
-	routes, err := v1.Routes()
+func contractOperations(t *testing.T) v1.Operations {
+	t.Helper()
+
+	spec, err := v1.GetSpec()
 	require.NoError(t, err)
 
-	var table bytes.Buffer
+	operations, err := v1.LoadOperations(spec)
+	require.NoError(t, err)
 
-	require.NoError(t, writeRoutes(&table, "table", "/", routes))
-	require.Contains(t, table.String(), "METHOD")
-	require.Contains(t, table.String(), "/api/v1/auth/config")
-	require.Contains(t, table.String(), "public")
-	require.Contains(t, table.String(), "admin pack:{pack_id}")
-	require.Contains(t, table.String(), "admin platform:kleister")
-	require.Len(t, strings.Split(strings.TrimSpace(table.String()), "\n"), len(routes)+1)
+	return operations
+}
+
+func TestPrintRoutesTable(t *testing.T) {
+	var out bytes.Buffer
+
+	require.NoError(t, printRoutes(&out, contractOperations(t), "/api/v1", "table"))
+
+	text := out.String()
+	require.Contains(t, text, "METHOD")
+	require.Contains(t, text, "/api/v1/packs/{pack_id}")
+	require.Contains(t, text, "ShowPack")
+	require.Contains(t, text, "user pack:{pack_id}")
+	require.Contains(t, text, "ShowAuthConfig")
+	require.Contains(t, text, "public")
+	require.Contains(t, text, "admin platform:kleister")
+}
+
+func TestPrintRoutesJSONCoversTheContract(t *testing.T) {
+	operations := contractOperations(t)
 
 	var out bytes.Buffer
 
-	require.NoError(t, writeRoutes(&out, "json", "/kleister", routes))
+	require.NoError(t, printRoutes(&out, operations, "/kleister/api/v1", "json"))
 
-	rows := []routeRow{}
-	require.NoError(t, json.Unmarshal(out.Bytes(), &rows))
-	require.Len(t, rows, len(routes))
-	require.True(t, strings.HasPrefix(rows[0].Path, "/kleister/api/v1/"))
+	var routes []map[string]any
+	require.NoError(t, json.Unmarshal(out.Bytes(), &routes))
+	require.Len(t, routes, len(operations))
+	require.NotEmpty(t, routes[0]["authentication"])
+	require.Contains(t, routes[0]["path"], "/kleister/api/v1/")
+}
 
-	require.Error(t, writeRoutes(&out, "yaml", "/", routes))
+func TestPrintRoutesRefusesUnknownFormat(t *testing.T) {
+	require.Error(t, printRoutes(&bytes.Buffer{}, contractOperations(t), "/api/v1", "yaml"))
 }

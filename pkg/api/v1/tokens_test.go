@@ -90,7 +90,7 @@ func newTokenStack(t *testing.T) *tokenStack {
 					w.WriteHeader(status)
 				},
 			})),
-			Middlewares: []MiddlewareFunc{fixture.api.Authorize},
+			Middlewares: []MiddlewareFunc{authorizerOf(t, fixture.api, "/api/v1")},
 		})
 	})
 
@@ -330,7 +330,7 @@ func TestReadOnlyTokenNarrowsItsOwner(t *testing.T) {
 
 	rec, _ = s.do(t, call{method: http.MethodPost, path: "/groups", bearer: readonly, body: body})
 	require.Equal(t, http.StatusForbidden, rec.Code)
-	require.Contains(t, rec.Body.String(), "read-only")
+	require.Contains(t, rec.Body.String(), "read only")
 
 	rec, _ = s.do(t, call{method: http.MethodPost, path: "/groups", bearer: readwrite, body: body})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

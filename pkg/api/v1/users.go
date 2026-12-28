@@ -311,6 +311,10 @@ func (a *API) ListUserGroups(w http.ResponseWriter, r *http.Request, _ UserID, p
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load user groups",
 			slog.Any("error", err),
@@ -649,6 +653,10 @@ func (a *API) ListUserMods(w http.ResponseWriter, r *http.Request, _ UserID, par
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load user mods",
 			slog.Any("error", err),
@@ -987,6 +995,10 @@ func (a *API) ListUserPacks(w http.ResponseWriter, r *http.Request, _ UserID, pa
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load user packs",
 			slog.Any("error", err),

@@ -9,367 +9,428 @@ import (
 	"time"
 
 	"github.com/kleister/kleister-api/pkg/config"
+	"github.com/kleister/kleister-api/pkg/tracing"
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
-func newTestBroker(t *testing.T) Broker {
+// quick makes the retries of a test fast and gives every job two tries.
+func quick(t *testing.T) {
 	t.Helper()
 
-	SetRetryDelay(10 * time.Millisecond)
-	t.Cleanup(func() { SetRetryDelay(30 * time.Second) })
+	retry, ackWait, deliver := jobRetryDelay, jobAckWaitFor, jobMaxDeliverFor
 
-	broker, err := New(config.Queue{Embedded: config.QueueEmbedded{Store: config.QueueStoreMemory}})
+	jobRetryDelay = 20 * time.Millisecond
+	jobAckWaitFor = 400 * time.Millisecond
+	jobMaxDeliverFor = 2
+
+	t.Cleanup(func() {
+		jobRetryDelay, jobAckWaitFor, jobMaxDeliverFor = retry, ackWait, deliver
+	})
+}
+
+func memoryBroker(t *testing.T, maxAge time.Duration) *embedded {
+	t.Helper()
+
+	broker, err := New(config.Queue{
+		Driver:    config.QueueDriverEmbedded,
+		Embedded:  config.QueueEmbedded{Store: config.QueueStoreMemory},
+		DLQMaxAge: maxAge,
+	})
+
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = broker.Close() })
 
-	return broker
+	return broker.(*embedded)
 }
 
-func waitDead(t *testing.T, broker Broker, want uint64) {
+func waitDead(t *testing.T, broker Broker, count int64) {
 	t.Helper()
 
 	require.Eventually(t, func() bool {
-		count, err := broker.CountDead(context.Background())
+		n, err := broker.CountDead(context.Background())
 
-		return err == nil && count == want
-	}, 5*time.Second, 20*time.Millisecond)
+		return err == nil && n == count
+	}, 10*time.Second, 20*time.Millisecond)
 }
 
-func TestFailingJobMovesToTheDeadLettersAndCanBeRetried(t *testing.T) {
+func TestFailingJobEndsInTheDeadLetterQueue(t *testing.T) {
+	quick(t)
+
+	broker := memoryBroker(t, 0)
 	ctx := context.Background()
-	broker := newTestBroker(t)
 
-	var (
-		calls atomic.Int32
-		fixed atomic.Bool
-		done  = make(chan struct{}, 1)
-	)
+	var dead atomic.Value
 
-	stop, err := broker.Work(ctx, "flaky", func(_ context.Context, payload []byte) error {
-		calls.Add(1)
+	broker.OnDeadLetter(func(queue string) { dead.Store(queue) })
 
-		if !fixed.Load() {
-			return errors.New("boom\nsecond line " + strings.Repeat("x", 2000))
-		}
+	var tries atomic.Int32
 
-		require.Equal(t, "payload", string(payload))
-		done <- struct{}{}
+	stop, err := broker.Work(ctx, "failing", func(context.Context, []byte) error {
+		tries.Add(1)
 
-		return nil
+		return errors.New("boom\nsecond line " + strings.Repeat("x", 2000))
 	})
 	require.NoError(t, err)
+
 	t.Cleanup(func() { _ = stop() })
 
-	require.NoError(t, broker.Enqueue(ctx, "flaky", "job-1", []byte("payload")))
+	require.NoError(t, broker.Enqueue(ctx, "failing", "job-1", []byte("payload")))
 	waitDead(t, broker, 1)
-	require.Equal(t, int32(jobMaxDeliver), calls.Load())
 
-	letters, next, err := broker.DeadLetters(ctx, DeadQuery{Limit: 10})
+	require.Equal(t, int32(2), tries.Load())
+	require.Equal(t, "failing", dead.Load())
+
+	letters, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 	require.Zero(t, next)
 	require.Len(t, letters, 1)
-	require.Equal(t, "flaky", letters[0].Queue)
-	require.Equal(t, jobMaxDeliver, letters[0].Attempts)
-	require.Equal(t, len("payload"), letters[0].Size)
-	require.Equal(t, "failed on its last delivery attempt", letters[0].Reason)
-	require.NotContains(t, letters[0].Error, "\n")
-	require.LessOrEqual(t, len(letters[0].Error), maxErrorLength+3)
-	require.WithinDuration(t, time.Now(), letters[0].FailedAt, time.Minute)
 
-	// After the fix a retry works the job again and clears the letter.
-	fixed.Store(true)
-	require.NoError(t, broker.RetryDead(ctx, letters[0].Sequence))
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the retried job was not worked")
-	}
-
-	waitDead(t, broker, 0)
-	require.ErrorIs(t, broker.RetryDead(ctx, letters[0].Sequence), ErrDeadNotFound)
+	letter := letters[0]
+	require.Equal(t, "failing", letter.Queue)
+	require.Equal(t, 2, letter.Attempts)
+	require.Equal(t, "job-1", letter.MessageID)
+	require.Equal(t, len("payload"), letter.Size)
+	require.WithinDuration(t, time.Now(), letter.FailedAt, time.Minute)
+	require.LessOrEqual(t, len(letter.Error), maxErrorLength)
+	require.NotContains(t, letter.Error, "\n")
+	require.True(t, strings.HasPrefix(letter.Error, "boom second line"))
 }
 
 func TestPermanentErrorSkipsTheRetries(t *testing.T) {
+	quick(t)
+
+	broker := memoryBroker(t, 0)
 	ctx := context.Background()
-	broker := newTestBroker(t)
 
-	var calls atomic.Int32
+	var tries atomic.Int32
 
-	stop, err := broker.Work(ctx, "broken", func(context.Context, []byte) error {
-		calls.Add(1)
+	stop, err := broker.Work(ctx, "permanent", func(context.Context, []byte) error {
+		tries.Add(1)
 
 		return Permanent(errors.New("payload does not parse"))
 	})
 	require.NoError(t, err)
+
 	t.Cleanup(func() { _ = stop() })
 
-	require.NoError(t, broker.Enqueue(ctx, "broken", "", []byte("{")))
+	require.NoError(t, broker.Enqueue(ctx, "permanent", "", []byte("{")))
 	waitDead(t, broker, 1)
-	require.Equal(t, int32(1), calls.Load())
 
-	letters, _, err := broker.DeadLetters(ctx, DeadQuery{Limit: 10})
-	require.NoError(t, err)
-	require.Equal(t, "failed permanently", letters[0].Reason)
-	require.Equal(t, 1, letters[0].Attempts)
-
-	require.True(t, IsPermanent(Permanent(errors.New("x"))))
-	require.False(t, IsPermanent(errors.New("x")))
+	require.Equal(t, int32(1), tries.Load())
 	require.NoError(t, Permanent(nil))
 }
 
-func TestDiscardIsIdempotentInItsResult(t *testing.T) {
-	ctx := context.Background()
-	broker := newTestBroker(t)
+func TestRetryAfterTheFix(t *testing.T) {
+	quick(t)
 
-	stop, err := broker.Work(ctx, "broken", func(context.Context, []byte) error {
-		return Permanent(errors.New("no"))
+	broker := memoryBroker(t, 0)
+	ctx := context.Background()
+
+	var fixed atomic.Bool
+
+	worked := make(chan string, 4)
+
+	stop, err := broker.Work(ctx, "fixable", func(_ context.Context, payload []byte) error {
+		if !fixed.Load() {
+			return Permanent(errors.New("not yet"))
+		}
+
+		worked <- string(payload)
+
+		return nil
 	})
 	require.NoError(t, err)
+
 	t.Cleanup(func() { _ = stop() })
 
-	require.NoError(t, broker.Enqueue(ctx, "broken", "", []byte("a")))
+	require.NoError(t, broker.Enqueue(ctx, "fixable", "job", []byte("data")))
 	waitDead(t, broker, 1)
 
-	letters, _, err := broker.DeadLetters(ctx, DeadQuery{Limit: 10})
+	letters, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
+	require.NoError(t, err)
+
+	fixed.Store(true)
+
+	require.NoError(t, broker.RetryDead(ctx, letters[0].Sequence))
+
+	select {
+	case payload := <-worked:
+		require.Equal(t, "data", payload)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the retried job was not worked")
+	}
+
+	waitDead(t, broker, 0)
+
+	// The entry is gone, a second retry has nothing to do twice.
+	require.ErrorIs(t, broker.RetryDead(ctx, letters[0].Sequence), ErrDeadLetterNotFound)
+	require.Empty(t, worked)
+}
+
+func TestDiscardIsFinal(t *testing.T) {
+	quick(t)
+
+	broker := memoryBroker(t, 0)
+	ctx := context.Background()
+
+	require.NoError(t, broker.deadLetter(ctx, "gone", []byte("x"), nil, "failed", 5, ""))
+	waitDead(t, broker, 1)
+
+	letters, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 
 	require.NoError(t, broker.DiscardDead(ctx, letters[0].Sequence))
-	require.ErrorIs(t, broker.DiscardDead(ctx, letters[0].Sequence), ErrDeadNotFound)
 	waitDead(t, broker, 0)
+	require.ErrorIs(t, broker.DiscardDead(ctx, letters[0].Sequence), ErrDeadLetterNotFound)
 }
 
 func TestDeadLettersArePaged(t *testing.T) {
+	broker := memoryBroker(t, 0)
 	ctx := context.Background()
-	broker := newTestBroker(t)
 
-	stop, err := broker.Work(ctx, "broken", func(context.Context, []byte) error {
-		return Permanent(errors.New("no"))
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = stop() })
-
-	for _, id := range []string{"a", "b", "c"} {
-		require.NoError(t, broker.Enqueue(ctx, "broken", id, []byte(id)))
+	for range 5 {
+		require.NoError(t, broker.deadLetter(ctx, "paged", []byte("x"), nil, "failed", 1, ""))
 	}
 
-	waitDead(t, broker, 3)
-
-	first, cursor, err := broker.DeadLetters(ctx, DeadQuery{Limit: 2})
+	first, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: 0})
 	require.NoError(t, err)
 	require.Len(t, first, 2)
-	require.NotZero(t, cursor)
+	require.Equal(t, first[1].Sequence, next)
 
-	second, cursor, err := broker.DeadLetters(ctx, DeadQuery{Limit: 2, Cursor: cursor})
+	second, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: next})
 	require.NoError(t, err)
-	require.Len(t, second, 1)
-	require.Zero(t, cursor)
+	require.Len(t, second, 2)
 	require.Greater(t, second[0].Sequence, first[1].Sequence)
-}
 
-func TestDeadLettersPageNewestFirstAndBySkip(t *testing.T) {
-	ctx := context.Background()
-	broker := newTestBroker(t)
-
-	stop, err := broker.Work(ctx, "broken", func(context.Context, []byte) error {
-		return Permanent(errors.New("no"))
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = stop() })
-
-	for _, id := range []string{"a", "b", "c", "d", "e"} {
-		require.NoError(t, broker.Enqueue(ctx, "broken", id, []byte(id)))
-	}
-
-	waitDead(t, broker, 5)
-
-	all, _, err := broker.DeadLetters(ctx, DeadQuery{Limit: 10})
-	require.NoError(t, err)
-	require.Len(t, all, 5)
-
-	// Newest first walks back from the latest letter by cursor.
-	first, cursor, err := broker.DeadLetters(ctx, DeadQuery{Limit: 2, NewestFirst: true})
-	require.NoError(t, err)
-	require.Equal(t, []uint64{all[4].Sequence, all[3].Sequence}, []uint64{first[0].Sequence, first[1].Sequence})
-	require.Equal(t, all[3].Sequence, cursor)
-
-	second, cursor, err := broker.DeadLetters(ctx, DeadQuery{Limit: 2, NewestFirst: true, Cursor: cursor})
-	require.NoError(t, err)
-	require.Equal(t, []uint64{all[2].Sequence, all[1].Sequence}, []uint64{second[0].Sequence, second[1].Sequence})
-
-	last, cursor, err := broker.DeadLetters(ctx, DeadQuery{Limit: 2, NewestFirst: true, Cursor: cursor})
+	last, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: next})
 	require.NoError(t, err)
 	require.Len(t, last, 1)
-	require.Equal(t, all[0].Sequence, last[0].Sequence)
-	require.Zero(t, cursor)
+	require.Zero(t, next)
+}
 
-	// A page by offset skips letters, also over a gap of a removed one.
-	require.NoError(t, broker.DiscardDead(ctx, all[1].Sequence))
+func TestDeadLettersPageNewestFirstAndSkipRemovedEntries(t *testing.T) {
+	broker := memoryBroker(t, time.Hour)
+	ctx := context.Background()
 
-	page, _, err := broker.DeadLetters(ctx, DeadQuery{Limit: 2, Skip: 1})
+	for range 7 {
+		require.NoError(t, broker.deadLetter(ctx, "paged", []byte("x"), nil, "failed", 1, ""))
+	}
+
+	all, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10})
 	require.NoError(t, err)
-	require.Equal(t, []uint64{all[2].Sequence, all[3].Sequence}, []uint64{page[0].Sequence, page[1].Sequence})
+	require.Len(t, all, 7)
 
-	page, _, err = broker.DeadLetters(ctx, DeadQuery{Limit: 5, Skip: 3, NewestFirst: true})
+	// Entries that were retried or discarded leave gaps in the sequence.
+	require.NoError(t, broker.DiscardDead(ctx, all[5].Sequence))
+	require.NoError(t, broker.DiscardDead(ctx, all[3].Sequence))
+
+	var (
+		seen   []uint64
+		cursor uint64
+		pages  int
+	)
+
+	for {
+		page, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: cursor, Descending: true})
+		require.NoError(t, err)
+
+		for _, letter := range page {
+			seen = append(seen, letter.Sequence)
+		}
+
+		pages++
+
+		if next == 0 {
+			break
+		}
+
+		require.Equal(t, page[len(page)-1].Sequence, next)
+
+		cursor = next
+	}
+
+	require.Equal(t, 3, pages)
+	require.Equal(t, []uint64{
+		all[6].Sequence, all[4].Sequence, all[2].Sequence, all[1].Sequence, all[0].Sequence,
+	}, seen)
+
+	skipped, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Skip: 2, Descending: true})
 	require.NoError(t, err)
-	require.Len(t, page, 1)
-	require.Equal(t, all[0].Sequence, page[0].Sequence)
+	require.Equal(t, []uint64{all[2].Sequence, all[1].Sequence}, []uint64{skipped[0].Sequence, skipped[1].Sequence})
+
+	ascending, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Skip: 3})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{all[4].Sequence, all[6].Sequence}, []uint64{ascending[0].Sequence, ascending[1].Sequence})
+	require.Zero(t, next)
+
+	empty, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: all[0].Sequence, Descending: true})
+	require.NoError(t, err)
+	require.Empty(t, empty)
+	require.Zero(t, next)
 }
 
 func TestDeadLettersOfAnEmptyQueue(t *testing.T) {
-	broker := newTestBroker(t)
+	broker := memoryBroker(t, time.Hour)
 
-	for _, newest := range []bool{false, true} {
-		letters, next, err := broker.DeadLetters(context.Background(), DeadQuery{Limit: 10, NewestFirst: newest})
+	for _, descending := range []bool{false, true} {
+		letters, next, err := broker.DeadLetters(context.Background(), DeadLetterQuery{Descending: descending})
 		require.NoError(t, err)
 		require.Empty(t, letters)
 		require.Zero(t, next)
 	}
 }
 
-func TestExhaustedDeliveriesLandInTheDeadLetters(t *testing.T) {
+func TestMaxAgeComesFromTheConfiguration(t *testing.T) {
+	broker := memoryBroker(t, 48*time.Hour)
+
+	stream, err := broker.js.Stream(context.Background(), deadStream)
+	require.NoError(t, err)
+
+	info, err := stream.Info(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 48*time.Hour, info.Config.MaxAge)
+	require.Equal(t, jetstream.LimitsPolicy, info.Config.Retention)
+
+	// Without a value the default of 30 days applies.
+	other := memoryBroker(t, 0)
+
+	stream, err = other.js.Stream(context.Background(), deadStream)
+	require.NoError(t, err)
+
+	info, err = stream.Info(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 720*time.Hour, info.Config.MaxAge)
+}
+
+// A worker that never answers, like a crashed process, runs out of deliveries
+// and its job is moved by the advisory.
+func TestExhaustedDeliveriesLandInTheDeadLetterQueue(t *testing.T) {
+	broker := memoryBroker(t, 0)
 	ctx := context.Background()
-	broker := newTestBroker(t)
 
-	js := broker.(*embedded).js
-
-	// A worker that dies on the job never answers, so the deliveries run out.
-	consumer, err := js.CreateOrUpdateConsumer(ctx, jobStream, jetstream.ConsumerConfig{
-		Durable:       "crashy",
-		FilterSubject: jobPrefix + "crashy",
+	consumer, err := broker.js.CreateOrUpdateConsumer(ctx, jobStream, jetstream.ConsumerConfig{
+		Durable:       "crashing",
+		FilterSubject: jobPrefix + "crashing",
 		AckPolicy:     jetstream.AckExplicitPolicy,
-		AckWait:       300 * time.Millisecond,
+		AckWait:       200 * time.Millisecond,
 		MaxDeliver:    2,
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, broker.Enqueue(ctx, "crashy", "", []byte("secret payload")))
+	var seen atomic.Int32
 
-	for range 2 {
-		require.Eventually(t, func() bool {
-			batch, err := consumer.Fetch(1, jetstream.FetchMaxWait(time.Second))
+	cc, err := consumer.Consume(func(jetstream.Msg) { seen.Add(1) })
+	require.NoError(t, err)
 
-			if err != nil {
-				return false
-			}
+	t.Cleanup(cc.Stop)
 
-			got := 0
+	require.NoError(t, broker.Enqueue(ctx, "crashing", "crash-1", []byte("payload")))
+	waitDead(t, broker, 1)
 
-			for range batch.Messages() {
-				got++
-			}
+	letters, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
+	require.NoError(t, err)
+	require.Len(t, letters, 1)
+	require.Equal(t, "crashing", letters[0].Queue)
+	require.Equal(t, "crash-1", letters[0].MessageID)
+	require.Equal(t, reasonExhausted, letters[0].Error)
+	require.Equal(t, int32(2), seen.Load())
 
-			return got == 1
-		}, 5*time.Second, 50*time.Millisecond)
-	}
+	// The job left its queue.
+	stream, err := broker.js.Stream(ctx, jobStream)
+	require.NoError(t, err)
 
-	// The server notices the used up deliveries when a worker asks for the
-	// next job, the real workers keep asking.
 	require.Eventually(t, func() bool {
-		batch, err := consumer.Fetch(1, jetstream.FetchMaxWait(200*time.Millisecond))
+		info, err := stream.Info(ctx)
 
-		if err == nil {
-			for range batch.Messages() {
-			}
-		}
-
-		count, err := broker.CountDead(ctx)
-
-		return err == nil && count == 1
-	}, 10*time.Second, 100*time.Millisecond)
-
-	letters, _, err := broker.DeadLetters(ctx, DeadQuery{Limit: 10})
-	require.NoError(t, err)
-	require.Equal(t, "crashy", letters[0].Queue)
-	require.Equal(t, deadReasonExhausted, letters[0].Reason)
-	require.Equal(t, 2, letters[0].Attempts)
-
-	stream, err := js.Stream(ctx, jobStream)
-	require.NoError(t, err)
-
-	info, err := stream.Info(ctx)
-	require.NoError(t, err)
-	require.Zero(t, info.State.Msgs, "the job left the work queue")
+		return err == nil && info.State.Msgs == 0
+	}, 5*time.Second, 20*time.Millisecond)
 }
 
-func TestDeadLetterKeepsTheTraceAndTracesTheCalls(t *testing.T) {
-	recorder := tracetest.NewSpanRecorder()
-	previous := otel.GetTracerProvider()
+func TestDeadLetterCarriesTheTraceAndAShowsUpInTheTrace(t *testing.T) {
+	quick(t)
 
+	_, err := tracing.Setup(context.Background(), config.Tracing{SampleRatio: 1}, "test", "0.0.0")
+	require.NoError(t, err)
+
+	recorder := tracetest.NewSpanRecorder()
 	otel.SetTracerProvider(sdktrace.NewTracerProvider(
 		sdktrace.WithSpanProcessor(recorder),
 		sdktrace.WithSampler(sdktrace.AlwaysSample()),
 	))
-	t.Cleanup(func() { otel.SetTracerProvider(previous) })
 
-	ctx, span := otel.Tracer("test").Start(context.Background(), "request")
-	traceID := span.SpanContext().TraceID().String()
+	broker := memoryBroker(t, 0)
 
-	broker := newTestBroker(t)
+	ctx, span := tracing.Start(context.Background(), "origin")
+	trace := tracing.TraceID(ctx)
 
-	stop, err := broker.Work(ctx, "broken", func(context.Context, []byte) error {
-		return Permanent(errors.New("no"))
+	stop, err := broker.Work(ctx, "traced", func(context.Context, []byte) error {
+		return Permanent(errors.New("nope"))
 	})
 	require.NoError(t, err)
+
 	t.Cleanup(func() { _ = stop() })
 
-	require.NoError(t, broker.Enqueue(ctx, "broken", "", []byte("a")))
+	require.NoError(t, broker.Enqueue(ctx, "traced", "", []byte("x")))
 	span.End()
 	waitDead(t, broker, 1)
 
-	letters, _, err := broker.DeadLetters(context.Background(), DeadQuery{Limit: 10})
+	letters, _, err := broker.DeadLetters(context.Background(), DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
-	require.Equal(t, traceID, letters[0].TraceID)
+	require.Equal(t, trace, letters[0].TraceID)
 
-	names := map[string]bool{}
+	found := false
 
-	for _, ended := range recorder.Ended() {
-		names[ended.Name()] = true
+	for _, s := range recorder.Ended() {
+		if s.Name() != "job dead letter" {
+			continue
+		}
 
-		if ended.Name() == "queue dead letter" {
-			attributes := map[string]string{}
+		found = true
 
-			for _, attr := range ended.Attributes() {
-				attributes[string(attr.Key)] = attr.Value.String()
+		attributes := map[string]any{}
+
+		for _, a := range s.Attributes() {
+			attributes[string(a.Key)] = a.Value.AsInterface()
+		}
+
+		require.Equal(t, "traced", attributes["job.name"])
+		require.EqualValues(t, 1, attributes["job.attempts"])
+	}
+
+	require.True(t, found, "the move shows up as a span")
+}
+
+func TestMetricsCountTheDeadLetters(t *testing.T) {
+	broker := memoryBroker(t, 0)
+	ctx := context.Background()
+
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(NewDeadLetterMetrics("kleister_test", broker))
+
+	require.NoError(t, broker.deadLetter(ctx, "counted", []byte("x"), nil, "failed", 5, ""))
+	waitDead(t, broker, 1)
+
+	families, err := registry.Gather()
+	require.NoError(t, err)
+
+	values := map[string]float64{}
+
+	for _, family := range families {
+		for _, metric := range family.GetMetric() {
+			if family.GetType() == dto.MetricType_GAUGE {
+				values[family.GetName()] = metric.GetGauge().GetValue()
+			} else {
+				values[family.GetName()+"/"+metric.GetLabel()[0].GetValue()] = metric.GetCounter().GetValue()
 			}
-
-			require.Equal(t, "broken", attributes["queue.name"])
-			require.Equal(t, traceID, ended.SpanContext().TraceID().String(), "continues the trace of the enqueue")
 		}
 	}
 
-	require.True(t, names["queue enqueue"])
-	require.True(t, names["queue work"])
-	require.True(t, names["queue dead letter"])
-}
-
-func TestCollectorCountsDeadLetters(t *testing.T) {
-	ctx := context.Background()
-	broker := newTestBroker(t)
-
-	collector := NewCollector("test", broker)
-
-	stop, err := broker.Work(ctx, "broken", func(context.Context, []byte) error {
-		return Permanent(errors.New("no"))
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = stop() })
-
-	require.NoError(t, broker.Enqueue(ctx, "broken", "", []byte("a")))
-	waitDead(t, broker, 1)
-
-	require.Equal(t, 2, testutil.CollectAndCount(collector))
-	require.NoError(t, testutil.CollectAndCompare(collector, strings.NewReader(`
-# HELP test_job_dead_letters Number of jobs in the dead letter queue.
-# TYPE test_job_dead_letters gauge
-test_job_dead_letters 1
-# HELP test_job_dead_letters_total Total number of jobs that moved to the dead letter queue.
-# TYPE test_job_dead_letters_total counter
-test_job_dead_letters_total{queue="broken"} 1
-`)))
+	require.Equal(t, 1.0, values["kleister_test_job_dead_letters"])
+	require.Equal(t, 1.0, values["kleister_test_job_dead_letters_total/counted"])
 }
