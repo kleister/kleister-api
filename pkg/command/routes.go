@@ -10,26 +10,29 @@ import (
 
 	v1 "github.com/kleister/kleister-api/pkg/api/v1"
 	"github.com/kleister/kleister-api/pkg/command/common"
+	"github.com/kleister/kleister-api/pkg/command/flags"
+	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/spf13/cobra"
 )
 
 var (
-	serverRoutesCmd = &cobra.Command{
+	routesCmd = &cobra.Command{
 		Use:   "routes",
 		Short: "Print the routes of the API",
 		Long: `Prints every operation of the API contract with its method, path,
 operation id and what it requires: public, authenticated, or the relation to
 an object (x-authz). The listing is built from the embedded contract, the
 same one the server routes and authorizes by.`,
-		Run:  serverRoutesAction,
+		Run:  routesAction,
 		Args: cobra.NoArgs,
 	}
 )
 
 func init() {
-	serverCmd.AddCommand(serverRoutesCmd)
+	rootCmd.AddCommand(routesCmd)
 
-	serverRoutesCmd.Flags().String("format", "table", "Output format, either table or json")
+	flags.Server(routesCmd, config.Defaults())
+	routesCmd.Flags().String("format", "table", "Output format, either table or json")
 }
 
 // routeRow is a line of the route listing.
@@ -40,7 +43,7 @@ type routeRow struct {
 	Authentication string `json:"authentication"`
 }
 
-func serverRoutesAction(ccmd *cobra.Command, _ []string) {
+func routesAction(ccmd *cobra.Command, _ []string) {
 	format, _ := ccmd.Flags().GetString("format")
 
 	routes, err := v1.Routes()

@@ -1,6 +1,7 @@
 package command
 
 import (
+	"os"
 	"strings"
 
 	"github.com/kleister/kleister-api/pkg/command/flags"
@@ -8,6 +9,9 @@ import (
 	"github.com/kleister/kleister-api/pkg/version"
 	"github.com/spf13/cobra"
 )
+
+// annotationLogs marks a command whose logs must not mix with its output.
+const annotationLogs = "logs"
 
 var (
 	rootCmd = &cobra.Command{
@@ -24,7 +28,14 @@ var (
 			"@",
 		),
 
-		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
+		PersistentPreRunE: func(ccmd *cobra.Command, _ []string) error {
+			// A command that prints a result on stdout logs to stderr.
+			for c := ccmd; c != nil; c = c.Parent() {
+				if c.Annotations[annotationLogs] == "stderr" {
+					logOut = os.Stderr
+				}
+			}
+
 			return setupLogger()
 		},
 

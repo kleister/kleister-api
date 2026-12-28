@@ -2750,7 +2750,7 @@ paths:
     put:
       summary: "Update a specific service account"
       operationId: "UpdateServiceAccount"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       parameters:
@@ -2774,7 +2774,7 @@ paths:
     delete:
       summary: "Delete a specific service account"
       operationId: "DeleteServiceAccount"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       parameters:
@@ -2793,7 +2793,7 @@ paths:
     get:
       summary: "Fetch all service accounts"
       operationId: "ListServiceAccounts"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       parameters:
@@ -2813,7 +2813,7 @@ paths:
     post:
       summary: "Create a new service account"
       operationId: "CreateServiceAccount"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      x-authz: {relation: admin, object: "platform:kleister", session: true}
       tags:
         - "service-account"
       requestBody:

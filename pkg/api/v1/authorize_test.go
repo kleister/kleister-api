@@ -335,6 +335,7 @@ func TestCredentialOperationsAreSessionOnly(t *testing.T) {
 		"RefreshAuth",
 		"ListProfileTokens", "CreateProfileToken", "DeleteProfileToken",
 		"ListServiceAccountTokens", "CreateServiceAccountToken", "DeleteServiceAccountToken",
+		"ListServiceAccounts", "CreateServiceAccount", "UpdateServiceAccount", "DeleteServiceAccount",
 	}, session)
 }
 

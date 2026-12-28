@@ -180,6 +180,15 @@ sidecar or child process.
 - Created by a signed-in user (UI, API, CLI), shown once, stored as a SHA-256
   hash, prefix `klt_` plus a checksum for secret scanning; accepted as
   `Authorization: Bearer klt_…` or in the `X-API-Key` header.
+- **Headless bootstrap.** `kleister-api token create` writes a personal access
+  token for a user straight into the database, it works while the server runs
+  and uses the same service layer as the API. `--user` (default: the bootstrap
+  admin `admin.username`), `--name`, `--scope read|write` (default `write`) and
+  `--expires` (capped by `auth.token.max_lifetime`). Stdout is the token and
+  nothing else, notes and logs go to stderr and the token is never logged, so
+  scripts capture it: `export TF_HTTP_PASSWORD=$(kleister-api token create
+  --name terraform)`. `token list` and `token revoke <id>` manage them. Service
+  account operations are session only, a token cannot create service accounts.
 - The contract has exactly two security schemes, `Header` (apiKey,
   `X-API-Key`) and `Bearer` (http bearer). Both carry either a session token
   or an access token and the authentication function tells them apart by the
@@ -270,7 +279,7 @@ All access decisions are OpenFGA relationship checks.
   `security: []`); a test fails for an operation without one. `session: true`
   marks an operation that hands out or manages credentials (token management,
   `/auth/refresh`): an access token is refused there with `403`.
-  `kleister-api server routes` prints them (`--format table|json`). Lists use `ListObjects`/`BatchCheck`, not per-row SQL
+  `kleister-api routes` prints them (`--format table|json`). Lists use `ListObjects`/`BatchCheck`, not per-row SQL
   filters, and stay correct with pagination.
 - **Tuples are derived data.** They are written by the service layer in the
   same logical step as the domain change (transactional outbox, synchronous
@@ -754,9 +763,10 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-24 | `pkg/authn` stays as a thin OIDC relying party with an Entra ID driver; per-provider OAuth2 parsers are removed in favour of Dex connectors. |
 | 2026-12-25 | Configuration vocabulary and base decisions P1 to P13 (§7) are shared with the sibling services. |
 | 2026-12-25 | In embedded mode Dex's built-in password connector (`enablePasswordDB`, `auth.dex.local_users`) holds the credentials and does the authentication for local users; Kleister keeps the user record and manages Dex's password entries in process. Pre-provisioned users link by verified e-mail or username because Dex's `sub` is opaque. |
-| 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: the handlers are registered from the generated server interface and the `x-authz` of each operation is enforced by one middleware that also loads the records of the path. The hand-written route tree and the per-route allow and load middlewares are gone. `kleister-api server routes` lists the routes. A denied relation answers `404` (platform rules `403`), a check that cannot be decided `503`; `session: true` marks the operations an access token may not call. |
+| 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: the handlers are registered from the generated server interface and the `x-authz` of each operation is enforced by one middleware that also loads the records of the path. The hand-written route tree and the per-route allow and load middlewares are gone. `kleister-api routes` lists the routes. A denied relation answers `404` (platform rules `403`), a check that cannot be decided `503`; `session: true` marks the operations an access token may not call. |
 | 2026-12-28 | A job of the durable queue that exhausts its deliveries or fails permanently moves to the stream `JOBS_DLQ` instead of being dropped; platform admins list, retry and discard dead letters through the API and the UI; `queue.dlq_max_age` (restart) bounds how long they are kept. |
 | 2026-12-28 | The contract has two security schemes only, `Header` and `Bearer`, each carrying a session token or a `klt_` access token; the basic scheme is removed because a password cannot work with Dex or external identity providers. |
+| 2026-12-28 | `routes` is a top level command and `server` only runs the server; `token create|list|revoke` creates access tokens headless in the database for scripting. All service account operations are `session: true`. |
 | 2026-12-28 | Personal and service account access tokens (`klt_pat_`, `klt_sat_`) are accepted as bearer credentials next to the sessions of Dex or external issuers, are bound to a live owner, limited by `auth.token.max_lifetime`, and cannot manage tokens. `GET /profile/token` is removed. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |

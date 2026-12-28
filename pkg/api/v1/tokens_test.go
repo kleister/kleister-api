@@ -38,6 +38,7 @@ func newTokenStack(t *testing.T) *tokenStack {
 	fixture := newAuthzFixture(t, "/")
 	fixture.checker.EXPECT().ReadByUser(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.checker.EXPECT().Delete(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	fixture.checker.EXPECT().Write(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fixture.api.config.Auth.Session.Secret = "0123456789abcdef0123456789abcdef"
 
 	spec, err := GetSpec()
@@ -261,17 +262,21 @@ func TestReadOnlyTokenNarrowsItsOwner(t *testing.T) {
 	readonly, _ := s.mint(t, "admin", map[string]any{"name": "ci", "scope": "read"})
 	readwrite, _ := s.mint(t, "admin", map[string]any{"name": "deploy", "scope": "write"})
 
-	rec, _ := s.do(t, call{method: http.MethodGet, path: "/service-accounts", bearer: readonly})
+	rec, _ := s.do(t, call{method: http.MethodGet, path: "/groups", bearer: readonly})
 	require.Equal(t, http.StatusOK, rec.Code)
 
-	body := map[string]any{"username": "deploy"}
+	body := map[string]any{"name": "Staff"}
 
-	rec, _ = s.do(t, call{method: http.MethodPost, path: "/service-accounts", bearer: readonly, body: body})
+	rec, _ = s.do(t, call{method: http.MethodPost, path: "/groups", bearer: readonly, body: body})
 	require.Equal(t, http.StatusForbidden, rec.Code)
 	require.Contains(t, rec.Body.String(), "read-only")
 
-	rec, _ = s.do(t, call{method: http.MethodPost, path: "/service-accounts", bearer: readwrite, body: body})
+	rec, _ = s.do(t, call{method: http.MethodPost, path: "/groups", bearer: readwrite, body: body})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	// Managing service accounts is for sessions, whatever the scope.
+	rec, _ = s.do(t, call{method: http.MethodGet, path: "/service-accounts", bearer: readwrite})
+	require.Equal(t, http.StatusForbidden, rec.Code)
 }
 
 func TestServiceAccountFlow(t *testing.T) {
