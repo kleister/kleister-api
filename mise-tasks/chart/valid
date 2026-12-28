@@ -11,6 +11,20 @@ for values in chart/ci/*-values.yaml; do
 
   # A pre-install hook runs before the objects of the release exist.
   helm template "${release}" chart -f "${values}" | python3 -I hack/chart/hooks.py
+
+  # The server migrates by itself only where no job does it.
+  want="false"
+  [ "$(basename "${values}")" = "standalone-values.yaml" ] && want="true"
+  got="$(helm template "${release}" chart -f "${values}" |
+    yq 'select(.kind == "ConfigMap") | .data["server.yaml"] | select(. != null)' |
+    yq '.database.migrate')"
+
+  if [ "${got}" != "${want}" ]; then
+    echo "database.migrate is ${got} in ${values}, want ${want}" >&2
+    exit 1
+  fi
+
+  echo "database.migrate ${got} in ${values}"
 done
 
 # A hook that references a regular object of the release must be refused too.
@@ -43,6 +57,8 @@ refused --set config.log.level=loud || status=1
 refused --set config.queue.driver=kafka || status=1
 refused --set config.nonsense=1 || status=1
 refused --set server.replicas=2 || status=1
+refused -f chart/ci/ha-values.yaml --set migrate.enabled=false || status=1
+refused --set config.database.migrate=true || status=1
 refused --set "config.auth.providers[0].name=same" --set "authFile.providers[0].name=same" --set "config.auth.providers[0].driver=oidc" --set "authFile.providers[0].driver=oidc" || status=1
 
 exit "${status}"

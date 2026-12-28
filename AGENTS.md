@@ -496,11 +496,14 @@ Providers are configured inline (`auth.providers`) or in the optional file of
 
 - ORM: **bun** (`uptrace/bun`)
 - Supported drivers: `sqlite3`, `mysql`/`mariadb`, `postgres`/`postgresql`
-- Who migrates: with `database.migrate=true` (default) the server migrates at
-  start; with `false` it waits for `kleister-api database migrate` (the chart's
-  hook job) and never writes the schema. It must be `false` with more than one
-  replica. `database migrate` always migrates, the embedded authorization
-  datastore included.
+- Who migrates when: with `database.migrate=true` (default) the server applies
+  the migrations at start, which suits a single node. With `false` it never
+  writes the schema, it waits until `kleister-api database migrate` has run
+  (that command always migrates, also the datastore, store and model of the
+  embedded authorization engine) and fails naming it when the time is over. The
+  chart runs the command in a hook job and renders `false` for the server;
+  `true` is refused with `server.replicas > 1`. Anything new that changes a
+  schema at start follows the same switch.
 - Migrations live in `pkg/migrations/` as timestamped Go files (e.g.,
   `20250116073247_create_templates.go`).
 - To add a migration: create a new `YYYYMMDDHHMMSS_description.go` file in
@@ -630,7 +633,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | Section     | Env prefix                 | Purpose                                                                                                                                                                                                                 |
 | ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server`    | `KLEISTER_API_SERVER_*`    | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations)                                                                           |
-| `database`  | `KLEISTER_API_DATABASE_*`  | Driver, host, credentials (SQLite by default), `migrate` (apply migrations at start)                                                                                                                                    |
+| `database`  | `KLEISTER_API_DATABASE_*`  | Driver, host, credentials (SQLite by default), `migrate` (built-in migrations at start, off with a migration job)                                                                                                       |
 | `auth`      | `KLEISTER_API_AUTH_*`      | `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `token.max_lifetime` (access tokens `klt_…`, default `8760h`), `dex.*` (incl. `dex.expiry.*`, the session lifetime of the embedded Dex) |
 | `authz`     | `KLEISTER_API_AUTHZ_*`     | `mode` embedded or external OpenFGA, embedded datastore                                                                                                                                                                 |
 | `queue`     | `KLEISTER_API_QUEUE_*`     | `driver` embedded or nats; `dlq_max_age` (default `720h`, how long dead letters are kept); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests)                                     |

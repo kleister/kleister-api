@@ -94,6 +94,9 @@ per problem, like the server does with server.strict.
 {{- $problems = append $problems "config.ratelimit.driver memory is per replica, use redis" -}}
 {{- end -}}
 {{- end -}}
+{{- if and (or (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1)) (not (include "kleister-api.migrate.enabled" .)) -}}
+{{- $problems = append $problems "several replicas need the migrate hook job, set migrate.enabled to true: the built-in migrations of the server must be off with more than one replica" -}}
+{{- end -}}
 {{- if and (eq $c.authz.mode "external") (not $c.authz.api) -}}
 {{- $problems = append $problems "config.authz.api is required for config.authz.mode external" -}}
 {{- end -}}
@@ -140,7 +143,10 @@ the authorization datastore, and never mounts anything of the release.
 Passwords come from the Secret of the hook (see migrate-secret.yaml) or from
 an existing Secret that the user keeps.
 */}}
-{{/* The migrate hook job runs with a networked database only. */}}
+{{/*
+The migrate hook job runs with a networked database only. With it the server
+does not migrate on start, without it (SQLite, one volume) it does.
+*/}}
 {{- define "kleister-api.migrate.enabled" -}}
 {{- if and .Values.migrate.enabled (ne .Values.config.database.driver "sqlite3") -}}true{{- end -}}
 {{- end -}}

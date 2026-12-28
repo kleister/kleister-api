@@ -90,7 +90,7 @@
         "standalone",
         "ha"
       ],
-      "description": "Deployment profile, standalone or ha. standalone: one replica, everything embedded, one volume for the data (persistence), SQLite, local uploads and the embedded queue. ha: several replicas, external database, queue and object storage, see ci/ha-values.yaml. The chart refuses combinations the server would refuse, helm template fails with one message per problem."
+      "description": "Deployment profile, standalone or ha. standalone: one replica, everything embedded, one volume for the data. ha: several replicas, external database, queue and object storage; the chart refuses unsafe combinations for either profile."
     },
     "persistence": {
       "type": "object",
@@ -400,7 +400,7 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install. The passwords come from the Secret you keep (secrets.database.existingSecret, secrets.authz.existingSecret) or, when the chart makes the Secrets, from the Secret <release>-migrate that is a hook resource itself. The passwords are then stored twice and that Secret stays until the next install or upgrade replaces it, because Helm does not delete a hook that is not listed. Keep the Secrets yourself to avoid both. With the job the server does not migrate itself (database.migrate is false), without it, or with SQLite, it does; several replicas need the job."
+          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. With the hook the server does not migrate on start (database.migrate is false), which is required with more than one replica. Only rendered with a networked database, SQLite keeps the built-in migrations. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install. The passwords come from the Secrets you keep (secrets.database.existingSecret, secrets.authz.existingSecret) or, when the chart makes them, from the Secret <release>-migrate that is a hook resource itself. Trade-off: the passwords are stored twice and that hook Secret stays until the next install or upgrade replaces it, keep the Secrets yourself to avoid both."
         },
         "annotations": {
           "type": "object",
@@ -1194,7 +1194,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "The configuration file, rendered from these keys. The chart computes server.addr, server.replicas, metrics.addr, log.pretty, log.color, auth.config and database.migrate (false when the migrate hook job is rendered) itself, set them nowhere. Every pod gets --config-file /etc/kleister/server.yaml and no environment variable carries configuration, the migrate hook job is the only exception."
+      "description": "The configuration file, rendered from these keys. Computed by the chart and not to be set here: server.addr, server.replicas, metrics.addr, log.pretty, log.color, auth.config and database.migrate (false when the migrate hook job runs, true for the built-in migrations of a single node)."
     },
     "secrets": {
       "type": "object",
@@ -1473,7 +1473,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Sources of the secret values. The server resolves file:// and base64:// for all secret settings when it loads the configuration. Credentials of config.auth.providers and authFile.providers use the same references: set secrets.providers.existingSecret and write client_secret as file:///etc/secrets/providers/<key>."
+      "description": "Sources of the secret values"
     },
     "authFile": {
       "type": "object",
@@ -1488,7 +1488,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors, names must be unique across both."
+      "description": "Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors."
     }
   }
 }
