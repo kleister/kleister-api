@@ -40,6 +40,22 @@ const (
 	MaxDeadPage = 500
 )
 
+// DeadQuery selects a page of the dead letters.
+type DeadQuery struct {
+	// Limit is the page size, at most MaxDeadPage.
+	Limit int
+
+	// Cursor is the sequence the page continues after (before, when
+	// newest first), 0 starts at the beginning of the order.
+	Cursor uint64
+
+	// Skip steps over that many letters first, for a page by offset.
+	Skip int
+
+	// NewestFirst walks the queue from the latest letter back.
+	NewestFirst bool
+}
+
 // The headers of a dead letter, the payload is the one of the job.
 const (
 	headerQueue    = "Dlq-Queue"
@@ -194,12 +210,14 @@ func parseDead(raw *jetstream.RawStreamMsg) DeadLetter {
 	return letter
 }
 
-// DeadLetters lists the dead letters in the order they arrived: those after
-// the cursor sequence (0 starts at the beginning), at most limit of them. The
-// second result is the cursor of the next page, 0 when there is none.
-func (d *durable) DeadLetters(ctx context.Context, limit int, cursor uint64) ([]DeadLetter, uint64, error) {
+// DeadLetters lists the dead letters by walking the stream from the cursor.
+// Nothing is read beyond the page, so the cost does not grow with the size of
+// the queue (Skip excepted, it steps over that many letters first).
+func (d *durable) DeadLetters(ctx context.Context, query DeadQuery) ([]DeadLetter, uint64, error) {
 	ctx, span := tracing.Start(ctx, "queue dead letters list")
 	defer span.End()
+
+	limit := query.Limit
 
 	if limit <= 0 || limit > MaxDeadPage {
 		limit = MaxDeadPage
@@ -221,10 +239,29 @@ func (d *durable) DeadLetters(ctx context.Context, limit int, cursor uint64) ([]
 		return nil, 0, fmt.Errorf("failed to read the dead letter queue: %w", err)
 	}
 
+	first, last := info.State.FirstSeq, info.State.LastSeq
 	letters := []DeadLetter{}
-	seq := max(info.State.FirstSeq, cursor+1)
 
-	for ; seq <= info.State.LastSeq; seq++ {
+	if info.State.Msgs == 0 {
+		return letters, 0, nil
+	}
+
+	// step moves along the stream, in the direction of the order.
+	seq, step, inside := first, int64(1), func(n uint64) bool { return n <= last }
+
+	if query.NewestFirst {
+		seq, step, inside = last, -1, func(n uint64) bool { return n >= first && n != 0 }
+
+		if query.Cursor != 0 {
+			seq = min(last, query.Cursor-1)
+		}
+	} else if query.Cursor != 0 {
+		seq = max(first, query.Cursor+1)
+	}
+
+	skip := query.Skip
+
+	for ; inside(seq); seq = uint64(int64(seq) + step) {
 		raw, err := stream.GetMsg(ctx, seq)
 
 		if err != nil {
@@ -235,6 +272,12 @@ func (d *durable) DeadLetters(ctx context.Context, limit int, cursor uint64) ([]
 			tracing.Fail(span, err)
 
 			return nil, 0, fmt.Errorf("failed to read dead letter %d: %w", seq, err)
+		}
+
+		if skip > 0 {
+			skip--
+
+			continue
 		}
 
 		if len(letters) == limit {

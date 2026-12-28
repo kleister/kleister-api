@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -13,30 +14,98 @@ import (
 	"github.com/kleister/kleister-api/pkg/queue"
 )
 
-// ListDeadLetters implements the v1.ServerInterface. The dead letter queue is
-// small by nature, it is read as a whole to sort it and cut the page.
+// maxDeadSortLoad is how many dead letters a sort by something other than
+// time loads into memory, the newest ones.
+const maxDeadSortLoad = 5000
+
+// ListDeadLetters implements the v1.ServerInterface. A list in the order of
+// time (sort sequence or failed_at, the default) walks the stream and reads
+// the page only. Any other sort needs them all, and loads the newest
+// maxDeadSortLoad of them.
 func (a *API) ListDeadLetters(w http.ResponseWriter, r *http.Request, params ListDeadLettersParams) {
 	ctx := r.Context()
 
+	limit := int64(100)
+	offset := int64(0)
+
+	if params.Limit != nil && *params.Limit > 0 {
+		limit = min(int64(*params.Limit), queue.MaxDeadPage)
+	}
+
+	if params.Offset != nil && *params.Offset > 0 {
+		offset = int64(*params.Offset)
+	}
+
+	column := strings.ToLower(FromPtr(params.Sort))
+	desc := params.Order != nil && *params.Order == "desc"
+
+	total, err := a.broker.CountDead(ctx)
+
+	var letters []queue.DeadLetter
+
+	if err == nil {
+		switch column {
+		case "", "sequence", "failed_at":
+			letters, _, err = a.broker.DeadLetters(ctx, queue.DeadQuery{
+				Limit:       int(limit),
+				Skip:        int(min(offset, int64(math.MaxInt32))),
+				NewestFirst: desc,
+			})
+		default:
+			letters, err = a.loadDeadLetters(ctx)
+
+			if err == nil {
+				sortDeadLetters(letters, column, desc)
+
+				start := min(offset, int64(len(letters)))
+				letters = letters[start:min(start+limit, int64(len(letters)))]
+			}
+		}
+	}
+
+	if err != nil {
+		slog.Error(
+			"Failed to load dead letters",
+			slog.Any("error", err),
+			slog.String("action", "ListDeadLetters"),
+		)
+
+		a.RenderNotify(w, r, Notification{
+			Message: ToPtr("Failed to load dead letters"),
+			Status:  ToPtr(http.StatusInternalServerError),
+		})
+
+		return
+	}
+
+	payload := make([]DeadLetter, 0, len(letters))
+
+	for _, letter := range letters {
+		payload = append(payload, a.convertDeadLetter(letter))
+	}
+
+	render.JSON(w, r, DeadLettersResponse{
+		Total:       int64(total),
+		Limit:       limit,
+		Offset:      offset,
+		DeadLetters: payload,
+	})
+}
+
+// loadDeadLetters reads the newest dead letters, at most maxDeadSortLoad.
+func (a *API) loadDeadLetters(ctx context.Context) ([]queue.DeadLetter, error) {
 	letters := []queue.DeadLetter{}
 	cursor := uint64(0)
 
-	for {
-		page, next, err := a.broker.DeadLetters(ctx, queue.MaxDeadPage, cursor)
+	for len(letters) < maxDeadSortLoad {
+		page, next, err := a.broker.DeadLetters(ctx, queue.DeadQuery{
+			Limit:       min(queue.MaxDeadPage, maxDeadSortLoad-len(letters)),
+			Cursor:      cursor,
+			NewestFirst: true,
+		})
 
 		if err != nil {
-			slog.Error(
-				"Failed to load dead letters",
-				slog.Any("error", err),
-				slog.String("action", "ListDeadLetters"),
-			)
-
-			a.RenderNotify(w, r, Notification{
-				Message: ToPtr("Failed to load dead letters"),
-				Status:  ToPtr(http.StatusInternalServerError),
-			})
-
-			return
+			return nil, err
 		}
 
 		letters = append(letters, page...)
@@ -48,35 +117,7 @@ func (a *API) ListDeadLetters(w http.ResponseWriter, r *http.Request, params Lis
 		cursor = next
 	}
 
-	sortDeadLetters(letters, FromPtr(params.Sort), params.Order != nil && *params.Order == "desc")
-
-	limit := int64(100)
-	offset := int64(0)
-
-	if params.Limit != nil && *params.Limit > 0 {
-		limit = int64(*params.Limit)
-	}
-
-	if params.Offset != nil && *params.Offset > 0 {
-		offset = int64(*params.Offset)
-	}
-
-	total := int64(len(letters))
-	start := min(offset, total)
-	end := min(start+limit, total)
-
-	payload := make([]DeadLetter, 0, end-start)
-
-	for _, letter := range letters[start:end] {
-		payload = append(payload, a.convertDeadLetter(letter))
-	}
-
-	render.JSON(w, r, DeadLettersResponse{
-		Total:       total,
-		Limit:       limit,
-		Offset:      offset,
-		DeadLetters: payload,
-	})
+	return letters, nil
 }
 
 // RetryDeadLetter implements the v1.ServerInterface.

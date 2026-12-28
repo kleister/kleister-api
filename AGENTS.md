@@ -337,7 +337,7 @@ pkg/
   jobs/             Periodic background jobs on the durable queue
   command/          Cobra sub-command implementations (including `user` for local user CRUD)
   config/           Configuration structs (mapped from env / file)
-  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream) and its dead letter queue (`JOBS_DLQ`, `server dlq`)
+  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream) and its dead letter queue (`JOBS_DLQ`)
   frontend/         Embeds the compiled frontend assets into the binary
   handler/          HTTP handler wiring
   identicon/        Avatar generation helpers
@@ -565,7 +565,7 @@ the queue keeps one per period and one replica works it. A job is idempotent. Do
 `pkg/command`. Work that belongs to the domain, like the execution of a job by a runner in gexec, is
 not a background job. A job that fails on its last delivery or returns `queue.Permanent(err)` moves to the
 dead letter queue instead of being dropped; admins retry or discard it (`GET /admin/dead-letters`, the
-web UI, `server dlq`).
+web UI).
 
 **Adding a key** (all of it, in one change): the field in `pkg/config` (with a
 doc comment, which becomes the description in the schema, a

@@ -3353,6 +3353,8 @@ export const createServiceAccount = <ThrowOnError extends boolean = false>(
 
 /**
  * Fetch all jobs of the dead letter queue
+ *
+ * Sorted by sequence or failed_at (the default) the page is read from the queue directly. A sort by queue or attempts is done in memory over the newest 5000 jobs only.
  */
 export const listDeadLetters = <ThrowOnError extends boolean = false>(
   options?: Options<ListDeadLettersData, ThrowOnError>
