@@ -175,7 +175,7 @@ sidecar or child process.
 - **Bootstrap:** with no connector configured, a static password connector
   (`auth.dex.static_users`) runs **only** with `auth.dex.development: true` or when
   explicitly enabled, with a loud warning. Production configures a real
-  connector. Branding of the login pages is fixed by the project and has no settings: the product name, the logo and the favicon are embedded in the binary (`pkg/authn/dex/web.go`, `pkg/authn/dex/brand/`, rendered from `frontend/public/favicon.ico`) and served from the Dex mount at `theme/logo.png` and `theme/favicon.png`. The lifetime of a
+  connector. Branding of the login pages is fixed by the project and has no settings: the product name, the logo and the favicon are embedded in the binary (`pkg/authn/dex/web.go`, `pkg/authn/dex/brand/`, vector drawings of the project mark) and served from the Dex mount at `theme/logo.svg` and `theme/favicon.svg`. The lifetime of a
   session is the one of Dex: `auth.dex.expiry.id_tokens` (`24h`, the token the
   SPA sends), `auth.dex.expiry.refresh_idle` (`168h`, a refresh token unused for
   that long ends the session) and `auth.dex.expiry.refresh_absolute` (`720h`,

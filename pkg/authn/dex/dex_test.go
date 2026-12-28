@@ -295,18 +295,19 @@ func TestLoginPagesCarryTheBrand(t *testing.T) {
 		return res, string(body)
 	}
 
-	for _, path := range []string{"/theme/logo.png", "/theme/favicon.png"} {
+	for _, path := range []string{"/theme/logo.svg", "/theme/favicon.svg"} {
 		res, body := get(path)
 		require.Equal(t, http.StatusOK, res.StatusCode, path)
-		require.Contains(t, res.Header.Get("Content-Type"), "image/png", path)
-		require.True(t, strings.HasPrefix(body, "\x89PNG"), path)
+		require.Contains(t, res.Header.Get("Content-Type"), "image/svg+xml", path)
+		require.Contains(t, body, "<svg", path)
+		require.NotContains(t, body, "<image", path)
 	}
 
 	res, html := get("/auth?client_id=" + authn.WebClientID + "&response_type=code&scope=openid&state=x&redirect_uri=" + url.QueryEscape(strings.TrimSuffix(e.Issuer(), "/dex")+"/auth/callback"))
 	require.Equal(t, http.StatusOK, res.StatusCode)
 	require.Contains(t, html, "<title>"+Name+"</title>")
-	require.Contains(t, html, "theme/logo.png")
-	require.Contains(t, html, "theme/favicon.png")
+	require.Contains(t, html, "theme/logo.svg")
+	require.Contains(t, html, "theme/favicon.svg")
 }
 
 func TestNoSettingForTheLook(t *testing.T) {
