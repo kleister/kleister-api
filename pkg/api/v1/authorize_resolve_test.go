@@ -90,7 +90,7 @@ func resolve(t *testing.T, resolver *Resolver, path string, params ...string) (c
 	)
 
 	router := chi.NewRouter()
-	router.Get("/parents/{parent_id}/things/{thing_id}", func(w http.ResponseWriter, r *http.Request) {
+	router.Get("/parents/{parent_id}/things/{thing_id}", func(_ http.ResponseWriter, r *http.Request) {
 		ctx, status, _ = resolver.Load(r.Context(), r, &Operation{ID: "Get", Params: params})
 	})
 
