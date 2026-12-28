@@ -15,7 +15,7 @@
   "scripts": {
     "clean": "rimraf static/ dist/static.zip dist/static.tar.gz",
     "serve": "vite",
-    "build": "vue-tsc && vite build",
+    "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint ./frontend",
     "format": "eslint ./frontend --fix && prettier ./frontend --write",

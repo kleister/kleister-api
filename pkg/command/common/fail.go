@@ -5,6 +5,9 @@ import (
 	"os"
 )
 
+// exit ends the process, a variable so that a test can observe it.
+var exit = os.Exit
+
 // Fail logs the error of a one-shot command and exits with a failure.
 func Fail(err error, msg string) {
 	slog.Error(
@@ -12,5 +15,5 @@ func Fail(err error, msg string) {
 		slog.Any("error", err),
 	)
 
-	os.Exit(1)
+	exit(1)
 }

@@ -30,6 +30,10 @@ import (
 	cgmw "github.com/oapi-codegen/nethttp-middleware"
 )
 
+// loadOperations reads the authorization rules of the contract, a variable so
+// that a test can make the contract unloadable.
+var loadOperations = v1.LoadOperations
+
 // Server initializes the routing of the server. It fails when the contract or
 // its authorization rules cannot be loaded, the caller must not serve then.
 func Server(
@@ -104,7 +108,7 @@ func Server(
 		return nil, fmt.Errorf("failed to load the openapi spec: %w", err)
 	}
 
-	operations, err := v1.LoadOperations(swagger)
+	operations, err := loadOperations(swagger)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load the authorization of the openapi spec: %w", err)
