@@ -22,145 +22,35 @@ security:
   - Basic: []
 
 paths:
-  /admin/dead-letters:
+  /auth/{provider}/request:
     get:
-      summary: "Fetch all jobs of the dead letter queue"
-      operationId: "ListDeadLetters"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      summary: "Request the redirect to defined provider"
+      operationId: "RequestProvider"
+      x-authz: {public: true}
       tags:
-        - "admin"
+        - "auth"
       parameters:
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
+        - $ref: "#/components/parameters/AuthProviderParam"
+      security: []
       responses:
-        "200":
-          $ref: "#/components/responses/DeadLettersResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /admin/dead-letters/{sequence}:
-    delete:
-      summary: "Discard a job of the dead letter queue"
-      operationId: "DiscardDeadLetter"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "admin"
-      parameters:
-        - $ref: "#/components/parameters/DeadLetterParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
+        "308":
+          description: "Redirect to the provider"
+          content:
+            text/html:
+              schema:
+                type: "string"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: "Provider not found"
+          content:
+            text/html:
+              schema:
+                type: "string"
         "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /admin/dead-letters/{sequence}/retry:
-    post:
-      summary: "Enqueue a job of the dead letter queue again"
-      operationId: "RetryDeadLetter"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "admin"
-      parameters:
-        - $ref: "#/components/parameters/DeadLetterParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/login:
-    post:
-      summary: "Authenticate an user by credentials"
-      operationId: "LoginAuth"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      requestBody:
-        $ref: "#/components/requestBodies/LoginAuthBody"
-      security: []
-      responses:
-        "200":
-          $ref: "#/components/responses/LoginResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "401":
-          $ref: "#/components/responses/BadCredentialsError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/providers:
-    get:
-      summary: "Fetch the available auth providers"
-      operationId: "ListProviders"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      security: []
-      responses:
-        "200":
-          $ref: "#/components/responses/ProvidersResponse"
-
-  /auth/redirect:
-    post:
-      summary: "Retrieve real token after redirect"
-      operationId: "RedirectAuth"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      requestBody:
-        $ref: "#/components/requestBodies/RedirectAuthBody"
-      security: []
-      responses:
-        "200":
-          $ref: "#/components/responses/TokenResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/refresh:
-    get:
-      summary: "Refresh an auth token before it expires"
-      operationId: "RefreshAuth"
-      x-authz: {authenticated: true}
-      tags:
-        - "auth"
-      responses:
-        "200":
-          $ref: "#/components/responses/RefreshResponse"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/verify:
-    get:
-      summary: "Verify validity for an authentication token"
-      operationId: "VerifyAuth"
-      x-authz: {authenticated: true}
-      tags:
-        - "auth"
-      responses:
-        "200":
-          $ref: "#/components/responses/VerifyResponse"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+          description: "Internal server error"
+          content:
+            text/html:
+              schema:
+                type: "string"
 
   /auth/{provider}/callback:
     get:
@@ -200,45 +90,219 @@ paths:
               schema:
                 type: "string"
 
-  /auth/{provider}/request:
+  /auth/providers:
     get:
-      summary: "Request the redirect to defined provider"
-      operationId: "RequestProvider"
+      summary: "Fetch the available auth providers"
+      operationId: "ListProviders"
       x-authz: {public: true}
       tags:
         - "auth"
-      parameters:
-        - $ref: "#/components/parameters/AuthProviderParam"
       security: []
       responses:
-        "308":
-          description: "Redirect to the provider"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "404":
-          description: "Provider not found"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "500":
-          description: "Internal server error"
-          content:
-            text/html:
-              schema:
-                type: "string"
+        "200":
+          $ref: "#/components/responses/ProvidersResponse"
 
-  /fabric/{fabric_id}/builds:
+  /auth/redirect:
+    post:
+      summary: "Retrieve real token after redirect"
+      operationId: "RedirectAuth"
+      x-authz: {public: true}
+      tags:
+        - "auth"
+      requestBody:
+        $ref: "#/components/requestBodies/RedirectAuthBody"
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/TokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/InvalidTokenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /auth/login:
+    post:
+      summary: "Authenticate an user by credentials"
+      operationId: "LoginAuth"
+      x-authz: {public: true}
+      tags:
+        - "auth"
+      requestBody:
+        $ref: "#/components/requestBodies/LoginAuthBody"
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/LoginResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/BadCredentialsError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /auth/refresh:
     get:
-      summary: "Fetch the builds attached to a Fabric version"
-      operationId: "ListFabricBuilds"
+      summary: "Refresh an auth token before it expires"
+      operationId: "RefreshAuth"
+      x-authz: {authenticated: true}
+      tags:
+        - "auth"
+      responses:
+        "200":
+          $ref: "#/components/responses/RefreshResponse"
+        "401":
+          $ref: "#/components/responses/InvalidTokenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /auth/verify:
+    get:
+      summary: "Verify validity for an authentication token"
+      operationId: "VerifyAuth"
+      x-authz: {authenticated: true}
+      tags:
+        - "auth"
+      responses:
+        "200":
+          $ref: "#/components/responses/VerifyResponse"
+        "401":
+          $ref: "#/components/responses/InvalidTokenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/self:
+    get:
+      summary: "Fetch profile details of the personal account"
+      operationId: "ShowProfile"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      responses:
+        "200":
+          $ref: "#/components/responses/ProfileResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update your own profile information"
+      operationId: "UpdateProfile"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateProfileBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ProfileResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/tokens:
+    get:
+      summary: "Fetch the access tokens of the current user"
+      operationId: "ListProfileTokens"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokensResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create an access token for the current user"
+      operationId: "CreateProfileToken"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/CreatedAccessTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of the current user"
+      operationId: "DeleteProfileToken"
+      x-authz: {authenticated: true}
+      tags:
+        - "profile"
+      parameters:
+        - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /minecraft:
+    get:
+      summary: "Fetch the available Minecraft versions"
+      operationId: "ListMinecrafts"
+      x-authz: {authenticated: true}
+      tags:
+        - "minecraft"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/MinecraftsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update the available Minecraft versions"
+      operationId: "UpdateMinecraft"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "fabric"
+        - "minecraft"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "503":
+          $ref: "#/components/responses/RemoteUnavailableError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /minecraft/{minecraft_id}/builds:
+    get:
+      summary: "Fetch the builds attached to a Minecraft version"
+      operationId: "ListMinecraftBuilds"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "minecraft"
       parameters:
-        - $ref: "#/components/parameters/FabricParam"
+        - $ref: "#/components/parameters/MinecraftParam"
         - $ref: "#/components/parameters/SearchQueryParam"
         - $ref: "#/components/parameters/SortColumnParam"
         - $ref: "#/components/parameters/SortOrderParam"
@@ -246,7 +310,7 @@ paths:
         - $ref: "#/components/parameters/PagingOffsetParam"
       responses:
         "200":
-          $ref: "#/components/responses/FabricBuildsResponse"
+          $ref: "#/components/responses/MinecraftBuildsResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "404":
@@ -255,15 +319,15 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
     post:
-      summary: "Attach a build to a Fabric version"
-      operationId: "AttachFabricToBuild"
+      summary: "Attach a build to a Minecraft version"
+      operationId: "AttachMinecraftToBuild"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "fabric"
+        - "minecraft"
       parameters:
-        - $ref: "#/components/parameters/FabricParam"
+        - $ref: "#/components/parameters/MinecraftParam"
       requestBody:
-        $ref: "#/components/requestBodies/FabricBuildBody"
+        $ref: "#/components/requestBodies/MinecraftBuildBody"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -281,15 +345,15 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
     delete:
-      summary: "Unlink a build from a Fabric version"
-      operationId: "DeleteFabricFromBuild"
+      summary: "Unlink a build from a Minecraft version"
+      operationId: "DeleteMinecraftFromBuild"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "fabric"
+        - "minecraft"
       parameters:
-        - $ref: "#/components/parameters/FabricParam"
+        - $ref: "#/components/parameters/MinecraftParam"
       requestBody:
-        $ref: "#/components/requestBodies/FabricBuildBody"
+        $ref: "#/components/requestBodies/MinecraftBuildBody"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -304,29 +368,29 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /fabric:
+  /forge:
     get:
-      summary: "Fetch the available Fabric versions"
-      operationId: "ListFabrics"
+      summary: "Fetch the available Forge versions"
+      operationId: "ListForges"
       x-authz: {authenticated: true}
       tags:
-        - "fabric"
+        - "forge"
       parameters:
         - $ref: "#/components/parameters/SearchQueryParam"
       responses:
         "200":
-          $ref: "#/components/responses/FabricsResponse"
+          $ref: "#/components/responses/ForgesResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
     put:
-      summary: "Update the available Fabric versions"
-      operationId: "UpdateFabric"
+      summary: "Update the available Forge versions"
+      operationId: "UpdateForge"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "fabric"
+        - "forge"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -411,29 +475,29 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /forge:
+  /neoforge:
     get:
-      summary: "Fetch the available Forge versions"
-      operationId: "ListForges"
+      summary: "Fetch the available Neoforge versions"
+      operationId: "ListNeoforges"
       x-authz: {authenticated: true}
       tags:
-        - "forge"
+        - "neoforge"
       parameters:
         - $ref: "#/components/parameters/SearchQueryParam"
       responses:
         "200":
-          $ref: "#/components/responses/ForgesResponse"
+          $ref: "#/components/responses/NeoforgesResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
     put:
-      summary: "Update the available Forge versions"
-      operationId: "UpdateForge"
+      summary: "Update the available Neoforge versions"
+      operationId: "UpdateNeoforge"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "forge"
+        - "neoforge"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -441,6 +505,1578 @@ paths:
           $ref: "#/components/responses/RemoteUnavailableError"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /neoforge/{neoforge_id}/builds:
+    get:
+      summary: "Fetch the builds attached to a Neoforge version"
+      operationId: "ListNeoforgeBuilds"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "neoforge"
+      parameters:
+        - $ref: "#/components/parameters/NeoforgeParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/NeoforgeBuildsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a build to a Neoforge version"
+      operationId: "AttachNeoforgeToBuild"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "neoforge"
+      parameters:
+        - $ref: "#/components/parameters/NeoforgeParam"
+      requestBody:
+        $ref: "#/components/requestBodies/NeoforgeBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a build from a Neoforge version"
+      operationId: "DeleteNeoforgeFromBuild"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "neoforge"
+      parameters:
+        - $ref: "#/components/parameters/NeoforgeParam"
+      requestBody:
+        $ref: "#/components/requestBodies/NeoforgeBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /quilt:
+    get:
+      summary: "Fetch the available Quilt versions"
+      operationId: "ListQuilts"
+      x-authz: {authenticated: true}
+      tags:
+        - "quilt"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/QuiltsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update the available Quilt versions"
+      operationId: "UpdateQuilt"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "quilt"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "503":
+          $ref: "#/components/responses/RemoteUnavailableError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /quilt/{quilt_id}/builds:
+    get:
+      summary: "Fetch the builds attached to a Quilt version"
+      operationId: "ListQuiltBuilds"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "quilt"
+      parameters:
+        - $ref: "#/components/parameters/QuiltParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/QuiltBuildsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a build to a Quilt version"
+      operationId: "AttachQuiltToBuild"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "quilt"
+      parameters:
+        - $ref: "#/components/parameters/QuiltParam"
+      requestBody:
+        $ref: "#/components/requestBodies/QuiltBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a build from a Quilt version"
+      operationId: "DeleteQuiltFromBuild"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "quilt"
+      parameters:
+        - $ref: "#/components/parameters/QuiltParam"
+      requestBody:
+        $ref: "#/components/requestBodies/QuiltBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /fabric:
+    get:
+      summary: "Fetch the available Fabric versions"
+      operationId: "ListFabrics"
+      x-authz: {authenticated: true}
+      tags:
+        - "fabric"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/FabricsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update the available Fabric versions"
+      operationId: "UpdateFabric"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "fabric"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "503":
+          $ref: "#/components/responses/RemoteUnavailableError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /fabric/{fabric_id}/builds:
+    get:
+      summary: "Fetch the builds attached to a Fabric version"
+      operationId: "ListFabricBuilds"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "fabric"
+      parameters:
+        - $ref: "#/components/parameters/FabricParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/FabricBuildsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a build to a Fabric version"
+      operationId: "AttachFabricToBuild"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "fabric"
+      parameters:
+        - $ref: "#/components/parameters/FabricParam"
+      requestBody:
+        $ref: "#/components/requestBodies/FabricBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a build from a Fabric version"
+      operationId: "DeleteFabricFromBuild"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "fabric"
+      parameters:
+        - $ref: "#/components/parameters/FabricParam"
+      requestBody:
+        $ref: "#/components/requestBodies/FabricBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs:
+    get:
+      summary: "Fetch all available packs"
+      operationId: "ListPacks"
+      x-authz: {authenticated: true, list: pack}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/PacksResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create a new pack"
+      operationId: "CreatePack"
+      x-authz: {authenticated: true}
+      tags:
+        - "pack"
+      requestBody:
+        $ref: "#/components/requestBodies/CreatePackBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}:
+    get:
+      summary: "Fetch a specific pack"
+      operationId: "ShowPack"
+      x-authz: {relation: user, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update a specific pack"
+      operationId: "UpdatePack"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdatePackBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete a specific pack"
+      operationId: "DeletePack"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}/avatar:
+    post:
+      summary: "Upload an avatar for the defined pack"
+      operationId: "CreatePackAvatar"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackAvatarBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackAvatarResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete the avatar for the defined pack"
+      operationId: "DeletePackAvatar"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackAvatarResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}/users:
+    get:
+      summary: "Fetch all users attached to pack"
+      operationId: "ListPackUsers"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackUsersResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a user to pack"
+      operationId: "AttachPackToUser"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackUserPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update user perms for pack"
+      operationId: "PermitPackUser"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackUserPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a user from pack"
+      operationId: "DeletePackFromUser"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackUserDropBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}/groups:
+    get:
+      summary: "Fetch all groups attached to pack"
+      operationId: "ListPackGroups"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/PackGroupsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a group to pack"
+      operationId: "AttachPackToGroup"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackGroupPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update group perms for pack"
+      operationId: "PermitPackGroup"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackGroupPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a group from pack"
+      operationId: "DeletePackFromGroup"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/PackGroupDropBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}/builds:
+    get:
+      summary: "Fetch all available builds for a pack"
+      operationId: "ListBuilds"
+      x-authz: {relation: user, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/BuildsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create a new build for a pack"
+      operationId: "CreateBuild"
+      x-authz: {relation: admin, object: "pack:{pack_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/BuildResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}/builds/{build_id}:
+    get:
+      summary: "Fetch a specific build for a pack"
+      operationId: "ShowBuild"
+      x-authz: {relation: user, object: "build:{build_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/BuildParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/BuildResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update a specific build for a pack"
+      operationId: "UpdateBuild"
+      x-authz: {relation: admin, object: "build:{build_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/BuildParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/BuildResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete a specific build for a pack"
+      operationId: "DeleteBuild"
+      x-authz: {relation: admin, object: "build:{build_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/BuildParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /packs/{pack_id}/builds/{build_id}/versions:
+    get:
+      summary: "Fetch all versions attached to build"
+      operationId: "ListBuildVersions"
+      x-authz: {relation: admin, object: "build:{build_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/BuildParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/BuildVersionsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a version to a build"
+      operationId: "AttachBuildToVersion"
+      x-authz: {relation: admin, object: "build:{build_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/BuildParam"
+      requestBody:
+        $ref: "#/components/requestBodies/BuildVersionBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a version from a build"
+      operationId: "DeleteBuildFromVersion"
+      x-authz: {relation: admin, object: "build:{build_id}"}
+      tags:
+        - "pack"
+      parameters:
+        - $ref: "#/components/parameters/PackParam"
+        - $ref: "#/components/parameters/BuildParam"
+      requestBody:
+        $ref: "#/components/requestBodies/BuildVersionBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods:
+    get:
+      summary: "Fetch all available mods"
+      operationId: "ListMods"
+      x-authz: {authenticated: true, list: mod}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create a new mod"
+      operationId: "CreateMod"
+      x-authz: {authenticated: true}
+      tags:
+        - "mod"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateModBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}:
+    get:
+      summary: "Fetch a specific mod"
+      operationId: "ShowMod"
+      x-authz: {relation: user, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update a specific mod"
+      operationId: "UpdateMod"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateModBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete a specific mod"
+      operationId: "DeleteMod"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}/avatar:
+    post:
+      summary: "Upload an avatar for the defined mod"
+      operationId: "CreateModAvatar"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModAvatarBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModAvatarResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete the avatar for the defined mod"
+      operationId: "DeleteModAvatar"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModAvatarResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}/users:
+    get:
+      summary: "Fetch all users attached to mod"
+      operationId: "ListModUsers"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModUsersResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a user to mod"
+      operationId: "AttachModToUser"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModUserPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update user perms for mod"
+      operationId: "PermitModUser"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModUserPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a user from mod"
+      operationId: "DeleteModFromUser"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModUserDropBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}/groups:
+    get:
+      summary: "Fetch all groups attached to mod"
+      operationId: "ListModGroups"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ModGroupsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a group to mod"
+      operationId: "AttachModToGroup"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModGroupPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update group perms for mod"
+      operationId: "PermitModGroup"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModGroupPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a group from mod"
+      operationId: "DeleteModFromGroup"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/ModGroupDropBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}/versions:
+    get:
+      summary: "Fetch all available versions for a mod"
+      operationId: "ListVersions"
+      x-authz: {relation: user, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/VersionsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create a new version for a mod"
+      operationId: "CreateVersion"
+      x-authz: {relation: admin, object: "mod:{mod_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateVersionBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/VersionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}/versions/{version_id}:
+    get:
+      summary: "Fetch a specific version for a mod"
+      operationId: "ShowVersion"
+      x-authz: {relation: user, object: "version:{version_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/VersionParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/VersionResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update a specific version for a mod"
+      operationId: "UpdateVersion"
+      x-authz: {relation: admin, object: "version:{version_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/VersionParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateVersionBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/VersionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete a specific version for a mod"
+      operationId: "DeleteVersion"
+      x-authz: {relation: admin, object: "version:{version_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/VersionParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /mods/{mod_id}/versions/{version_id}/builds:
+    get:
+      summary: "Fetch all builds attached to version"
+      operationId: "ListVersionBuilds"
+      x-authz: {relation: admin, object: "version:{version_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/VersionParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/VersionBuildsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a build to a version"
+      operationId: "AttachVersionToBuild"
+      x-authz: {relation: admin, object: "version:{version_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/VersionParam"
+      requestBody:
+        $ref: "#/components/requestBodies/VersionBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a build from a version"
+      operationId: "DeleteVersionFromBuild"
+      x-authz: {relation: admin, object: "version:{version_id}"}
+      tags:
+        - "mod"
+      parameters:
+        - $ref: "#/components/parameters/ModParam"
+        - $ref: "#/components/parameters/VersionParam"
+      requestBody:
+        $ref: "#/components/requestBodies/VersionBuildBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /groups:
+    get:
+      summary: "Fetch all available groups"
+      operationId: "ListGroups"
+      x-authz: {authenticated: true}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/GroupsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create a new group"
+      operationId: "CreateGroup"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateGroupBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/GroupResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /groups/{group_id}:
+    get:
+      summary: "Fetch a specific group"
+      operationId: "ShowGroup"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/GroupResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update a specific group"
+      operationId: "UpdateGroup"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateGroupBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/GroupResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Delete a specific group"
+      operationId: "DeleteGroup"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "400":
+          $ref: "#/components/responses/ActionFailedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /groups/{group_id}/users:
+    get:
+      summary: "Fetch all users attached to group"
+      operationId: "ListGroupUsers"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/GroupUsersResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Attach a user to group"
+      operationId: "AttachGroupToUser"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+      requestBody:
+        $ref: "#/components/requestBodies/GroupUserPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/AlreadyAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      summary: "Update user perms for group"
+      operationId: "PermitGroupUser"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+      requestBody:
+        $ref: "#/components/requestBodies/GroupUserPermBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      summary: "Unlink a user from group"
+      operationId: "DeleteGroupFromUser"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "group"
+      parameters:
+        - $ref: "#/components/parameters/GroupParam"
+      requestBody:
+        $ref: "#/components/requestBodies/GroupUserDropBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "412":
+          $ref: "#/components/responses/NotAttachedError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -644,15 +2280,14 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /groups/{group_id}/users:
+  /users:
     get:
-      summary: "Fetch all users attached to group"
-      operationId: "ListGroupUsers"
-      x-authz: {relation: admin, object: "platform:kleister"}
+      summary: "Fetch all available users"
+      operationId: "ListUsers"
+      x-authz: {authenticated: true}
       tags:
-        - "group"
+        - "user"
       parameters:
-        - $ref: "#/components/parameters/GroupParam"
         - $ref: "#/components/parameters/SearchQueryParam"
         - $ref: "#/components/parameters/SortColumnParam"
         - $ref: "#/components/parameters/SortOrderParam"
@@ -660,102 +2295,44 @@ paths:
         - $ref: "#/components/parameters/PagingOffsetParam"
       responses:
         "200":
-          $ref: "#/components/responses/GroupUsersResponse"
+          $ref: "#/components/responses/UsersResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
     post:
-      summary: "Attach a user to group"
-      operationId: "AttachGroupToUser"
+      summary: "Create a new user"
+      operationId: "CreateUser"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "group"
-      parameters:
-        - $ref: "#/components/parameters/GroupParam"
+        - "user"
       requestBody:
-        $ref: "#/components/requestBodies/GroupUserPermBody"
+        $ref: "#/components/requestBodies/CreateUserBody"
       responses:
         "200":
-          $ref: "#/components/responses/SuccessMessage"
+          $ref: "#/components/responses/UserResponse"
         "400":
           $ref: "#/components/responses/BadRequestError"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
         "422":
           $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-    put:
-      summary: "Update user perms for group"
-      operationId: "PermitGroupUser"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "group"
-      parameters:
-        - $ref: "#/components/parameters/GroupParam"
-      requestBody:
-        $ref: "#/components/requestBodies/GroupUserPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a user from group"
-      operationId: "DeleteGroupFromUser"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "group"
-      parameters:
-        - $ref: "#/components/parameters/GroupParam"
-      requestBody:
-        $ref: "#/components/requestBodies/GroupUserDropBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /groups/{group_id}:
+  /users/{user_id}:
     get:
-      summary: "Fetch a specific group"
-      operationId: "ShowGroup"
+      summary: "Fetch a specific user"
+      operationId: "ShowUser"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "group"
+        - "user"
       parameters:
-        - $ref: "#/components/parameters/GroupParam"
+        - $ref: "#/components/parameters/UserParam"
       responses:
         "200":
-          $ref: "#/components/responses/GroupResponse"
+          $ref: "#/components/responses/UserResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "404":
@@ -764,18 +2341,18 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
     put:
-      summary: "Update a specific group"
-      operationId: "UpdateGroup"
+      summary: "Update a specific user"
+      operationId: "UpdateUser"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "group"
+        - "user"
       parameters:
-        - $ref: "#/components/parameters/GroupParam"
+        - $ref: "#/components/parameters/UserParam"
       requestBody:
-        $ref: "#/components/requestBodies/UpdateGroupBody"
+        $ref: "#/components/requestBodies/UpdateUserBody"
       responses:
         "200":
-          $ref: "#/components/responses/GroupResponse"
+          $ref: "#/components/responses/UserResponse"
         "400":
           $ref: "#/components/responses/BadRequestError"
         "403":
@@ -788,13 +2365,13 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
     delete:
-      summary: "Delete a specific group"
-      operationId: "DeleteGroup"
+      summary: "Delete a specific user"
+      operationId: "DeleteUser"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "group"
+        - "user"
       parameters:
-        - $ref: "#/components/parameters/GroupParam"
+        - $ref: "#/components/parameters/UserParam"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -804,1684 +2381,6 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "400":
           $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /groups:
-    get:
-      summary: "Fetch all available groups"
-      operationId: "ListGroups"
-      x-authz: {authenticated: true}
-      tags:
-        - "group"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/GroupsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create a new group"
-      operationId: "CreateGroup"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "group"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateGroupBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/GroupResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /minecraft/{minecraft_id}/builds:
-    get:
-      summary: "Fetch the builds attached to a Minecraft version"
-      operationId: "ListMinecraftBuilds"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "minecraft"
-      parameters:
-        - $ref: "#/components/parameters/MinecraftParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/MinecraftBuildsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a build to a Minecraft version"
-      operationId: "AttachMinecraftToBuild"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "minecraft"
-      parameters:
-        - $ref: "#/components/parameters/MinecraftParam"
-      requestBody:
-        $ref: "#/components/requestBodies/MinecraftBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a build from a Minecraft version"
-      operationId: "DeleteMinecraftFromBuild"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "minecraft"
-      parameters:
-        - $ref: "#/components/parameters/MinecraftParam"
-      requestBody:
-        $ref: "#/components/requestBodies/MinecraftBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /minecraft:
-    get:
-      summary: "Fetch the available Minecraft versions"
-      operationId: "ListMinecrafts"
-      x-authz: {authenticated: true}
-      tags:
-        - "minecraft"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/MinecraftsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update the available Minecraft versions"
-      operationId: "UpdateMinecraft"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "minecraft"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "503":
-          $ref: "#/components/responses/RemoteUnavailableError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}/avatar:
-    post:
-      summary: "Upload an avatar for the defined mod"
-      operationId: "CreateModAvatar"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModAvatarBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModAvatarResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete the avatar for the defined mod"
-      operationId: "DeleteModAvatar"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModAvatarResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}/groups:
-    get:
-      summary: "Fetch all groups attached to mod"
-      operationId: "ListModGroups"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModGroupsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a group to mod"
-      operationId: "AttachModToGroup"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModGroupPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update group perms for mod"
-      operationId: "PermitModGroup"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModGroupPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a group from mod"
-      operationId: "DeleteModFromGroup"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModGroupDropBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}/users:
-    get:
-      summary: "Fetch all users attached to mod"
-      operationId: "ListModUsers"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModUsersResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a user to mod"
-      operationId: "AttachModToUser"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModUserPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update user perms for mod"
-      operationId: "PermitModUser"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModUserPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a user from mod"
-      operationId: "DeleteModFromUser"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/ModUserDropBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}/versions/{version_id}/builds:
-    get:
-      summary: "Fetch all builds attached to version"
-      operationId: "ListVersionBuilds"
-      x-authz: {relation: admin, object: "version:{version_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/VersionParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/VersionBuildsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a build to a version"
-      operationId: "AttachVersionToBuild"
-      x-authz: {relation: admin, object: "version:{version_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/VersionParam"
-      requestBody:
-        $ref: "#/components/requestBodies/VersionBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a build from a version"
-      operationId: "DeleteVersionFromBuild"
-      x-authz: {relation: admin, object: "version:{version_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/VersionParam"
-      requestBody:
-        $ref: "#/components/requestBodies/VersionBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}/versions/{version_id}:
-    get:
-      summary: "Fetch a specific version for a mod"
-      operationId: "ShowVersion"
-      x-authz: {relation: user, object: "version:{version_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/VersionParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/VersionResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update a specific version for a mod"
-      operationId: "UpdateVersion"
-      x-authz: {relation: admin, object: "version:{version_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/VersionParam"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdateVersionBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/VersionResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete a specific version for a mod"
-      operationId: "DeleteVersion"
-      x-authz: {relation: admin, object: "version:{version_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/VersionParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}/versions:
-    get:
-      summary: "Fetch all available versions for a mod"
-      operationId: "ListVersions"
-      x-authz: {relation: user, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/VersionsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create a new version for a mod"
-      operationId: "CreateVersion"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateVersionBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/VersionResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods/{mod_id}:
-    get:
-      summary: "Fetch a specific mod"
-      operationId: "ShowMod"
-      x-authz: {relation: user, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update a specific mod"
-      operationId: "UpdateMod"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdateModBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete a specific mod"
-      operationId: "DeleteMod"
-      x-authz: {relation: admin, object: "mod:{mod_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/ModParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /mods:
-    get:
-      summary: "Fetch all available mods"
-      operationId: "ListMods"
-      x-authz: {authenticated: true, list: mod}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create a new mod"
-      operationId: "CreateMod"
-      x-authz: {authenticated: true}
-      tags:
-        - "mod"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateModBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/ModResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /neoforge/{neoforge_id}/builds:
-    get:
-      summary: "Fetch the builds attached to a Neoforge version"
-      operationId: "ListNeoforgeBuilds"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "neoforge"
-      parameters:
-        - $ref: "#/components/parameters/NeoforgeParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/NeoforgeBuildsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a build to a Neoforge version"
-      operationId: "AttachNeoforgeToBuild"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "neoforge"
-      parameters:
-        - $ref: "#/components/parameters/NeoforgeParam"
-      requestBody:
-        $ref: "#/components/requestBodies/NeoforgeBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a build from a Neoforge version"
-      operationId: "DeleteNeoforgeFromBuild"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "neoforge"
-      parameters:
-        - $ref: "#/components/parameters/NeoforgeParam"
-      requestBody:
-        $ref: "#/components/requestBodies/NeoforgeBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /neoforge:
-    get:
-      summary: "Fetch the available Neoforge versions"
-      operationId: "ListNeoforges"
-      x-authz: {authenticated: true}
-      tags:
-        - "neoforge"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/NeoforgesResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update the available Neoforge versions"
-      operationId: "UpdateNeoforge"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "neoforge"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "503":
-          $ref: "#/components/responses/RemoteUnavailableError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}/avatar:
-    post:
-      summary: "Upload an avatar for the defined pack"
-      operationId: "CreatePackAvatar"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackAvatarBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackAvatarResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete the avatar for the defined pack"
-      operationId: "DeletePackAvatar"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "mod"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackAvatarResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}/builds/{build_id}/versions:
-    get:
-      summary: "Fetch all versions attached to build"
-      operationId: "ListBuildVersions"
-      x-authz: {relation: admin, object: "build:{build_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/BuildParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/BuildVersionsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a version to a build"
-      operationId: "AttachBuildToVersion"
-      x-authz: {relation: admin, object: "build:{build_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/BuildParam"
-      requestBody:
-        $ref: "#/components/requestBodies/BuildVersionBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a version from a build"
-      operationId: "DeleteBuildFromVersion"
-      x-authz: {relation: admin, object: "build:{build_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/BuildParam"
-      requestBody:
-        $ref: "#/components/requestBodies/BuildVersionBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}/builds/{build_id}:
-    get:
-      summary: "Fetch a specific build for a pack"
-      operationId: "ShowBuild"
-      x-authz: {relation: user, object: "build:{build_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/BuildParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/BuildResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update a specific build for a pack"
-      operationId: "UpdateBuild"
-      x-authz: {relation: admin, object: "build:{build_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/BuildParam"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdateBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/BuildResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete a specific build for a pack"
-      operationId: "DeleteBuild"
-      x-authz: {relation: admin, object: "build:{build_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/BuildParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}/builds:
-    get:
-      summary: "Fetch all available builds for a pack"
-      operationId: "ListBuilds"
-      x-authz: {relation: user, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/BuildsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create a new build for a pack"
-      operationId: "CreateBuild"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/BuildResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}/groups:
-    get:
-      summary: "Fetch all groups attached to pack"
-      operationId: "ListPackGroups"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackGroupsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a group to pack"
-      operationId: "AttachPackToGroup"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackGroupPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update group perms for pack"
-      operationId: "PermitPackGroup"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackGroupPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a group from pack"
-      operationId: "DeletePackFromGroup"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackGroupDropBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}/users:
-    get:
-      summary: "Fetch all users attached to pack"
-      operationId: "ListPackUsers"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackUsersResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a user to pack"
-      operationId: "AttachPackToUser"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackUserPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update user perms for pack"
-      operationId: "PermitPackUser"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackUserPermBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a user from pack"
-      operationId: "DeletePackFromUser"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/PackUserDropBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs/{pack_id}:
-    get:
-      summary: "Fetch a specific pack"
-      operationId: "ShowPack"
-      x-authz: {relation: user, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update a specific pack"
-      operationId: "UpdatePack"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdatePackBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete a specific pack"
-      operationId: "DeletePack"
-      x-authz: {relation: admin, object: "pack:{pack_id}"}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/PackParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /packs:
-    get:
-      summary: "Fetch all available packs"
-      operationId: "ListPacks"
-      x-authz: {authenticated: true, list: pack}
-      tags:
-        - "pack"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/PacksResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create a new pack"
-      operationId: "CreatePack"
-      x-authz: {authenticated: true}
-      tags:
-        - "pack"
-      requestBody:
-        $ref: "#/components/requestBodies/CreatePackBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/PackResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /profile/self:
-    get:
-      summary: "Fetch profile details of the personal account"
-      operationId: "ShowProfile"
-      x-authz: {authenticated: true}
-      tags:
-        - "profile"
-      responses:
-        "200":
-          $ref: "#/components/responses/ProfileResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update your own profile information"
-      operationId: "UpdateProfile"
-      x-authz: {authenticated: true}
-      tags:
-        - "profile"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdateProfileBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/ProfileResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /profile/tokens:
-    get:
-      summary: "Fetch the access tokens of the current user"
-      operationId: "ListProfileTokens"
-      x-authz: {authenticated: true}
-      tags:
-        - "profile"
-      responses:
-        "200":
-          $ref: "#/components/responses/AccessTokensResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create an access token for the current user"
-      operationId: "CreateProfileToken"
-      x-authz: {authenticated: true}
-      tags:
-        - "profile"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateAccessTokenBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/CreatedAccessTokenResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /profile/tokens/{token_id}:
-    delete:
-      summary: "Revoke an access token of the current user"
-      operationId: "DeleteProfileToken"
-      x-authz: {authenticated: true}
-      tags:
-        - "profile"
-      parameters:
-        - $ref: "#/components/parameters/AccessTokenParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /quilt/{quilt_id}/builds:
-    get:
-      summary: "Fetch the builds attached to a Quilt version"
-      operationId: "ListQuiltBuilds"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "quilt"
-      parameters:
-        - $ref: "#/components/parameters/QuiltParam"
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/QuiltBuildsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Attach a build to a Quilt version"
-      operationId: "AttachQuiltToBuild"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "quilt"
-      parameters:
-        - $ref: "#/components/parameters/QuiltParam"
-      requestBody:
-        $ref: "#/components/requestBodies/QuiltBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/AlreadyAttachedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Unlink a build from a Quilt version"
-      operationId: "DeleteQuiltFromBuild"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "quilt"
-      parameters:
-        - $ref: "#/components/parameters/QuiltParam"
-      requestBody:
-        $ref: "#/components/requestBodies/QuiltBuildBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "412":
-          $ref: "#/components/responses/NotAttachedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /quilt:
-    get:
-      summary: "Fetch the available Quilt versions"
-      operationId: "ListQuilts"
-      x-authz: {authenticated: true}
-      tags:
-        - "quilt"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/QuiltsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    put:
-      summary: "Update the available Quilt versions"
-      operationId: "UpdateQuilt"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "quilt"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "503":
-          $ref: "#/components/responses/RemoteUnavailableError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /service-accounts:
-    get:
-      summary: "Fetch all service accounts"
-      operationId: "ListServiceAccounts"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      parameters:
-        - $ref: "#/components/parameters/SearchQueryParam"
-        - $ref: "#/components/parameters/SortColumnParam"
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/ServiceAccountsResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create a new service account"
-      operationId: "CreateServiceAccount"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateServiceAccountBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/ServiceAccountResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /service-accounts/{service_account_id}:
-    put:
-      summary: "Update a specific service account"
-      operationId: "UpdateServiceAccount"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountParam"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdateServiceAccountBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/ServiceAccountResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    delete:
-      summary: "Delete a specific service account"
-      operationId: "DeleteServiceAccount"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /service-accounts/{service_account_id}/tokens:
-    get:
-      summary: "Fetch the access tokens of a service account"
-      operationId: "ListServiceAccountTokens"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/AccessTokensResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-    post:
-      summary: "Create an access token for a service account"
-      operationId: "CreateServiceAccountToken"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountParam"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateAccessTokenBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/CreatedAccessTokenResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /service-accounts/{service_account_id}/tokens/{token_id}:
-    delete:
-      summary: "Revoke an access token of a service account"
-      operationId: "DeleteServiceAccountToken"
-      x-authz: {relation: admin, object: "platform:kleister"}
-      tags:
-        - "service-account"
-      parameters:
-        - $ref: "#/components/parameters/ServiceAccountParam"
-        - $ref: "#/components/parameters/AccessTokenParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2785,18 +2684,19 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /users/{user_id}:
-    get:
-      summary: "Fetch a specific user"
-      operationId: "ShowUser"
+  /service-accounts/{service_account_id}/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of a service account"
+      operationId: "DeleteServiceAccountToken"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "user"
+        - "service-account"
       parameters:
-        - $ref: "#/components/parameters/UserParam"
+        - $ref: "#/components/parameters/ServiceAccountParam"
+        - $ref: "#/components/parameters/AccessTokenParam"
       responses:
         "200":
-          $ref: "#/components/responses/UserResponse"
+          $ref: "#/components/responses/SuccessMessage"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "404":
@@ -2804,19 +2704,63 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-    put:
-      summary: "Update a specific user"
-      operationId: "UpdateUser"
+  /service-accounts/{service_account_id}/tokens:
+    get:
+      summary: "Fetch the access tokens of a service account"
+      operationId: "ListServiceAccountTokens"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "user"
+        - "service-account"
       parameters:
-        - $ref: "#/components/parameters/UserParam"
-      requestBody:
-        $ref: "#/components/requestBodies/UpdateUserBody"
+        - $ref: "#/components/parameters/ServiceAccountParam"
       responses:
         "200":
-          $ref: "#/components/responses/UserResponse"
+          $ref: "#/components/responses/AccessTokensResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      summary: "Create an access token for a service account"
+      operationId: "CreateServiceAccountToken"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/CreatedAccessTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}:
+    put:
+      summary: "Update a specific service account"
+      operationId: "UpdateServiceAccount"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateServiceAccountBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountResponse"
         "400":
           $ref: "#/components/responses/BadRequestError"
         "403":
@@ -2829,13 +2773,13 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
     delete:
-      summary: "Delete a specific user"
-      operationId: "DeleteUser"
+      summary: "Delete a specific service account"
+      operationId: "DeleteServiceAccount"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "user"
+        - "service-account"
       parameters:
-        - $ref: "#/components/parameters/UserParam"
+        - $ref: "#/components/parameters/ServiceAccountParam"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -2843,18 +2787,16 @@ paths:
           $ref: "#/components/responses/NotAuthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
-        "400":
-          $ref: "#/components/responses/ActionFailedError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /users:
+  /service-accounts:
     get:
-      summary: "Fetch all available users"
-      operationId: "ListUsers"
-      x-authz: {authenticated: true}
+      summary: "Fetch all service accounts"
+      operationId: "ListServiceAccounts"
+      x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "user"
+        - "service-account"
       parameters:
         - $ref: "#/components/parameters/SearchQueryParam"
         - $ref: "#/components/parameters/SortColumnParam"
@@ -2863,29 +2805,87 @@ paths:
         - $ref: "#/components/parameters/PagingOffsetParam"
       responses:
         "200":
-          $ref: "#/components/responses/UsersResponse"
+          $ref: "#/components/responses/ServiceAccountsResponse"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
     post:
-      summary: "Create a new user"
-      operationId: "CreateUser"
+      summary: "Create a new service account"
+      operationId: "CreateServiceAccount"
       x-authz: {relation: admin, object: "platform:kleister"}
       tags:
-        - "user"
+        - "service-account"
       requestBody:
-        $ref: "#/components/requestBodies/CreateUserBody"
+        $ref: "#/components/requestBodies/CreateServiceAccountBody"
       responses:
         "200":
-          $ref: "#/components/responses/UserResponse"
+          $ref: "#/components/responses/ServiceAccountResponse"
         "400":
           $ref: "#/components/responses/BadRequestError"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters:
+    get:
+      summary: "Fetch all jobs of the dead letter queue"
+      operationId: "ListDeadLetters"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/DeadLettersResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters/{sequence}:
+    delete:
+      summary: "Discard a job of the dead letter queue"
+      operationId: "DiscardDeadLetter"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/DeadLetterParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters/{sequence}/retry:
+    post:
+      summary: "Enqueue a job of the dead letter queue again"
+      operationId: "RetryDeadLetter"
+      x-authz: {relation: admin, object: "platform:kleister"}
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/DeadLetterParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -3038,36 +3038,6 @@ components:
       x-example: "version-1"
       x-go-name: "VersionID"
 
-    DeadLetterParam:
-      in: "path"
-      name: "sequence"
-      description: "The sequence of a job in the dead letter queue"
-      schema:
-        type: "integer"
-        format: "int64"
-      required: true
-      x-example: 1
-      x-go-name: "DeadLetterSequence"
-
-    AccessTokenParam:
-      in: "path"
-      name: "token_id"
-      description: "An access token identifier"
-      schema:
-        type: "string"
-      required: true
-      x-example: "token-1"
-      x-go-name: "AccessTokenID"
-    ServiceAccountParam:
-      in: "path"
-      name: "service_account_id"
-      description: "A service account identifier or name"
-      schema:
-        type: "string"
-      required: true
-      x-example: "service-account-1"
-      x-go-name: "ServiceAccountID"
-
     PackParam:
       in: "path"
       name: "pack_id"
@@ -3105,6 +3075,36 @@ components:
       required: true
       x-example: "jdoe"
       x-go-name: "UserID"
+
+    ServiceAccountParam:
+      in: "path"
+      name: "service_account_id"
+      description: "A service account identifier or name"
+      schema:
+        type: "string"
+      required: true
+      x-example: "service-account-1"
+      x-go-name: "ServiceAccountID"
+
+    AccessTokenParam:
+      in: "path"
+      name: "token_id"
+      description: "An access token identifier"
+      schema:
+        type: "string"
+      required: true
+      x-example: "token-1"
+      x-go-name: "AccessTokenID"
+    DeadLetterParam:
+      in: "path"
+      name: "sequence"
+      description: "The sequence of a job in the dead letter queue"
+      schema:
+        type: "integer"
+        format: "int64"
+      required: true
+      x-example: 1
+      x-go-name: "DeadLetterSequence"
 
   requestBodies:
     RedirectAuthBody:
@@ -3843,65 +3843,6 @@ components:
               pack:
                 type: "string"
 
-    CreateAccessTokenBody:
-      description: "The access token to create"
-      required: true
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "name"
-            properties:
-              name:
-                type: "string"
-              scope:
-                type: "string"
-                enum:
-                  - "read"
-                  - "write"
-                default: "write"
-              expires_at:
-                type: "string"
-                format: "date-time"
-                x-omitempty: true
-                x-nullable: true
-    CreateServiceAccountBody:
-      description: "The service account to create"
-      required: true
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "username"
-            properties:
-              username:
-                type: "string"
-              fullname:
-                type: "string"
-                x-omitempty: true
-                x-nullable: true
-    UpdateServiceAccountBody:
-      description: "The service account data to update"
-      required: true
-      content:
-        application/json:
-          schema:
-            type: "object"
-            properties:
-              username:
-                type: "string"
-                x-omitempty: true
-                x-nullable: true
-              fullname:
-                type: "string"
-                x-omitempty: true
-                x-nullable: true
-              active:
-                type: "boolean"
-                x-omitempty: true
-                x-nullable: true
     CreateUserBody:
       description: "The user data to create"
       required: true
@@ -4052,6 +3993,65 @@ components:
               pack:
                 type: "string"
 
+    CreateAccessTokenBody:
+      description: "The access token to create"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "name"
+            properties:
+              name:
+                type: "string"
+              scope:
+                type: "string"
+                enum:
+                  - "read"
+                  - "write"
+                default: "write"
+              expires_at:
+                type: "string"
+                format: "date-time"
+                x-omitempty: true
+                x-nullable: true
+    CreateServiceAccountBody:
+      description: "The service account to create"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "username"
+            properties:
+              username:
+                type: "string"
+              fullname:
+                type: "string"
+                x-omitempty: true
+                x-nullable: true
+    UpdateServiceAccountBody:
+      description: "The service account data to update"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            properties:
+              username:
+                type: "string"
+                x-omitempty: true
+                x-nullable: true
+              fullname:
+                type: "string"
+                x-omitempty: true
+                x-nullable: true
+              active:
+                type: "boolean"
+                x-omitempty: true
+                x-nullable: true
   responses:
     BadRequestError:
       description: "Failed to parse request"
@@ -4647,76 +4647,6 @@ components:
                 items:
                   $ref: "#/components/schemas/BuildVersion"
 
-    AccessTokensResponse:
-      description: "A collection of access tokens"
-      content:
-        application/json:
-          schema:
-            type: "array"
-            items:
-              $ref: "#/components/schemas/AccessToken"
-    CreatedAccessTokenResponse:
-      description: "The created access token with its secret, shown only once"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/CreatedAccessToken"
-    ServiceAccountsResponse:
-      description: "A collection of service accounts"
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "total"
-              - "limit"
-              - "offset"
-              - "service_accounts"
-            properties:
-              total:
-                type: integer
-                format: int64
-              limit:
-                type: integer
-                format: int64
-              offset:
-                type: integer
-                format: int64
-              service_accounts:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/ServiceAccount"
-    ServiceAccountResponse:
-      description: "The details for a service account"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ServiceAccount"
-    DeadLettersResponse:
-      description: "A collection of jobs of the dead letter queue"
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "total"
-              - "limit"
-              - "offset"
-              - "dead_letters"
-            properties:
-              total:
-                type: integer
-                format: int64
-              limit:
-                type: integer
-                format: int64
-              offset:
-                type: integer
-                format: int64
-              dead_letters:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/DeadLetter"
     PacksResponse:
       description: "A collection of packs"
       content:
@@ -5109,6 +5039,76 @@ components:
                 items:
                   $ref: "#/components/schemas/UserPack"
 
+    ServiceAccountsResponse:
+      description: "A collection of service accounts"
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "total"
+              - "limit"
+              - "offset"
+              - "service_accounts"
+            properties:
+              total:
+                type: integer
+                format: int64
+              limit:
+                type: integer
+                format: int64
+              offset:
+                type: integer
+                format: int64
+              service_accounts:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ServiceAccount"
+    ServiceAccountResponse:
+      description: "The details for a service account"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ServiceAccount"
+    CreatedAccessTokenResponse:
+      description: "The created access token with its secret, shown only once"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CreatedAccessToken"
+    AccessTokensResponse:
+      description: "A collection of access tokens"
+      content:
+        application/json:
+          schema:
+            type: "array"
+            items:
+              $ref: "#/components/schemas/AccessToken"
+    DeadLettersResponse:
+      description: "A collection of jobs of the dead letter queue"
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "total"
+              - "limit"
+              - "offset"
+              - "dead_letters"
+            properties:
+              total:
+                type: integer
+                format: int64
+              limit:
+                type: integer
+                format: int64
+              offset:
+                type: integer
+                format: int64
+              dead_letters:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/DeadLetter"
   schemas:
     AuthToken:
       type: "object"
@@ -5478,123 +5478,6 @@ components:
         updated_at:
           type: "string"
           format: "date-time"
-          readOnly: true
-
-    AccessToken:
-      title: "AccessToken"
-      description: "Model to represent an access token, never with its secret"
-      type: "object"
-      properties:
-        id:
-          type: "string"
-          readOnly: true
-          x-go-name: "ID"
-        name:
-          type: "string"
-          readOnly: true
-        kind:
-          type: "string"
-          readOnly: true
-          enum:
-            - "user"
-            - "service"
-        scope:
-          type: "string"
-          readOnly: true
-          enum:
-            - "read"
-            - "write"
-        hint:
-          type: "string"
-          readOnly: true
-          description: "The start of the secret to tell tokens apart"
-        expires_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-          x-omitempty: true
-          x-nullable: true
-        last_used_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-          x-omitempty: true
-          x-nullable: true
-        created_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-        updated_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-    CreatedAccessToken:
-      title: "CreatedAccessToken"
-      description: "An access token right after its creation, the only time its secret is returned"
-      allOf:
-        - $ref: "#/components/schemas/AccessToken"
-        - type: "object"
-          properties:
-            token:
-              type: "string"
-              readOnly: true
-    ServiceAccount:
-      title: "ServiceAccount"
-      description: "Model to represent a service account"
-      type: "object"
-      properties:
-        id:
-          type: "string"
-          readOnly: true
-          x-go-name: "ID"
-        username:
-          type: "string"
-        fullname:
-          type: "string"
-          x-omitempty: true
-          x-nullable: true
-        active:
-          type: "boolean"
-        created_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-        updated_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-    DeadLetter:
-      title: "DeadLetter"
-      description: "Model to represent a job that failed for good, never with its payload"
-      type: "object"
-      properties:
-        sequence:
-          type: "integer"
-          format: "int64"
-          readOnly: true
-        queue:
-          type: "string"
-          readOnly: true
-        error:
-          type: "string"
-          readOnly: true
-        reason:
-          type: "string"
-          readOnly: true
-        attempts:
-          type: "integer"
-          readOnly: true
-        failed_at:
-          type: "string"
-          format: "date-time"
-          readOnly: true
-          x-go-name: "FailedAt"
-        trace_id:
-          type: "string"
-          readOnly: true
-          x-go-name: "TraceID"
-        size:
-          type: "integer"
           readOnly: true
 
     Pack:
@@ -6091,6 +5974,89 @@ components:
           format: "date-time"
           readOnly: true
 
+    ServiceAccount:
+      title: "ServiceAccount"
+      description: "Model to represent a service account"
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          readOnly: true
+          x-go-name: "ID"
+        username:
+          type: "string"
+        fullname:
+          type: "string"
+          x-omitempty: true
+          x-nullable: true
+        active:
+          type: "boolean"
+        created_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        updated_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+    CreatedAccessToken:
+      title: "CreatedAccessToken"
+      description: "An access token right after its creation, the only time its secret is returned"
+      allOf:
+        - $ref: "#/components/schemas/AccessToken"
+        - type: "object"
+          properties:
+            token:
+              type: "string"
+              readOnly: true
+    AccessToken:
+      title: "AccessToken"
+      description: "Model to represent an access token, never with its secret"
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          readOnly: true
+          x-go-name: "ID"
+        name:
+          type: "string"
+          readOnly: true
+        kind:
+          type: "string"
+          readOnly: true
+          enum:
+            - "user"
+            - "service"
+        scope:
+          type: "string"
+          readOnly: true
+          enum:
+            - "read"
+            - "write"
+        hint:
+          type: "string"
+          readOnly: true
+          description: "The start of the secret to tell tokens apart"
+        expires_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+          x-omitempty: true
+          x-nullable: true
+        last_used_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+          x-omitempty: true
+          x-nullable: true
+        created_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        updated_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
     Provider:
       title: "Provider"
       description: "Model to represent auth provider"
@@ -6134,5 +6100,40 @@ components:
           type: "string"
         message:
           type: "string"
+
+
+    DeadLetter:
+      title: "DeadLetter"
+      description: "Model to represent a job that failed for good, never with its payload"
+      type: "object"
+      properties:
+        sequence:
+          type: "integer"
+          format: "int64"
+          readOnly: true
+        queue:
+          type: "string"
+          readOnly: true
+        error:
+          type: "string"
+          readOnly: true
+        reason:
+          type: "string"
+          readOnly: true
+        attempts:
+          type: "integer"
+          readOnly: true
+        failed_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+          x-go-name: "FailedAt"
+        trace_id:
+          type: "string"
+          readOnly: true
+          x-go-name: "TraceID"
+        size:
+          type: "integer"
+          readOnly: true
 
 ...

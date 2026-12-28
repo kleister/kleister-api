@@ -42,7 +42,7 @@ Keep it short, ordered and checkable. Use these headings, omit the empty ones:
 
 - **Goal and acceptance criteria** — restated; add missing ones. Cite the `SPEC.md` section in the
   plan or the issue, never in code comments.
-- **Contract** — `openapi/v1.yaml` changes: paths sorted, problem details for errors, pagination,
+- **Contract** — `openapi/v1.yaml` changes: new paths next to related ones in the existing style, problem details for errors, pagination,
   sorting and filtering per the existing operations, an `x-authz` on every operation per `SPEC.md` 4.3,
   compatibility within `/api/v1`.
 - **Data** — tables and columns, one migration per change, expand-then-contract, SQLite,

@@ -409,95 +409,25 @@ export type Options<
 }
 
 /**
- * Fetch all jobs of the dead letter queue
+ * Request the redirect to defined provider
  */
-export const listDeadLetters = <ThrowOnError extends boolean = false>(
-  options?: Options<ListDeadLettersData, ThrowOnError>
-): RequestResult<
-  ListDeadLettersResponses,
-  ListDeadLettersErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
-    ListDeadLettersResponses,
-    ListDeadLettersErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/admin/dead-letters',
+export const requestProvider = <ThrowOnError extends boolean = false>(
+  options: Options<RequestProviderData, ThrowOnError>
+): RequestResult<unknown, RequestProviderErrors, ThrowOnError> =>
+  (options.client ?? client).get<unknown, RequestProviderErrors, ThrowOnError>({
+    url: '/auth/{provider}/request',
     ...options,
   })
 
 /**
- * Discard a job of the dead letter queue
+ * Callback to parse the defined provider
  */
-export const discardDeadLetter = <ThrowOnError extends boolean = false>(
-  options: Options<DiscardDeadLetterData, ThrowOnError>
-): RequestResult<
-  DiscardDeadLetterResponses,
-  DiscardDeadLetterErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DiscardDeadLetterResponses,
-    DiscardDeadLetterErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/admin/dead-letters/{sequence}',
-    ...options,
-  })
-
-/**
- * Enqueue a job of the dead letter queue again
- */
-export const retryDeadLetter = <ThrowOnError extends boolean = false>(
-  options: Options<RetryDeadLetterData, ThrowOnError>
-): RequestResult<
-  RetryDeadLetterResponses,
-  RetryDeadLetterErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    RetryDeadLetterResponses,
-    RetryDeadLetterErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/admin/dead-letters/{sequence}/retry',
-    ...options,
-  })
-
-/**
- * Authenticate an user by credentials
- */
-export const loginAuth = <ThrowOnError extends boolean = false>(
-  options: Options<LoginAuthData, ThrowOnError>
-): RequestResult<LoginAuthResponses, LoginAuthErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    LoginAuthResponses,
-    LoginAuthErrors,
-    ThrowOnError
-  >({
-    url: '/auth/login',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
+export const callbackProvider = <ThrowOnError extends boolean = false>(
+  options: Options<CallbackProviderData, ThrowOnError>
+): RequestResult<unknown, CallbackProviderErrors, ThrowOnError> =>
+  (options.client ?? client).get<unknown, CallbackProviderErrors, ThrowOnError>(
+    { url: '/auth/{provider}/callback', ...options }
+  )
 
 /**
  * Fetch the available auth providers
@@ -523,6 +453,25 @@ export const redirectAuth = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     url: '/auth/redirect',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Authenticate an user by credentials
+ */
+export const loginAuth = <ThrowOnError extends boolean = false>(
+  options: Options<LoginAuthData, ThrowOnError>
+): RequestResult<LoginAuthResponses, LoginAuthErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    LoginAuthResponses,
+    LoginAuthErrors,
+    ThrowOnError
+  >({
+    url: '/auth/login',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -571,39 +520,14 @@ export const verifyAuth = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Callback to parse the defined provider
+ * Fetch profile details of the personal account
  */
-export const callbackProvider = <ThrowOnError extends boolean = false>(
-  options: Options<CallbackProviderData, ThrowOnError>
-): RequestResult<unknown, CallbackProviderErrors, ThrowOnError> =>
-  (options.client ?? client).get<unknown, CallbackProviderErrors, ThrowOnError>(
-    { url: '/auth/{provider}/callback', ...options }
-  )
-
-/**
- * Request the redirect to defined provider
- */
-export const requestProvider = <ThrowOnError extends boolean = false>(
-  options: Options<RequestProviderData, ThrowOnError>
-): RequestResult<unknown, RequestProviderErrors, ThrowOnError> =>
-  (options.client ?? client).get<unknown, RequestProviderErrors, ThrowOnError>({
-    url: '/auth/{provider}/request',
-    ...options,
-  })
-
-/**
- * Unlink a build from a Fabric version
- */
-export const deleteFabricFromBuild = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteFabricFromBuildData, ThrowOnError>
-): RequestResult<
-  DeleteFabricFromBuildResponses,
-  DeleteFabricFromBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteFabricFromBuildResponses,
-    DeleteFabricFromBuildErrors,
+export const showProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<ShowProfileData, ThrowOnError>
+): RequestResult<ShowProfileResponses, ShowProfileErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ShowProfileResponses,
+    ShowProfileErrors,
     ThrowOnError
   >({
     security: [
@@ -611,7 +535,27 @@ export const deleteFabricFromBuild = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/fabric/{fabric_id}/builds',
+    url: '/profile/self',
+    ...options,
+  })
+
+/**
+ * Update your own profile information
+ */
+export const updateProfile = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateProfileData, ThrowOnError>
+): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateProfileResponses,
+    UpdateProfileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/profile/self',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -620,18 +564,18 @@ export const deleteFabricFromBuild = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Fetch the builds attached to a Fabric version
+ * Fetch the access tokens of the current user
  */
-export const listFabricBuilds = <ThrowOnError extends boolean = false>(
-  options: Options<ListFabricBuildsData, ThrowOnError>
+export const listProfileTokens = <ThrowOnError extends boolean = false>(
+  options?: Options<ListProfileTokensData, ThrowOnError>
 ): RequestResult<
-  ListFabricBuildsResponses,
-  ListFabricBuildsErrors,
+  ListProfileTokensResponses,
+  ListProfileTokensErrors,
   ThrowOnError
 > =>
-  (options.client ?? client).get<
-    ListFabricBuildsResponses,
-    ListFabricBuildsErrors,
+  (options?.client ?? client).get<
+    ListProfileTokensResponses,
+    ListProfileTokensErrors,
     ThrowOnError
   >({
     security: [
@@ -639,23 +583,23 @@ export const listFabricBuilds = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/fabric/{fabric_id}/builds',
+    url: '/profile/tokens',
     ...options,
   })
 
 /**
- * Attach a build to a Fabric version
+ * Create an access token for the current user
  */
-export const attachFabricToBuild = <ThrowOnError extends boolean = false>(
-  options: Options<AttachFabricToBuildData, ThrowOnError>
+export const createProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateProfileTokenData, ThrowOnError>
 ): RequestResult<
-  AttachFabricToBuildResponses,
-  AttachFabricToBuildErrors,
+  CreateProfileTokenResponses,
+  CreateProfileTokenErrors,
   ThrowOnError
 > =>
   (options.client ?? client).post<
-    AttachFabricToBuildResponses,
-    AttachFabricToBuildErrors,
+    CreateProfileTokenResponses,
+    CreateProfileTokenErrors,
     ThrowOnError
   >({
     security: [
@@ -663,7 +607,7 @@ export const attachFabricToBuild = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/fabric/{fabric_id}/builds',
+    url: '/profile/tokens',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -672,14 +616,18 @@ export const attachFabricToBuild = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Fetch the available Fabric versions
+ * Revoke an access token of the current user
  */
-export const listFabrics = <ThrowOnError extends boolean = false>(
-  options?: Options<ListFabricsData, ThrowOnError>
-): RequestResult<ListFabricsResponses, ListFabricsErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListFabricsResponses,
-    ListFabricsErrors,
+export const deleteProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteProfileTokenData, ThrowOnError>
+): RequestResult<
+  DeleteProfileTokenResponses,
+  DeleteProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteProfileTokenResponses,
+    DeleteProfileTokenErrors,
     ThrowOnError
   >({
     security: [
@@ -687,19 +635,19 @@ export const listFabrics = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/fabric',
+    url: '/profile/tokens/{token_id}',
     ...options,
   })
 
 /**
- * Update the available Fabric versions
+ * Fetch the available Minecraft versions
  */
-export const updateFabric = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateFabricData, ThrowOnError>
-): RequestResult<UpdateFabricResponses, UpdateFabricErrors, ThrowOnError> =>
-  (options?.client ?? client).put<
-    UpdateFabricResponses,
-    UpdateFabricErrors,
+export const listMinecrafts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMinecraftsData, ThrowOnError>
+): RequestResult<ListMinecraftsResponses, ListMinecraftsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListMinecraftsResponses,
+    ListMinecraftsErrors,
     ThrowOnError
   >({
     security: [
@@ -707,7 +655,151 @@ export const updateFabric = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/fabric',
+    url: '/minecraft',
+    ...options,
+  })
+
+/**
+ * Update the available Minecraft versions
+ */
+export const updateMinecraft = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateMinecraftData, ThrowOnError>
+): RequestResult<
+  UpdateMinecraftResponses,
+  UpdateMinecraftErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).put<
+    UpdateMinecraftResponses,
+    UpdateMinecraftErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/minecraft',
+    ...options,
+  })
+
+/**
+ * Unlink a build from a Minecraft version
+ */
+export const deleteMinecraftFromBuild = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteMinecraftFromBuildData, ThrowOnError>
+): RequestResult<
+  DeleteMinecraftFromBuildResponses,
+  DeleteMinecraftFromBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteMinecraftFromBuildResponses,
+    DeleteMinecraftFromBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/minecraft/{minecraft_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the builds attached to a Minecraft version
+ */
+export const listMinecraftBuilds = <ThrowOnError extends boolean = false>(
+  options: Options<ListMinecraftBuildsData, ThrowOnError>
+): RequestResult<
+  ListMinecraftBuildsResponses,
+  ListMinecraftBuildsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListMinecraftBuildsResponses,
+    ListMinecraftBuildsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/minecraft/{minecraft_id}/builds',
+    ...options,
+  })
+
+/**
+ * Attach a build to a Minecraft version
+ */
+export const attachMinecraftToBuild = <ThrowOnError extends boolean = false>(
+  options: Options<AttachMinecraftToBuildData, ThrowOnError>
+): RequestResult<
+  AttachMinecraftToBuildResponses,
+  AttachMinecraftToBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachMinecraftToBuildResponses,
+    AttachMinecraftToBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/minecraft/{minecraft_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the available Forge versions
+ */
+export const listForges = <ThrowOnError extends boolean = false>(
+  options?: Options<ListForgesData, ThrowOnError>
+): RequestResult<ListForgesResponses, ListForgesErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListForgesResponses,
+    ListForgesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/forge',
+    ...options,
+  })
+
+/**
+ * Update the available Forge versions
+ */
+export const updateForge = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateForgeData, ThrowOnError>
+): RequestResult<UpdateForgeResponses, UpdateForgeErrors, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateForgeResponses,
+    UpdateForgeErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/forge',
     ...options,
   })
 
@@ -792,14 +884,14 @@ export const attachForgeToBuild = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Fetch the available Forge versions
+ * Fetch the available Neoforge versions
  */
-export const listForges = <ThrowOnError extends boolean = false>(
-  options?: Options<ListForgesData, ThrowOnError>
-): RequestResult<ListForgesResponses, ListForgesErrors, ThrowOnError> =>
+export const listNeoforges = <ThrowOnError extends boolean = false>(
+  options?: Options<ListNeoforgesData, ThrowOnError>
+): RequestResult<ListNeoforgesResponses, ListNeoforgesErrors, ThrowOnError> =>
   (options?.client ?? client).get<
-    ListForgesResponses,
-    ListForgesErrors,
+    ListNeoforgesResponses,
+    ListNeoforgesErrors,
     ThrowOnError
   >({
     security: [
@@ -807,19 +899,19 @@ export const listForges = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/forge',
+    url: '/neoforge',
     ...options,
   })
 
 /**
- * Update the available Forge versions
+ * Update the available Neoforge versions
  */
-export const updateForge = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateForgeData, ThrowOnError>
-): RequestResult<UpdateForgeResponses, UpdateForgeErrors, ThrowOnError> =>
+export const updateNeoforge = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateNeoforgeData, ThrowOnError>
+): RequestResult<UpdateNeoforgeResponses, UpdateNeoforgeErrors, ThrowOnError> =>
   (options?.client ?? client).put<
-    UpdateForgeResponses,
-    UpdateForgeErrors,
+    UpdateNeoforgeResponses,
+    UpdateNeoforgeErrors,
     ThrowOnError
   >({
     security: [
@@ -827,8 +919,1640 @@ export const updateForge = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/forge',
+    url: '/neoforge',
     ...options,
+  })
+
+/**
+ * Unlink a build from a Neoforge version
+ */
+export const deleteNeoforgeFromBuild = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteNeoforgeFromBuildData, ThrowOnError>
+): RequestResult<
+  DeleteNeoforgeFromBuildResponses,
+  DeleteNeoforgeFromBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteNeoforgeFromBuildResponses,
+    DeleteNeoforgeFromBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/neoforge/{neoforge_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the builds attached to a Neoforge version
+ */
+export const listNeoforgeBuilds = <ThrowOnError extends boolean = false>(
+  options: Options<ListNeoforgeBuildsData, ThrowOnError>
+): RequestResult<
+  ListNeoforgeBuildsResponses,
+  ListNeoforgeBuildsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListNeoforgeBuildsResponses,
+    ListNeoforgeBuildsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/neoforge/{neoforge_id}/builds',
+    ...options,
+  })
+
+/**
+ * Attach a build to a Neoforge version
+ */
+export const attachNeoforgeToBuild = <ThrowOnError extends boolean = false>(
+  options: Options<AttachNeoforgeToBuildData, ThrowOnError>
+): RequestResult<
+  AttachNeoforgeToBuildResponses,
+  AttachNeoforgeToBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachNeoforgeToBuildResponses,
+    AttachNeoforgeToBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/neoforge/{neoforge_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the available Quilt versions
+ */
+export const listQuilts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListQuiltsData, ThrowOnError>
+): RequestResult<ListQuiltsResponses, ListQuiltsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListQuiltsResponses,
+    ListQuiltsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/quilt',
+    ...options,
+  })
+
+/**
+ * Update the available Quilt versions
+ */
+export const updateQuilt = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateQuiltData, ThrowOnError>
+): RequestResult<UpdateQuiltResponses, UpdateQuiltErrors, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateQuiltResponses,
+    UpdateQuiltErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/quilt',
+    ...options,
+  })
+
+/**
+ * Unlink a build from a Quilt version
+ */
+export const deleteQuiltFromBuild = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteQuiltFromBuildData, ThrowOnError>
+): RequestResult<
+  DeleteQuiltFromBuildResponses,
+  DeleteQuiltFromBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteQuiltFromBuildResponses,
+    DeleteQuiltFromBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/quilt/{quilt_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the builds attached to a Quilt version
+ */
+export const listQuiltBuilds = <ThrowOnError extends boolean = false>(
+  options: Options<ListQuiltBuildsData, ThrowOnError>
+): RequestResult<
+  ListQuiltBuildsResponses,
+  ListQuiltBuildsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListQuiltBuildsResponses,
+    ListQuiltBuildsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/quilt/{quilt_id}/builds',
+    ...options,
+  })
+
+/**
+ * Attach a build to a Quilt version
+ */
+export const attachQuiltToBuild = <ThrowOnError extends boolean = false>(
+  options: Options<AttachQuiltToBuildData, ThrowOnError>
+): RequestResult<
+  AttachQuiltToBuildResponses,
+  AttachQuiltToBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachQuiltToBuildResponses,
+    AttachQuiltToBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/quilt/{quilt_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the available Fabric versions
+ */
+export const listFabrics = <ThrowOnError extends boolean = false>(
+  options?: Options<ListFabricsData, ThrowOnError>
+): RequestResult<ListFabricsResponses, ListFabricsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListFabricsResponses,
+    ListFabricsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/fabric',
+    ...options,
+  })
+
+/**
+ * Update the available Fabric versions
+ */
+export const updateFabric = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateFabricData, ThrowOnError>
+): RequestResult<UpdateFabricResponses, UpdateFabricErrors, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateFabricResponses,
+    UpdateFabricErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/fabric',
+    ...options,
+  })
+
+/**
+ * Unlink a build from a Fabric version
+ */
+export const deleteFabricFromBuild = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteFabricFromBuildData, ThrowOnError>
+): RequestResult<
+  DeleteFabricFromBuildResponses,
+  DeleteFabricFromBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteFabricFromBuildResponses,
+    DeleteFabricFromBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/fabric/{fabric_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the builds attached to a Fabric version
+ */
+export const listFabricBuilds = <ThrowOnError extends boolean = false>(
+  options: Options<ListFabricBuildsData, ThrowOnError>
+): RequestResult<
+  ListFabricBuildsResponses,
+  ListFabricBuildsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListFabricBuildsResponses,
+    ListFabricBuildsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/fabric/{fabric_id}/builds',
+    ...options,
+  })
+
+/**
+ * Attach a build to a Fabric version
+ */
+export const attachFabricToBuild = <ThrowOnError extends boolean = false>(
+  options: Options<AttachFabricToBuildData, ThrowOnError>
+): RequestResult<
+  AttachFabricToBuildResponses,
+  AttachFabricToBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachFabricToBuildResponses,
+    AttachFabricToBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/fabric/{fabric_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all available packs
+ */
+export const listPacks = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPacksData, ThrowOnError>
+): RequestResult<ListPacksResponses, ListPacksErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPacksResponses,
+    ListPacksErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs',
+    ...options,
+  })
+
+/**
+ * Create a new pack
+ */
+export const createPack = <ThrowOnError extends boolean = false>(
+  options: Options<CreatePackData, ThrowOnError>
+): RequestResult<CreatePackResponses, CreatePackErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreatePackResponses,
+    CreatePackErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a specific pack
+ */
+export const deletePack = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePackData, ThrowOnError>
+): RequestResult<DeletePackResponses, DeletePackErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeletePackResponses,
+    DeletePackErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}',
+    ...options,
+  })
+
+/**
+ * Fetch a specific pack
+ */
+export const showPack = <ThrowOnError extends boolean = false>(
+  options: Options<ShowPackData, ThrowOnError>
+): RequestResult<ShowPackResponses, ShowPackErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ShowPackResponses,
+    ShowPackErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}',
+    ...options,
+  })
+
+/**
+ * Update a specific pack
+ */
+export const updatePack = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePackData, ThrowOnError>
+): RequestResult<UpdatePackResponses, UpdatePackErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdatePackResponses,
+    UpdatePackErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete the avatar for the defined pack
+ */
+export const deletePackAvatar = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePackAvatarData, ThrowOnError>
+): RequestResult<
+  DeletePackAvatarResponses,
+  DeletePackAvatarErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeletePackAvatarResponses,
+    DeletePackAvatarErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/avatar',
+    ...options,
+  })
+
+/**
+ * Upload an avatar for the defined pack
+ */
+export const createPackAvatar = <ThrowOnError extends boolean = false>(
+  options: Options<CreatePackAvatarData, ThrowOnError>
+): RequestResult<
+  CreatePackAvatarResponses,
+  CreatePackAvatarErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreatePackAvatarResponses,
+    CreatePackAvatarErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/avatar',
+    ...options,
+    headers: {
+      'Content-Type': null,
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a user from pack
+ */
+export const deletePackFromUser = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePackFromUserData, ThrowOnError>
+): RequestResult<
+  DeletePackFromUserResponses,
+  DeletePackFromUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeletePackFromUserResponses,
+    DeletePackFromUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all users attached to pack
+ */
+export const listPackUsers = <ThrowOnError extends boolean = false>(
+  options: Options<ListPackUsersData, ThrowOnError>
+): RequestResult<ListPackUsersResponses, ListPackUsersErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListPackUsersResponses,
+    ListPackUsersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/users',
+    ...options,
+  })
+
+/**
+ * Attach a user to pack
+ */
+export const attachPackToUser = <ThrowOnError extends boolean = false>(
+  options: Options<AttachPackToUserData, ThrowOnError>
+): RequestResult<
+  AttachPackToUserResponses,
+  AttachPackToUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachPackToUserResponses,
+    AttachPackToUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Update user perms for pack
+ */
+export const permitPackUser = <ThrowOnError extends boolean = false>(
+  options: Options<PermitPackUserData, ThrowOnError>
+): RequestResult<PermitPackUserResponses, PermitPackUserErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    PermitPackUserResponses,
+    PermitPackUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a group from pack
+ */
+export const deletePackFromGroup = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePackFromGroupData, ThrowOnError>
+): RequestResult<
+  DeletePackFromGroupResponses,
+  DeletePackFromGroupErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeletePackFromGroupResponses,
+    DeletePackFromGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all groups attached to pack
+ */
+export const listPackGroups = <ThrowOnError extends boolean = false>(
+  options: Options<ListPackGroupsData, ThrowOnError>
+): RequestResult<ListPackGroupsResponses, ListPackGroupsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListPackGroupsResponses,
+    ListPackGroupsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/groups',
+    ...options,
+  })
+
+/**
+ * Attach a group to pack
+ */
+export const attachPackToGroup = <ThrowOnError extends boolean = false>(
+  options: Options<AttachPackToGroupData, ThrowOnError>
+): RequestResult<
+  AttachPackToGroupResponses,
+  AttachPackToGroupErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachPackToGroupResponses,
+    AttachPackToGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Update group perms for pack
+ */
+export const permitPackGroup = <ThrowOnError extends boolean = false>(
+  options: Options<PermitPackGroupData, ThrowOnError>
+): RequestResult<
+  PermitPackGroupResponses,
+  PermitPackGroupErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    PermitPackGroupResponses,
+    PermitPackGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all available builds for a pack
+ */
+export const listBuilds = <ThrowOnError extends boolean = false>(
+  options: Options<ListBuildsData, ThrowOnError>
+): RequestResult<ListBuildsResponses, ListBuildsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListBuildsResponses,
+    ListBuildsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds',
+    ...options,
+  })
+
+/**
+ * Create a new build for a pack
+ */
+export const createBuild = <ThrowOnError extends boolean = false>(
+  options: Options<CreateBuildData, ThrowOnError>
+): RequestResult<CreateBuildResponses, CreateBuildErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateBuildResponses,
+    CreateBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a specific build for a pack
+ */
+export const deleteBuild = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteBuildData, ThrowOnError>
+): RequestResult<DeleteBuildResponses, DeleteBuildErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteBuildResponses,
+    DeleteBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds/{build_id}',
+    ...options,
+  })
+
+/**
+ * Fetch a specific build for a pack
+ */
+export const showBuild = <ThrowOnError extends boolean = false>(
+  options: Options<ShowBuildData, ThrowOnError>
+): RequestResult<ShowBuildResponses, ShowBuildErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ShowBuildResponses,
+    ShowBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds/{build_id}',
+    ...options,
+  })
+
+/**
+ * Update a specific build for a pack
+ */
+export const updateBuild = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateBuildData, ThrowOnError>
+): RequestResult<UpdateBuildResponses, UpdateBuildErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateBuildResponses,
+    UpdateBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds/{build_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a version from a build
+ */
+export const deleteBuildFromVersion = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteBuildFromVersionData, ThrowOnError>
+): RequestResult<
+  DeleteBuildFromVersionResponses,
+  DeleteBuildFromVersionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteBuildFromVersionResponses,
+    DeleteBuildFromVersionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds/{build_id}/versions',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all versions attached to build
+ */
+export const listBuildVersions = <ThrowOnError extends boolean = false>(
+  options: Options<ListBuildVersionsData, ThrowOnError>
+): RequestResult<
+  ListBuildVersionsResponses,
+  ListBuildVersionsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListBuildVersionsResponses,
+    ListBuildVersionsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds/{build_id}/versions',
+    ...options,
+  })
+
+/**
+ * Attach a version to a build
+ */
+export const attachBuildToVersion = <ThrowOnError extends boolean = false>(
+  options: Options<AttachBuildToVersionData, ThrowOnError>
+): RequestResult<
+  AttachBuildToVersionResponses,
+  AttachBuildToVersionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachBuildToVersionResponses,
+    AttachBuildToVersionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/packs/{pack_id}/builds/{build_id}/versions',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all available mods
+ */
+export const listMods = <ThrowOnError extends boolean = false>(
+  options?: Options<ListModsData, ThrowOnError>
+): RequestResult<ListModsResponses, ListModsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListModsResponses,
+    ListModsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods',
+    ...options,
+  })
+
+/**
+ * Create a new mod
+ */
+export const createMod = <ThrowOnError extends boolean = false>(
+  options: Options<CreateModData, ThrowOnError>
+): RequestResult<CreateModResponses, CreateModErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateModResponses,
+    CreateModErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a specific mod
+ */
+export const deleteMod = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteModData, ThrowOnError>
+): RequestResult<DeleteModResponses, DeleteModErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteModResponses,
+    DeleteModErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}',
+    ...options,
+  })
+
+/**
+ * Fetch a specific mod
+ */
+export const showMod = <ThrowOnError extends boolean = false>(
+  options: Options<ShowModData, ThrowOnError>
+): RequestResult<ShowModResponses, ShowModErrors, ThrowOnError> =>
+  (options.client ?? client).get<ShowModResponses, ShowModErrors, ThrowOnError>(
+    {
+      security: [
+        { name: 'X-API-Key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'basic', type: 'http' },
+      ],
+      url: '/mods/{mod_id}',
+      ...options,
+    }
+  )
+
+/**
+ * Update a specific mod
+ */
+export const updateMod = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateModData, ThrowOnError>
+): RequestResult<UpdateModResponses, UpdateModErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateModResponses,
+    UpdateModErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete the avatar for the defined mod
+ */
+export const deleteModAvatar = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteModAvatarData, ThrowOnError>
+): RequestResult<
+  DeleteModAvatarResponses,
+  DeleteModAvatarErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteModAvatarResponses,
+    DeleteModAvatarErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/avatar',
+    ...options,
+  })
+
+/**
+ * Upload an avatar for the defined mod
+ */
+export const createModAvatar = <ThrowOnError extends boolean = false>(
+  options: Options<CreateModAvatarData, ThrowOnError>
+): RequestResult<
+  CreateModAvatarResponses,
+  CreateModAvatarErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateModAvatarResponses,
+    CreateModAvatarErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/avatar',
+    ...options,
+    headers: {
+      'Content-Type': null,
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a user from mod
+ */
+export const deleteModFromUser = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteModFromUserData, ThrowOnError>
+): RequestResult<
+  DeleteModFromUserResponses,
+  DeleteModFromUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteModFromUserResponses,
+    DeleteModFromUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all users attached to mod
+ */
+export const listModUsers = <ThrowOnError extends boolean = false>(
+  options: Options<ListModUsersData, ThrowOnError>
+): RequestResult<ListModUsersResponses, ListModUsersErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListModUsersResponses,
+    ListModUsersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/users',
+    ...options,
+  })
+
+/**
+ * Attach a user to mod
+ */
+export const attachModToUser = <ThrowOnError extends boolean = false>(
+  options: Options<AttachModToUserData, ThrowOnError>
+): RequestResult<
+  AttachModToUserResponses,
+  AttachModToUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachModToUserResponses,
+    AttachModToUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Update user perms for mod
+ */
+export const permitModUser = <ThrowOnError extends boolean = false>(
+  options: Options<PermitModUserData, ThrowOnError>
+): RequestResult<PermitModUserResponses, PermitModUserErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    PermitModUserResponses,
+    PermitModUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a group from mod
+ */
+export const deleteModFromGroup = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteModFromGroupData, ThrowOnError>
+): RequestResult<
+  DeleteModFromGroupResponses,
+  DeleteModFromGroupErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteModFromGroupResponses,
+    DeleteModFromGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all groups attached to mod
+ */
+export const listModGroups = <ThrowOnError extends boolean = false>(
+  options: Options<ListModGroupsData, ThrowOnError>
+): RequestResult<ListModGroupsResponses, ListModGroupsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListModGroupsResponses,
+    ListModGroupsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/groups',
+    ...options,
+  })
+
+/**
+ * Attach a group to mod
+ */
+export const attachModToGroup = <ThrowOnError extends boolean = false>(
+  options: Options<AttachModToGroupData, ThrowOnError>
+): RequestResult<
+  AttachModToGroupResponses,
+  AttachModToGroupErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachModToGroupResponses,
+    AttachModToGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Update group perms for mod
+ */
+export const permitModGroup = <ThrowOnError extends boolean = false>(
+  options: Options<PermitModGroupData, ThrowOnError>
+): RequestResult<PermitModGroupResponses, PermitModGroupErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    PermitModGroupResponses,
+    PermitModGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all available versions for a mod
+ */
+export const listVersions = <ThrowOnError extends boolean = false>(
+  options: Options<ListVersionsData, ThrowOnError>
+): RequestResult<ListVersionsResponses, ListVersionsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListVersionsResponses,
+    ListVersionsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions',
+    ...options,
+  })
+
+/**
+ * Create a new version for a mod
+ */
+export const createVersion = <ThrowOnError extends boolean = false>(
+  options: Options<CreateVersionData, ThrowOnError>
+): RequestResult<CreateVersionResponses, CreateVersionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateVersionResponses,
+    CreateVersionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a specific version for a mod
+ */
+export const deleteVersion = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteVersionData, ThrowOnError>
+): RequestResult<DeleteVersionResponses, DeleteVersionErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteVersionResponses,
+    DeleteVersionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions/{version_id}',
+    ...options,
+  })
+
+/**
+ * Fetch a specific version for a mod
+ */
+export const showVersion = <ThrowOnError extends boolean = false>(
+  options: Options<ShowVersionData, ThrowOnError>
+): RequestResult<ShowVersionResponses, ShowVersionErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ShowVersionResponses,
+    ShowVersionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions/{version_id}',
+    ...options,
+  })
+
+/**
+ * Update a specific version for a mod
+ */
+export const updateVersion = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateVersionData, ThrowOnError>
+): RequestResult<UpdateVersionResponses, UpdateVersionErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateVersionResponses,
+    UpdateVersionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions/{version_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a build from a version
+ */
+export const deleteVersionFromBuild = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteVersionFromBuildData, ThrowOnError>
+): RequestResult<
+  DeleteVersionFromBuildResponses,
+  DeleteVersionFromBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteVersionFromBuildResponses,
+    DeleteVersionFromBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions/{version_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all builds attached to version
+ */
+export const listVersionBuilds = <ThrowOnError extends boolean = false>(
+  options: Options<ListVersionBuildsData, ThrowOnError>
+): RequestResult<
+  ListVersionBuildsResponses,
+  ListVersionBuildsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListVersionBuildsResponses,
+    ListVersionBuildsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions/{version_id}/builds',
+    ...options,
+  })
+
+/**
+ * Attach a build to a version
+ */
+export const attachVersionToBuild = <ThrowOnError extends boolean = false>(
+  options: Options<AttachVersionToBuildData, ThrowOnError>
+): RequestResult<
+  AttachVersionToBuildResponses,
+  AttachVersionToBuildErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachVersionToBuildResponses,
+    AttachVersionToBuildErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/mods/{mod_id}/versions/{version_id}/builds',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all available groups
+ */
+export const listGroups = <ThrowOnError extends boolean = false>(
+  options?: Options<ListGroupsData, ThrowOnError>
+): RequestResult<ListGroupsResponses, ListGroupsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListGroupsResponses,
+    ListGroupsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups',
+    ...options,
+  })
+
+/**
+ * Create a new group
+ */
+export const createGroup = <ThrowOnError extends boolean = false>(
+  options: Options<CreateGroupData, ThrowOnError>
+): RequestResult<CreateGroupResponses, CreateGroupErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateGroupResponses,
+    CreateGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a specific group
+ */
+export const deleteGroup = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteGroupData, ThrowOnError>
+): RequestResult<DeleteGroupResponses, DeleteGroupErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteGroupResponses,
+    DeleteGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}',
+    ...options,
+  })
+
+/**
+ * Fetch a specific group
+ */
+export const showGroup = <ThrowOnError extends boolean = false>(
+  options: Options<ShowGroupData, ThrowOnError>
+): RequestResult<ShowGroupResponses, ShowGroupErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ShowGroupResponses,
+    ShowGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}',
+    ...options,
+  })
+
+/**
+ * Update a specific group
+ */
+export const updateGroup = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateGroupData, ThrowOnError>
+): RequestResult<UpdateGroupResponses, UpdateGroupErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateGroupResponses,
+    UpdateGroupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Unlink a user from group
+ */
+export const deleteGroupFromUser = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteGroupFromUserData, ThrowOnError>
+): RequestResult<
+  DeleteGroupFromUserResponses,
+  DeleteGroupFromUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteGroupFromUserResponses,
+    DeleteGroupFromUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all users attached to group
+ */
+export const listGroupUsers = <ThrowOnError extends boolean = false>(
+  options: Options<ListGroupUsersData, ThrowOnError>
+): RequestResult<ListGroupUsersResponses, ListGroupUsersErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListGroupUsersResponses,
+    ListGroupUsersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}/users',
+    ...options,
+  })
+
+/**
+ * Attach a user to group
+ */
+export const attachGroupToUser = <ThrowOnError extends boolean = false>(
+  options: Options<AttachGroupToUserData, ThrowOnError>
+): RequestResult<
+  AttachGroupToUserResponses,
+  AttachGroupToUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AttachGroupToUserResponses,
+    AttachGroupToUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Update user perms for group
+ */
+export const permitGroupUser = <ThrowOnError extends boolean = false>(
+  options: Options<PermitGroupUserData, ThrowOnError>
+): RequestResult<
+  PermitGroupUserResponses,
+  PermitGroupUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    PermitGroupUserResponses,
+    PermitGroupUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/groups/{group_id}/users',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   })
 
 /**
@@ -1036,182 +2760,14 @@ export const permitGroupPack = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Unlink a user from group
+ * Fetch all available users
  */
-export const deleteGroupFromUser = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteGroupFromUserData, ThrowOnError>
-): RequestResult<
-  DeleteGroupFromUserResponses,
-  DeleteGroupFromUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteGroupFromUserResponses,
-    DeleteGroupFromUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all users attached to group
- */
-export const listGroupUsers = <ThrowOnError extends boolean = false>(
-  options: Options<ListGroupUsersData, ThrowOnError>
-): RequestResult<ListGroupUsersResponses, ListGroupUsersErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListGroupUsersResponses,
-    ListGroupUsersErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}/users',
-    ...options,
-  })
-
-/**
- * Attach a user to group
- */
-export const attachGroupToUser = <ThrowOnError extends boolean = false>(
-  options: Options<AttachGroupToUserData, ThrowOnError>
-): RequestResult<
-  AttachGroupToUserResponses,
-  AttachGroupToUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachGroupToUserResponses,
-    AttachGroupToUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Update user perms for group
- */
-export const permitGroupUser = <ThrowOnError extends boolean = false>(
-  options: Options<PermitGroupUserData, ThrowOnError>
-): RequestResult<
-  PermitGroupUserResponses,
-  PermitGroupUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).put<
-    PermitGroupUserResponses,
-    PermitGroupUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Delete a specific group
- */
-export const deleteGroup = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteGroupData, ThrowOnError>
-): RequestResult<DeleteGroupResponses, DeleteGroupErrors, ThrowOnError> =>
-  (options.client ?? client).delete<
-    DeleteGroupResponses,
-    DeleteGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}',
-    ...options,
-  })
-
-/**
- * Fetch a specific group
- */
-export const showGroup = <ThrowOnError extends boolean = false>(
-  options: Options<ShowGroupData, ThrowOnError>
-): RequestResult<ShowGroupResponses, ShowGroupErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ShowGroupResponses,
-    ShowGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}',
-    ...options,
-  })
-
-/**
- * Update a specific group
- */
-export const updateGroup = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateGroupData, ThrowOnError>
-): RequestResult<UpdateGroupResponses, UpdateGroupErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdateGroupResponses,
-    UpdateGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/groups/{group_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all available groups
- */
-export const listGroups = <ThrowOnError extends boolean = false>(
-  options?: Options<ListGroupsData, ThrowOnError>
-): RequestResult<ListGroupsResponses, ListGroupsErrors, ThrowOnError> =>
+export const listUsers = <ThrowOnError extends boolean = false>(
+  options?: Options<ListUsersData, ThrowOnError>
+): RequestResult<ListUsersResponses, ListUsersErrors, ThrowOnError> =>
   (options?.client ?? client).get<
-    ListGroupsResponses,
-    ListGroupsErrors,
+    ListUsersResponses,
+    ListUsersErrors,
     ThrowOnError
   >({
     security: [
@@ -1219,19 +2775,19 @@ export const listGroups = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/groups',
+    url: '/users',
     ...options,
   })
 
 /**
- * Create a new group
+ * Create a new user
  */
-export const createGroup = <ThrowOnError extends boolean = false>(
-  options: Options<CreateGroupData, ThrowOnError>
-): RequestResult<CreateGroupResponses, CreateGroupErrors, ThrowOnError> =>
+export const createUser = <ThrowOnError extends boolean = false>(
+  options: Options<CreateUserData, ThrowOnError>
+): RequestResult<CreateUserResponses, CreateUserErrors, ThrowOnError> =>
   (options.client ?? client).post<
-    CreateGroupResponses,
-    CreateGroupErrors,
+    CreateUserResponses,
+    CreateUserErrors,
     ThrowOnError
   >({
     security: [
@@ -1239,7 +2795,7 @@ export const createGroup = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/groups',
+    url: '/users',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -1248,18 +2804,14 @@ export const createGroup = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Unlink a build from a Minecraft version
+ * Delete a specific user
  */
-export const deleteMinecraftFromBuild = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteMinecraftFromBuildData, ThrowOnError>
-): RequestResult<
-  DeleteMinecraftFromBuildResponses,
-  DeleteMinecraftFromBuildErrors,
-  ThrowOnError
-> =>
+export const deleteUser = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteUserData, ThrowOnError>
+): RequestResult<DeleteUserResponses, DeleteUserErrors, ThrowOnError> =>
   (options.client ?? client).delete<
-    DeleteMinecraftFromBuildResponses,
-    DeleteMinecraftFromBuildErrors,
+    DeleteUserResponses,
+    DeleteUserErrors,
     ThrowOnError
   >({
     security: [
@@ -1267,27 +2819,19 @@ export const deleteMinecraftFromBuild = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/minecraft/{minecraft_id}/builds',
+    url: '/users/{user_id}',
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
   })
 
 /**
- * Fetch the builds attached to a Minecraft version
+ * Fetch a specific user
  */
-export const listMinecraftBuilds = <ThrowOnError extends boolean = false>(
-  options: Options<ListMinecraftBuildsData, ThrowOnError>
-): RequestResult<
-  ListMinecraftBuildsResponses,
-  ListMinecraftBuildsErrors,
-  ThrowOnError
-> =>
+export const showUser = <ThrowOnError extends boolean = false>(
+  options: Options<ShowUserData, ThrowOnError>
+): RequestResult<ShowUserResponses, ShowUserErrors, ThrowOnError> =>
   (options.client ?? client).get<
-    ListMinecraftBuildsResponses,
-    ListMinecraftBuildsErrors,
+    ShowUserResponses,
+    ShowUserErrors,
     ThrowOnError
   >({
     security: [
@@ -1295,220 +2839,19 @@ export const listMinecraftBuilds = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/minecraft/{minecraft_id}/builds',
+    url: '/users/{user_id}',
     ...options,
   })
 
 /**
- * Attach a build to a Minecraft version
+ * Update a specific user
  */
-export const attachMinecraftToBuild = <ThrowOnError extends boolean = false>(
-  options: Options<AttachMinecraftToBuildData, ThrowOnError>
-): RequestResult<
-  AttachMinecraftToBuildResponses,
-  AttachMinecraftToBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachMinecraftToBuildResponses,
-    AttachMinecraftToBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/minecraft/{minecraft_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the available Minecraft versions
- */
-export const listMinecrafts = <ThrowOnError extends boolean = false>(
-  options?: Options<ListMinecraftsData, ThrowOnError>
-): RequestResult<ListMinecraftsResponses, ListMinecraftsErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListMinecraftsResponses,
-    ListMinecraftsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/minecraft',
-    ...options,
-  })
-
-/**
- * Update the available Minecraft versions
- */
-export const updateMinecraft = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateMinecraftData, ThrowOnError>
-): RequestResult<
-  UpdateMinecraftResponses,
-  UpdateMinecraftErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).put<
-    UpdateMinecraftResponses,
-    UpdateMinecraftErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/minecraft',
-    ...options,
-  })
-
-/**
- * Delete the avatar for the defined mod
- */
-export const deleteModAvatar = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteModAvatarData, ThrowOnError>
-): RequestResult<
-  DeleteModAvatarResponses,
-  DeleteModAvatarErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteModAvatarResponses,
-    DeleteModAvatarErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/avatar',
-    ...options,
-  })
-
-/**
- * Upload an avatar for the defined mod
- */
-export const createModAvatar = <ThrowOnError extends boolean = false>(
-  options: Options<CreateModAvatarData, ThrowOnError>
-): RequestResult<
-  CreateModAvatarResponses,
-  CreateModAvatarErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    CreateModAvatarResponses,
-    CreateModAvatarErrors,
-    ThrowOnError
-  >({
-    ...formDataBodySerializer,
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/avatar',
-    ...options,
-    headers: {
-      'Content-Type': null,
-      ...options.headers,
-    },
-  })
-
-/**
- * Unlink a group from mod
- */
-export const deleteModFromGroup = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteModFromGroupData, ThrowOnError>
-): RequestResult<
-  DeleteModFromGroupResponses,
-  DeleteModFromGroupErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteModFromGroupResponses,
-    DeleteModFromGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/groups',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all groups attached to mod
- */
-export const listModGroups = <ThrowOnError extends boolean = false>(
-  options: Options<ListModGroupsData, ThrowOnError>
-): RequestResult<ListModGroupsResponses, ListModGroupsErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListModGroupsResponses,
-    ListModGroupsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/groups',
-    ...options,
-  })
-
-/**
- * Attach a group to mod
- */
-export const attachModToGroup = <ThrowOnError extends boolean = false>(
-  options: Options<AttachModToGroupData, ThrowOnError>
-): RequestResult<
-  AttachModToGroupResponses,
-  AttachModToGroupErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachModToGroupResponses,
-    AttachModToGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/groups',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Update group perms for mod
- */
-export const permitModGroup = <ThrowOnError extends boolean = false>(
-  options: Options<PermitModGroupData, ThrowOnError>
-): RequestResult<PermitModGroupResponses, PermitModGroupErrors, ThrowOnError> =>
+export const updateUser = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateUserData, ThrowOnError>
+): RequestResult<UpdateUserResponses, UpdateUserErrors, ThrowOnError> =>
   (options.client ?? client).put<
-    PermitModGroupResponses,
-    PermitModGroupErrors,
+    UpdateUserResponses,
+    UpdateUserErrors,
     ThrowOnError
   >({
     security: [
@@ -1516,1499 +2859,12 @@ export const permitModGroup = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/mods/{mod_id}/groups',
+    url: '/users/{user_id}',
     ...options,
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,
     },
-  })
-
-/**
- * Unlink a user from mod
- */
-export const deleteModFromUser = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteModFromUserData, ThrowOnError>
-): RequestResult<
-  DeleteModFromUserResponses,
-  DeleteModFromUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteModFromUserResponses,
-    DeleteModFromUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all users attached to mod
- */
-export const listModUsers = <ThrowOnError extends boolean = false>(
-  options: Options<ListModUsersData, ThrowOnError>
-): RequestResult<ListModUsersResponses, ListModUsersErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListModUsersResponses,
-    ListModUsersErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/users',
-    ...options,
-  })
-
-/**
- * Attach a user to mod
- */
-export const attachModToUser = <ThrowOnError extends boolean = false>(
-  options: Options<AttachModToUserData, ThrowOnError>
-): RequestResult<
-  AttachModToUserResponses,
-  AttachModToUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachModToUserResponses,
-    AttachModToUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Update user perms for mod
- */
-export const permitModUser = <ThrowOnError extends boolean = false>(
-  options: Options<PermitModUserData, ThrowOnError>
-): RequestResult<PermitModUserResponses, PermitModUserErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    PermitModUserResponses,
-    PermitModUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Unlink a build from a version
- */
-export const deleteVersionFromBuild = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteVersionFromBuildData, ThrowOnError>
-): RequestResult<
-  DeleteVersionFromBuildResponses,
-  DeleteVersionFromBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteVersionFromBuildResponses,
-    DeleteVersionFromBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions/{version_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all builds attached to version
- */
-export const listVersionBuilds = <ThrowOnError extends boolean = false>(
-  options: Options<ListVersionBuildsData, ThrowOnError>
-): RequestResult<
-  ListVersionBuildsResponses,
-  ListVersionBuildsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    ListVersionBuildsResponses,
-    ListVersionBuildsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions/{version_id}/builds',
-    ...options,
-  })
-
-/**
- * Attach a build to a version
- */
-export const attachVersionToBuild = <ThrowOnError extends boolean = false>(
-  options: Options<AttachVersionToBuildData, ThrowOnError>
-): RequestResult<
-  AttachVersionToBuildResponses,
-  AttachVersionToBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachVersionToBuildResponses,
-    AttachVersionToBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions/{version_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Delete a specific version for a mod
- */
-export const deleteVersion = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteVersionData, ThrowOnError>
-): RequestResult<DeleteVersionResponses, DeleteVersionErrors, ThrowOnError> =>
-  (options.client ?? client).delete<
-    DeleteVersionResponses,
-    DeleteVersionErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions/{version_id}',
-    ...options,
-  })
-
-/**
- * Fetch a specific version for a mod
- */
-export const showVersion = <ThrowOnError extends boolean = false>(
-  options: Options<ShowVersionData, ThrowOnError>
-): RequestResult<ShowVersionResponses, ShowVersionErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ShowVersionResponses,
-    ShowVersionErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions/{version_id}',
-    ...options,
-  })
-
-/**
- * Update a specific version for a mod
- */
-export const updateVersion = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateVersionData, ThrowOnError>
-): RequestResult<UpdateVersionResponses, UpdateVersionErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdateVersionResponses,
-    UpdateVersionErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions/{version_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all available versions for a mod
- */
-export const listVersions = <ThrowOnError extends boolean = false>(
-  options: Options<ListVersionsData, ThrowOnError>
-): RequestResult<ListVersionsResponses, ListVersionsErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListVersionsResponses,
-    ListVersionsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions',
-    ...options,
-  })
-
-/**
- * Create a new version for a mod
- */
-export const createVersion = <ThrowOnError extends boolean = false>(
-  options: Options<CreateVersionData, ThrowOnError>
-): RequestResult<CreateVersionResponses, CreateVersionErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CreateVersionResponses,
-    CreateVersionErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}/versions',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Delete a specific mod
- */
-export const deleteMod = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteModData, ThrowOnError>
-): RequestResult<DeleteModResponses, DeleteModErrors, ThrowOnError> =>
-  (options.client ?? client).delete<
-    DeleteModResponses,
-    DeleteModErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}',
-    ...options,
-  })
-
-/**
- * Fetch a specific mod
- */
-export const showMod = <ThrowOnError extends boolean = false>(
-  options: Options<ShowModData, ThrowOnError>
-): RequestResult<ShowModResponses, ShowModErrors, ThrowOnError> =>
-  (options.client ?? client).get<ShowModResponses, ShowModErrors, ThrowOnError>(
-    {
-      security: [
-        { name: 'X-API-Key', type: 'apiKey' },
-        { scheme: 'bearer', type: 'http' },
-        { scheme: 'basic', type: 'http' },
-      ],
-      url: '/mods/{mod_id}',
-      ...options,
-    }
-  )
-
-/**
- * Update a specific mod
- */
-export const updateMod = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateModData, ThrowOnError>
-): RequestResult<UpdateModResponses, UpdateModErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdateModResponses,
-    UpdateModErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods/{mod_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all available mods
- */
-export const listMods = <ThrowOnError extends boolean = false>(
-  options?: Options<ListModsData, ThrowOnError>
-): RequestResult<ListModsResponses, ListModsErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListModsResponses,
-    ListModsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods',
-    ...options,
-  })
-
-/**
- * Create a new mod
- */
-export const createMod = <ThrowOnError extends boolean = false>(
-  options: Options<CreateModData, ThrowOnError>
-): RequestResult<CreateModResponses, CreateModErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CreateModResponses,
-    CreateModErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/mods',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Unlink a build from a Neoforge version
- */
-export const deleteNeoforgeFromBuild = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteNeoforgeFromBuildData, ThrowOnError>
-): RequestResult<
-  DeleteNeoforgeFromBuildResponses,
-  DeleteNeoforgeFromBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteNeoforgeFromBuildResponses,
-    DeleteNeoforgeFromBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/neoforge/{neoforge_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the builds attached to a Neoforge version
- */
-export const listNeoforgeBuilds = <ThrowOnError extends boolean = false>(
-  options: Options<ListNeoforgeBuildsData, ThrowOnError>
-): RequestResult<
-  ListNeoforgeBuildsResponses,
-  ListNeoforgeBuildsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    ListNeoforgeBuildsResponses,
-    ListNeoforgeBuildsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/neoforge/{neoforge_id}/builds',
-    ...options,
-  })
-
-/**
- * Attach a build to a Neoforge version
- */
-export const attachNeoforgeToBuild = <ThrowOnError extends boolean = false>(
-  options: Options<AttachNeoforgeToBuildData, ThrowOnError>
-): RequestResult<
-  AttachNeoforgeToBuildResponses,
-  AttachNeoforgeToBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachNeoforgeToBuildResponses,
-    AttachNeoforgeToBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/neoforge/{neoforge_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the available Neoforge versions
- */
-export const listNeoforges = <ThrowOnError extends boolean = false>(
-  options?: Options<ListNeoforgesData, ThrowOnError>
-): RequestResult<ListNeoforgesResponses, ListNeoforgesErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListNeoforgesResponses,
-    ListNeoforgesErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/neoforge',
-    ...options,
-  })
-
-/**
- * Update the available Neoforge versions
- */
-export const updateNeoforge = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateNeoforgeData, ThrowOnError>
-): RequestResult<UpdateNeoforgeResponses, UpdateNeoforgeErrors, ThrowOnError> =>
-  (options?.client ?? client).put<
-    UpdateNeoforgeResponses,
-    UpdateNeoforgeErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/neoforge',
-    ...options,
-  })
-
-/**
- * Delete the avatar for the defined pack
- */
-export const deletePackAvatar = <ThrowOnError extends boolean = false>(
-  options: Options<DeletePackAvatarData, ThrowOnError>
-): RequestResult<
-  DeletePackAvatarResponses,
-  DeletePackAvatarErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeletePackAvatarResponses,
-    DeletePackAvatarErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/avatar',
-    ...options,
-  })
-
-/**
- * Upload an avatar for the defined pack
- */
-export const createPackAvatar = <ThrowOnError extends boolean = false>(
-  options: Options<CreatePackAvatarData, ThrowOnError>
-): RequestResult<
-  CreatePackAvatarResponses,
-  CreatePackAvatarErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    CreatePackAvatarResponses,
-    CreatePackAvatarErrors,
-    ThrowOnError
-  >({
-    ...formDataBodySerializer,
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/avatar',
-    ...options,
-    headers: {
-      'Content-Type': null,
-      ...options.headers,
-    },
-  })
-
-/**
- * Unlink a version from a build
- */
-export const deleteBuildFromVersion = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteBuildFromVersionData, ThrowOnError>
-): RequestResult<
-  DeleteBuildFromVersionResponses,
-  DeleteBuildFromVersionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteBuildFromVersionResponses,
-    DeleteBuildFromVersionErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds/{build_id}/versions',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all versions attached to build
- */
-export const listBuildVersions = <ThrowOnError extends boolean = false>(
-  options: Options<ListBuildVersionsData, ThrowOnError>
-): RequestResult<
-  ListBuildVersionsResponses,
-  ListBuildVersionsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    ListBuildVersionsResponses,
-    ListBuildVersionsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds/{build_id}/versions',
-    ...options,
-  })
-
-/**
- * Attach a version to a build
- */
-export const attachBuildToVersion = <ThrowOnError extends boolean = false>(
-  options: Options<AttachBuildToVersionData, ThrowOnError>
-): RequestResult<
-  AttachBuildToVersionResponses,
-  AttachBuildToVersionErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachBuildToVersionResponses,
-    AttachBuildToVersionErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds/{build_id}/versions',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Delete a specific build for a pack
- */
-export const deleteBuild = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteBuildData, ThrowOnError>
-): RequestResult<DeleteBuildResponses, DeleteBuildErrors, ThrowOnError> =>
-  (options.client ?? client).delete<
-    DeleteBuildResponses,
-    DeleteBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds/{build_id}',
-    ...options,
-  })
-
-/**
- * Fetch a specific build for a pack
- */
-export const showBuild = <ThrowOnError extends boolean = false>(
-  options: Options<ShowBuildData, ThrowOnError>
-): RequestResult<ShowBuildResponses, ShowBuildErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ShowBuildResponses,
-    ShowBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds/{build_id}',
-    ...options,
-  })
-
-/**
- * Update a specific build for a pack
- */
-export const updateBuild = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateBuildData, ThrowOnError>
-): RequestResult<UpdateBuildResponses, UpdateBuildErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdateBuildResponses,
-    UpdateBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds/{build_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all available builds for a pack
- */
-export const listBuilds = <ThrowOnError extends boolean = false>(
-  options: Options<ListBuildsData, ThrowOnError>
-): RequestResult<ListBuildsResponses, ListBuildsErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListBuildsResponses,
-    ListBuildsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds',
-    ...options,
-  })
-
-/**
- * Create a new build for a pack
- */
-export const createBuild = <ThrowOnError extends boolean = false>(
-  options: Options<CreateBuildData, ThrowOnError>
-): RequestResult<CreateBuildResponses, CreateBuildErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CreateBuildResponses,
-    CreateBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Unlink a group from pack
- */
-export const deletePackFromGroup = <ThrowOnError extends boolean = false>(
-  options: Options<DeletePackFromGroupData, ThrowOnError>
-): RequestResult<
-  DeletePackFromGroupResponses,
-  DeletePackFromGroupErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeletePackFromGroupResponses,
-    DeletePackFromGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/groups',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all groups attached to pack
- */
-export const listPackGroups = <ThrowOnError extends boolean = false>(
-  options: Options<ListPackGroupsData, ThrowOnError>
-): RequestResult<ListPackGroupsResponses, ListPackGroupsErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListPackGroupsResponses,
-    ListPackGroupsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/groups',
-    ...options,
-  })
-
-/**
- * Attach a group to pack
- */
-export const attachPackToGroup = <ThrowOnError extends boolean = false>(
-  options: Options<AttachPackToGroupData, ThrowOnError>
-): RequestResult<
-  AttachPackToGroupResponses,
-  AttachPackToGroupErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachPackToGroupResponses,
-    AttachPackToGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/groups',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Update group perms for pack
- */
-export const permitPackGroup = <ThrowOnError extends boolean = false>(
-  options: Options<PermitPackGroupData, ThrowOnError>
-): RequestResult<
-  PermitPackGroupResponses,
-  PermitPackGroupErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).put<
-    PermitPackGroupResponses,
-    PermitPackGroupErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/groups',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Unlink a user from pack
- */
-export const deletePackFromUser = <ThrowOnError extends boolean = false>(
-  options: Options<DeletePackFromUserData, ThrowOnError>
-): RequestResult<
-  DeletePackFromUserResponses,
-  DeletePackFromUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeletePackFromUserResponses,
-    DeletePackFromUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all users attached to pack
- */
-export const listPackUsers = <ThrowOnError extends boolean = false>(
-  options: Options<ListPackUsersData, ThrowOnError>
-): RequestResult<ListPackUsersResponses, ListPackUsersErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ListPackUsersResponses,
-    ListPackUsersErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/users',
-    ...options,
-  })
-
-/**
- * Attach a user to pack
- */
-export const attachPackToUser = <ThrowOnError extends boolean = false>(
-  options: Options<AttachPackToUserData, ThrowOnError>
-): RequestResult<
-  AttachPackToUserResponses,
-  AttachPackToUserErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachPackToUserResponses,
-    AttachPackToUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Update user perms for pack
- */
-export const permitPackUser = <ThrowOnError extends boolean = false>(
-  options: Options<PermitPackUserData, ThrowOnError>
-): RequestResult<PermitPackUserResponses, PermitPackUserErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    PermitPackUserResponses,
-    PermitPackUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}/users',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Delete a specific pack
- */
-export const deletePack = <ThrowOnError extends boolean = false>(
-  options: Options<DeletePackData, ThrowOnError>
-): RequestResult<DeletePackResponses, DeletePackErrors, ThrowOnError> =>
-  (options.client ?? client).delete<
-    DeletePackResponses,
-    DeletePackErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}',
-    ...options,
-  })
-
-/**
- * Fetch a specific pack
- */
-export const showPack = <ThrowOnError extends boolean = false>(
-  options: Options<ShowPackData, ThrowOnError>
-): RequestResult<ShowPackResponses, ShowPackErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ShowPackResponses,
-    ShowPackErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}',
-    ...options,
-  })
-
-/**
- * Update a specific pack
- */
-export const updatePack = <ThrowOnError extends boolean = false>(
-  options: Options<UpdatePackData, ThrowOnError>
-): RequestResult<UpdatePackResponses, UpdatePackErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdatePackResponses,
-    UpdatePackErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs/{pack_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all available packs
- */
-export const listPacks = <ThrowOnError extends boolean = false>(
-  options?: Options<ListPacksData, ThrowOnError>
-): RequestResult<ListPacksResponses, ListPacksErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListPacksResponses,
-    ListPacksErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs',
-    ...options,
-  })
-
-/**
- * Create a new pack
- */
-export const createPack = <ThrowOnError extends boolean = false>(
-  options: Options<CreatePackData, ThrowOnError>
-): RequestResult<CreatePackResponses, CreatePackErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CreatePackResponses,
-    CreatePackErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/packs',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch profile details of the personal account
- */
-export const showProfile = <ThrowOnError extends boolean = false>(
-  options?: Options<ShowProfileData, ThrowOnError>
-): RequestResult<ShowProfileResponses, ShowProfileErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ShowProfileResponses,
-    ShowProfileErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/profile/self',
-    ...options,
-  })
-
-/**
- * Update your own profile information
- */
-export const updateProfile = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateProfileData, ThrowOnError>
-): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdateProfileResponses,
-    UpdateProfileErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/profile/self',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the access tokens of the current user
- */
-export const listProfileTokens = <ThrowOnError extends boolean = false>(
-  options?: Options<ListProfileTokensData, ThrowOnError>
-): RequestResult<
-  ListProfileTokensResponses,
-  ListProfileTokensErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
-    ListProfileTokensResponses,
-    ListProfileTokensErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/profile/tokens',
-    ...options,
-  })
-
-/**
- * Create an access token for the current user
- */
-export const createProfileToken = <ThrowOnError extends boolean = false>(
-  options: Options<CreateProfileTokenData, ThrowOnError>
-): RequestResult<
-  CreateProfileTokenResponses,
-  CreateProfileTokenErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    CreateProfileTokenResponses,
-    CreateProfileTokenErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/profile/tokens',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Revoke an access token of the current user
- */
-export const deleteProfileToken = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteProfileTokenData, ThrowOnError>
-): RequestResult<
-  DeleteProfileTokenResponses,
-  DeleteProfileTokenErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteProfileTokenResponses,
-    DeleteProfileTokenErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/profile/tokens/{token_id}',
-    ...options,
-  })
-
-/**
- * Unlink a build from a Quilt version
- */
-export const deleteQuiltFromBuild = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteQuiltFromBuildData, ThrowOnError>
-): RequestResult<
-  DeleteQuiltFromBuildResponses,
-  DeleteQuiltFromBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteQuiltFromBuildResponses,
-    DeleteQuiltFromBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/quilt/{quilt_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the builds attached to a Quilt version
- */
-export const listQuiltBuilds = <ThrowOnError extends boolean = false>(
-  options: Options<ListQuiltBuildsData, ThrowOnError>
-): RequestResult<
-  ListQuiltBuildsResponses,
-  ListQuiltBuildsErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    ListQuiltBuildsResponses,
-    ListQuiltBuildsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/quilt/{quilt_id}/builds',
-    ...options,
-  })
-
-/**
- * Attach a build to a Quilt version
- */
-export const attachQuiltToBuild = <ThrowOnError extends boolean = false>(
-  options: Options<AttachQuiltToBuildData, ThrowOnError>
-): RequestResult<
-  AttachQuiltToBuildResponses,
-  AttachQuiltToBuildErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    AttachQuiltToBuildResponses,
-    AttachQuiltToBuildErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/quilt/{quilt_id}/builds',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the available Quilt versions
- */
-export const listQuilts = <ThrowOnError extends boolean = false>(
-  options?: Options<ListQuiltsData, ThrowOnError>
-): RequestResult<ListQuiltsResponses, ListQuiltsErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListQuiltsResponses,
-    ListQuiltsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/quilt',
-    ...options,
-  })
-
-/**
- * Update the available Quilt versions
- */
-export const updateQuilt = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateQuiltData, ThrowOnError>
-): RequestResult<UpdateQuiltResponses, UpdateQuiltErrors, ThrowOnError> =>
-  (options?.client ?? client).put<
-    UpdateQuiltResponses,
-    UpdateQuiltErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/quilt',
-    ...options,
-  })
-
-/**
- * Fetch all service accounts
- */
-export const listServiceAccounts = <ThrowOnError extends boolean = false>(
-  options?: Options<ListServiceAccountsData, ThrowOnError>
-): RequestResult<
-  ListServiceAccountsResponses,
-  ListServiceAccountsErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
-    ListServiceAccountsResponses,
-    ListServiceAccountsErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts',
-    ...options,
-  })
-
-/**
- * Create a new service account
- */
-export const createServiceAccount = <ThrowOnError extends boolean = false>(
-  options: Options<CreateServiceAccountData, ThrowOnError>
-): RequestResult<
-  CreateServiceAccountResponses,
-  CreateServiceAccountErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    CreateServiceAccountResponses,
-    CreateServiceAccountErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Delete a specific service account
- */
-export const deleteServiceAccount = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteServiceAccountData, ThrowOnError>
-): RequestResult<
-  DeleteServiceAccountResponses,
-  DeleteServiceAccountErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteServiceAccountResponses,
-    DeleteServiceAccountErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts/{service_account_id}',
-    ...options,
-  })
-
-/**
- * Update a specific service account
- */
-export const updateServiceAccount = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateServiceAccountData, ThrowOnError>
-): RequestResult<
-  UpdateServiceAccountResponses,
-  UpdateServiceAccountErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).put<
-    UpdateServiceAccountResponses,
-    UpdateServiceAccountErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts/{service_account_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch the access tokens of a service account
- */
-export const listServiceAccountTokens = <ThrowOnError extends boolean = false>(
-  options: Options<ListServiceAccountTokensData, ThrowOnError>
-): RequestResult<
-  ListServiceAccountTokensResponses,
-  ListServiceAccountTokensErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    ListServiceAccountTokensResponses,
-    ListServiceAccountTokensErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts/{service_account_id}/tokens',
-    ...options,
-  })
-
-/**
- * Create an access token for a service account
- */
-export const createServiceAccountToken = <ThrowOnError extends boolean = false>(
-  options: Options<CreateServiceAccountTokenData, ThrowOnError>
-): RequestResult<
-  CreateServiceAccountTokenResponses,
-  CreateServiceAccountTokenErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    CreateServiceAccountTokenResponses,
-    CreateServiceAccountTokenErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts/{service_account_id}/tokens',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Revoke an access token of a service account
- */
-export const deleteServiceAccountToken = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteServiceAccountTokenData, ThrowOnError>
-): RequestResult<
-  DeleteServiceAccountTokenResponses,
-  DeleteServiceAccountTokenErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteServiceAccountTokenResponses,
-    DeleteServiceAccountTokenErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/service-accounts/{service_account_id}/tokens/{token_id}',
-    ...options,
   })
 
 /**
@@ -3316,14 +3172,18 @@ export const permitUserPack = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Delete a specific user
+ * Revoke an access token of a service account
  */
-export const deleteUser = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteUserData, ThrowOnError>
-): RequestResult<DeleteUserResponses, DeleteUserErrors, ThrowOnError> =>
+export const deleteServiceAccountToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteServiceAccountTokenData, ThrowOnError>
+): RequestResult<
+  DeleteServiceAccountTokenResponses,
+  DeleteServiceAccountTokenErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).delete<
-    DeleteUserResponses,
-    DeleteUserErrors,
+    DeleteServiceAccountTokenResponses,
+    DeleteServiceAccountTokenErrors,
     ThrowOnError
   >({
     security: [
@@ -3331,19 +3191,23 @@ export const deleteUser = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/users/{user_id}',
+    url: '/service-accounts/{service_account_id}/tokens/{token_id}',
     ...options,
   })
 
 /**
- * Fetch a specific user
+ * Fetch the access tokens of a service account
  */
-export const showUser = <ThrowOnError extends boolean = false>(
-  options: Options<ShowUserData, ThrowOnError>
-): RequestResult<ShowUserResponses, ShowUserErrors, ThrowOnError> =>
+export const listServiceAccountTokens = <ThrowOnError extends boolean = false>(
+  options: Options<ListServiceAccountTokensData, ThrowOnError>
+): RequestResult<
+  ListServiceAccountTokensResponses,
+  ListServiceAccountTokensErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).get<
-    ShowUserResponses,
-    ShowUserErrors,
+    ListServiceAccountTokensResponses,
+    ListServiceAccountTokensErrors,
     ThrowOnError
   >({
     security: [
@@ -3351,63 +3215,23 @@ export const showUser = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/users/{user_id}',
+    url: '/service-accounts/{service_account_id}/tokens',
     ...options,
   })
 
 /**
- * Update a specific user
+ * Create an access token for a service account
  */
-export const updateUser = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateUserData, ThrowOnError>
-): RequestResult<UpdateUserResponses, UpdateUserErrors, ThrowOnError> =>
-  (options.client ?? client).put<
-    UpdateUserResponses,
-    UpdateUserErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/users/{user_id}',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Fetch all available users
- */
-export const listUsers = <ThrowOnError extends boolean = false>(
-  options?: Options<ListUsersData, ThrowOnError>
-): RequestResult<ListUsersResponses, ListUsersErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListUsersResponses,
-    ListUsersErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'basic', type: 'http' },
-    ],
-    url: '/users',
-    ...options,
-  })
-
-/**
- * Create a new user
- */
-export const createUser = <ThrowOnError extends boolean = false>(
-  options: Options<CreateUserData, ThrowOnError>
-): RequestResult<CreateUserResponses, CreateUserErrors, ThrowOnError> =>
+export const createServiceAccountToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateServiceAccountTokenData, ThrowOnError>
+): RequestResult<
+  CreateServiceAccountTokenResponses,
+  CreateServiceAccountTokenErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).post<
-    CreateUserResponses,
-    CreateUserErrors,
+    CreateServiceAccountTokenResponses,
+    CreateServiceAccountTokenErrors,
     ThrowOnError
   >({
     security: [
@@ -3415,10 +3239,186 @@ export const createUser = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
       { scheme: 'basic', type: 'http' },
     ],
-    url: '/users',
+    url: '/service-accounts/{service_account_id}/tokens',
     ...options,
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  })
+
+/**
+ * Delete a specific service account
+ */
+export const deleteServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteServiceAccountData, ThrowOnError>
+): RequestResult<
+  DeleteServiceAccountResponses,
+  DeleteServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteServiceAccountResponses,
+    DeleteServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}',
+    ...options,
+  })
+
+/**
+ * Update a specific service account
+ */
+export const updateServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateServiceAccountData, ThrowOnError>
+): RequestResult<
+  UpdateServiceAccountResponses,
+  UpdateServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateServiceAccountResponses,
+    UpdateServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts/{service_account_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all service accounts
+ */
+export const listServiceAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListServiceAccountsData, ThrowOnError>
+): RequestResult<
+  ListServiceAccountsResponses,
+  ListServiceAccountsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListServiceAccountsResponses,
+    ListServiceAccountsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts',
+    ...options,
+  })
+
+/**
+ * Create a new service account
+ */
+export const createServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<CreateServiceAccountData, ThrowOnError>
+): RequestResult<
+  CreateServiceAccountResponses,
+  CreateServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateServiceAccountResponses,
+    CreateServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/service-accounts',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch all jobs of the dead letter queue
+ */
+export const listDeadLetters = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDeadLettersData, ThrowOnError>
+): RequestResult<
+  ListDeadLettersResponses,
+  ListDeadLettersErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListDeadLettersResponses,
+    ListDeadLettersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/admin/dead-letters',
+    ...options,
+  })
+
+/**
+ * Discard a job of the dead letter queue
+ */
+export const discardDeadLetter = <ThrowOnError extends boolean = false>(
+  options: Options<DiscardDeadLetterData, ThrowOnError>
+): RequestResult<
+  DiscardDeadLetterResponses,
+  DiscardDeadLetterErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DiscardDeadLetterResponses,
+    DiscardDeadLetterErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/admin/dead-letters/{sequence}',
+    ...options,
+  })
+
+/**
+ * Enqueue a job of the dead letter queue again
+ */
+export const retryDeadLetter = <ThrowOnError extends boolean = false>(
+  options: Options<RetryDeadLetterData, ThrowOnError>
+): RequestResult<
+  RetryDeadLetterResponses,
+  RetryDeadLetterErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryDeadLetterResponses,
+    RetryDeadLetterErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/admin/dead-letters/{sequence}/retry',
+    ...options,
   })

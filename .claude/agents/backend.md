@@ -24,7 +24,7 @@ a new framework, dependency or style because the skill suggests one.
 
 ## Order of work
 
-1. **Contract** — `openapi/v1.yaml` (paths sorted, problem details, authorization declaration per
+1. **Contract** — `openapi/v1.yaml` (new paths next to related ones in the existing style, problem details, authorization declaration per
    `SPEC.md`). Every operation carries `x-authz`; routes, authorization and the records of the path
    come from the contract. Never hand-write routes or allow/load middleware.
 2. **Generate** — `task be:generate` (server code, mocks) and `task fe:generate` for the client.

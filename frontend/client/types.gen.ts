@@ -161,65 +161,6 @@ export type VersionFile = {
 }
 
 /**
- * AccessToken
- *
- * Model to represent an access token, never with its secret
- */
-export type AccessToken = {
-  readonly id?: string
-  readonly name?: string
-  readonly kind?: 'user' | 'service'
-  readonly scope?: 'read' | 'write'
-  /**
-   * The start of the secret to tell tokens apart
-   */
-  readonly hint?: string
-  readonly expires_at?: string
-  readonly last_used_at?: string
-  readonly created_at?: string
-  readonly updated_at?: string
-}
-
-/**
- * CreatedAccessToken
- *
- * An access token right after its creation, the only time its secret is returned
- */
-export type CreatedAccessToken = AccessToken & {
-  readonly token?: string
-}
-
-/**
- * ServiceAccount
- *
- * Model to represent a service account
- */
-export type ServiceAccount = {
-  readonly id?: string
-  username?: string
-  fullname?: string
-  active?: boolean
-  readonly created_at?: string
-  readonly updated_at?: string
-}
-
-/**
- * DeadLetter
- *
- * Model to represent a job that failed for good, never with its payload
- */
-export type DeadLetter = {
-  readonly sequence?: number
-  readonly queue?: string
-  readonly error?: string
-  readonly reason?: string
-  readonly attempts?: number
-  readonly failed_at?: string
-  readonly trace_id?: string
-  readonly size?: number
-}
-
-/**
  * Pack
  *
  * Model to represent pack
@@ -410,6 +351,49 @@ export type UserMod = {
 }
 
 /**
+ * ServiceAccount
+ *
+ * Model to represent a service account
+ */
+export type ServiceAccount = {
+  readonly id?: string
+  username?: string
+  fullname?: string
+  active?: boolean
+  readonly created_at?: string
+  readonly updated_at?: string
+}
+
+/**
+ * CreatedAccessToken
+ *
+ * An access token right after its creation, the only time its secret is returned
+ */
+export type CreatedAccessToken = AccessToken & {
+  readonly token?: string
+}
+
+/**
+ * AccessToken
+ *
+ * Model to represent an access token, never with its secret
+ */
+export type AccessToken = {
+  readonly id?: string
+  readonly name?: string
+  readonly kind?: 'user' | 'service'
+  readonly scope?: 'read' | 'write'
+  /**
+   * The start of the secret to tell tokens apart
+   */
+  readonly hint?: string
+  readonly expires_at?: string
+  readonly last_used_at?: string
+  readonly created_at?: string
+  readonly updated_at?: string
+}
+
+/**
  * Provider
  *
  * Model to represent auth provider
@@ -440,6 +424,22 @@ export type Notification = {
 export type Validation = {
   field?: string
   message?: string
+}
+
+/**
+ * DeadLetter
+ *
+ * Model to represent a job that failed for good, never with its payload
+ */
+export type DeadLetter = {
+  readonly sequence?: number
+  readonly queue?: string
+  readonly error?: string
+  readonly reason?: string
+  readonly attempts?: number
+  readonly failed_at?: string
+  readonly trace_id?: string
+  readonly size?: number
 }
 
 /**
@@ -550,17 +550,6 @@ export type VersionFileWritable = {
   md5?: string
   path?: string
   url?: string
-}
-
-/**
- * ServiceAccount
- *
- * Model to represent a service account
- */
-export type ServiceAccountWritable = {
-  username?: string
-  fullname?: string
-  active?: boolean
 }
 
 /**
@@ -707,6 +696,17 @@ export type UserModWritable = {
 }
 
 /**
+ * ServiceAccount
+ *
+ * Model to represent a service account
+ */
+export type ServiceAccountWritable = {
+  username?: string
+  fullname?: string
+  active?: boolean
+}
+
+/**
  * Search query
  */
 export type SearchQueryParam = string
@@ -782,21 +782,6 @@ export type ModParam = string
 export type VersionParam = string
 
 /**
- * The sequence of a job in the dead letter queue
- */
-export type DeadLetterParam = number
-
-/**
- * An access token identifier
- */
-export type AccessTokenParam = string
-
-/**
- * A service account identifier or name
- */
-export type ServiceAccountParam = string
-
-/**
  * A pack identifier or slug
  */
 export type PackParam = string
@@ -815,6 +800,21 @@ export type GroupParam = string
  * A user identifier or slug
  */
 export type UserParam = string
+
+/**
+ * A service account identifier or name
+ */
+export type ServiceAccountParam = string
+
+/**
+ * An access token identifier
+ */
+export type AccessTokenParam = string
+
+/**
+ * The sequence of a job in the dead letter queue
+ */
+export type DeadLetterParam = number
 
 /**
  * The redirect token to authenticate
@@ -1133,32 +1133,6 @@ export type GroupPackDropBody = {
 }
 
 /**
- * The access token to create
- */
-export type CreateAccessTokenBody = {
-  name: string
-  scope?: 'read' | 'write'
-  expires_at?: string
-}
-
-/**
- * The service account to create
- */
-export type CreateServiceAccountBody = {
-  username: string
-  fullname?: string
-}
-
-/**
- * The service account data to update
- */
-export type UpdateServiceAccountBody = {
-  username?: string
-  fullname?: string
-  active?: boolean
-}
-
-/**
  * The user data to create
  */
 export type CreateUserBody = {
@@ -1227,174 +1201,96 @@ export type UserPackDropBody = {
   pack: string
 }
 
-export type ListDeadLettersData = {
+/**
+ * The access token to create
+ */
+export type CreateAccessTokenBody = {
+  name: string
+  scope?: 'read' | 'write'
+  expires_at?: string
+}
+
+/**
+ * The service account to create
+ */
+export type CreateServiceAccountBody = {
+  username: string
+  fullname?: string
+}
+
+/**
+ * The service account data to update
+ */
+export type UpdateServiceAccountBody = {
+  username?: string
+  fullname?: string
+  active?: boolean
+}
+
+export type RequestProviderData = {
   body?: never
-  path?: never
+  path: {
+    /**
+     * An identifier for the auth provider
+     */
+    provider: string
+  }
+  query?: never
+  url: '/auth/{provider}/request'
+}
+
+export type RequestProviderErrors = {
+  /**
+   * Provider not found
+   */
+  404: string
+  /**
+   * Internal server error
+   */
+  500: string
+}
+
+export type RequestProviderError =
+  RequestProviderErrors[keyof RequestProviderErrors]
+
+export type CallbackProviderData = {
+  body?: never
+  path: {
+    /**
+     * An identifier for the auth provider
+     */
+    provider: string
+  }
   query?: {
     /**
-     * Sorting column
+     * Auth state
      */
-    sort?: string
+    state?: string
     /**
-     * Sorting order
+     * Auth code
      */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
+    code?: string
   }
-  url: '/admin/dead-letters'
+  url: '/auth/{provider}/callback'
 }
 
-export type ListDeadLettersErrors = {
+export type CallbackProviderErrors = {
   /**
-   * User is not authorized
+   * Provider not found
    */
-  403: Notification
+  404: string
   /**
-   * Some internal server error
+   * Failed to initialize provider
    */
-  500: Notification
+  412: string
+  /**
+   * Internal server error
+   */
+  500: string
 }
 
-export type ListDeadLettersError =
-  ListDeadLettersErrors[keyof ListDeadLettersErrors]
-
-export type ListDeadLettersResponses = {
-  /**
-   * A collection of jobs of the dead letter queue
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    dead_letters: Array<DeadLetter>
-  }
-}
-
-export type ListDeadLettersResponse =
-  ListDeadLettersResponses[keyof ListDeadLettersResponses]
-
-export type DiscardDeadLetterData = {
-  body?: never
-  path: {
-    /**
-     * The sequence of a job in the dead letter queue
-     */
-    sequence: number
-  }
-  query?: never
-  url: '/admin/dead-letters/{sequence}'
-}
-
-export type DiscardDeadLetterErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DiscardDeadLetterError =
-  DiscardDeadLetterErrors[keyof DiscardDeadLetterErrors]
-
-export type DiscardDeadLetterResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DiscardDeadLetterResponse =
-  DiscardDeadLetterResponses[keyof DiscardDeadLetterResponses]
-
-export type RetryDeadLetterData = {
-  body?: never
-  path: {
-    /**
-     * The sequence of a job in the dead letter queue
-     */
-    sequence: number
-  }
-  query?: never
-  url: '/admin/dead-letters/{sequence}/retry'
-}
-
-export type RetryDeadLetterErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type RetryDeadLetterError =
-  RetryDeadLetterErrors[keyof RetryDeadLetterErrors]
-
-export type RetryDeadLetterResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type RetryDeadLetterResponse =
-  RetryDeadLetterResponses[keyof RetryDeadLetterResponses]
-
-export type LoginAuthData = {
-  /**
-   * The credentials to authenticate
-   */
-  body: LoginAuthBody
-  path?: never
-  query?: never
-  url: '/auth/login'
-}
-
-export type LoginAuthErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * Unauthorized with wrong credentials
-   */
-  401: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type LoginAuthError = LoginAuthErrors[keyof LoginAuthErrors]
-
-export type LoginAuthResponses = {
-  /**
-   * Generated token with expire date
-   */
-  200: AuthToken
-}
-
-export type LoginAuthResponse = LoginAuthResponses[keyof LoginAuthResponses]
+export type CallbackProviderError =
+  CallbackProviderErrors[keyof CallbackProviderErrors]
 
 export type ListProvidersData = {
   body?: never
@@ -1452,6 +1348,42 @@ export type RedirectAuthResponses = {
 
 export type RedirectAuthResponse =
   RedirectAuthResponses[keyof RedirectAuthResponses]
+
+export type LoginAuthData = {
+  /**
+   * The credentials to authenticate
+   */
+  body: LoginAuthBody
+  path?: never
+  query?: never
+  url: '/auth/login'
+}
+
+export type LoginAuthErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * Unauthorized with wrong credentials
+   */
+  401: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type LoginAuthError = LoginAuthErrors[keyof LoginAuthErrors]
+
+export type LoginAuthResponses = {
+  /**
+   * Generated token with expire date
+   */
+  200: AuthToken
+}
+
+export type LoginAuthResponse = LoginAuthResponses[keyof LoginAuthResponses]
 
 export type RefreshAuthData = {
   body?: never
@@ -1512,87 +1444,282 @@ export type VerifyAuthResponses = {
 
 export type VerifyAuthResponse = VerifyAuthResponses[keyof VerifyAuthResponses]
 
-export type CallbackProviderData = {
+export type ShowProfileData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/profile/self'
+}
+
+export type ShowProfileErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ShowProfileError = ShowProfileErrors[keyof ShowProfileErrors]
+
+export type ShowProfileResponses = {
+  /**
+   * The current profile details
+   */
+  200: Profile
+}
+
+export type ShowProfileResponse =
+  ShowProfileResponses[keyof ShowProfileResponses]
+
+export type UpdateProfileData = {
+  /**
+   * The profile data to update
+   */
+  body: UpdateProfileBody
+  path?: never
+  query?: never
+  url: '/profile/self'
+}
+
+export type UpdateProfileErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors]
+
+export type UpdateProfileResponses = {
+  /**
+   * The current profile details
+   */
+  200: Profile
+}
+
+export type UpdateProfileResponse =
+  UpdateProfileResponses[keyof UpdateProfileResponses]
+
+export type ListProfileTokensData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type ListProfileTokensErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListProfileTokensError =
+  ListProfileTokensErrors[keyof ListProfileTokensErrors]
+
+export type ListProfileTokensResponses = {
+  /**
+   * A collection of access tokens
+   */
+  200: Array<AccessToken>
+}
+
+export type ListProfileTokensResponse =
+  ListProfileTokensResponses[keyof ListProfileTokensResponses]
+
+export type CreateProfileTokenData = {
+  /**
+   * The access token to create
+   */
+  body: CreateAccessTokenBody
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type CreateProfileTokenErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateProfileTokenError =
+  CreateProfileTokenErrors[keyof CreateProfileTokenErrors]
+
+export type CreateProfileTokenResponses = {
+  /**
+   * The created access token with its secret, shown only once
+   */
+  200: CreatedAccessToken
+}
+
+export type CreateProfileTokenResponse =
+  CreateProfileTokenResponses[keyof CreateProfileTokenResponses]
+
+export type DeleteProfileTokenData = {
   body?: never
   path: {
     /**
-     * An identifier for the auth provider
+     * An access token identifier
      */
-    provider: string
+    token_id: string
   }
+  query?: never
+  url: '/profile/tokens/{token_id}'
+}
+
+export type DeleteProfileTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteProfileTokenError =
+  DeleteProfileTokenErrors[keyof DeleteProfileTokenErrors]
+
+export type DeleteProfileTokenResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteProfileTokenResponse =
+  DeleteProfileTokenResponses[keyof DeleteProfileTokenResponses]
+
+export type ListMinecraftsData = {
+  body?: never
+  path?: never
   query?: {
     /**
-     * Auth state
+     * Search query
      */
-    state?: string
-    /**
-     * Auth code
-     */
-    code?: string
+    search?: string
   }
-  url: '/auth/{provider}/callback'
+  url: '/minecraft'
 }
 
-export type CallbackProviderErrors = {
+export type ListMinecraftsErrors = {
   /**
-   * Provider not found
+   * User is not authorized
    */
-  404: string
+  403: Notification
   /**
-   * Failed to initialize provider
+   * Some internal server error
    */
-  412: string
-  /**
-   * Internal server error
-   */
-  500: string
+  500: Notification
 }
 
-export type CallbackProviderError =
-  CallbackProviderErrors[keyof CallbackProviderErrors]
+export type ListMinecraftsError =
+  ListMinecraftsErrors[keyof ListMinecraftsErrors]
 
-export type RequestProviderData = {
+export type ListMinecraftsResponses = {
+  /**
+   * A collection of minecrafts
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    versions: Array<Minecraft>
+  }
+}
+
+export type ListMinecraftsResponse =
+  ListMinecraftsResponses[keyof ListMinecraftsResponses]
+
+export type UpdateMinecraftData = {
   body?: never
+  path?: never
+  query?: never
+  url: '/minecraft'
+}
+
+export type UpdateMinecraftErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+  /**
+   * Remote source is nit available
+   */
+  503: Notification
+}
+
+export type UpdateMinecraftError =
+  UpdateMinecraftErrors[keyof UpdateMinecraftErrors]
+
+export type UpdateMinecraftResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type UpdateMinecraftResponse =
+  UpdateMinecraftResponses[keyof UpdateMinecraftResponses]
+
+export type DeleteMinecraftFromBuildData = {
+  /**
+   * The minecraft build data to create or update
+   */
+  body: MinecraftBuildBody
   path: {
     /**
-     * An identifier for the auth provider
+     * A minecraft identifier or slug
      */
-    provider: string
+    minecraft_id: string
   }
   query?: never
-  url: '/auth/{provider}/request'
+  url: '/minecraft/{minecraft_id}/builds'
 }
 
-export type RequestProviderErrors = {
-  /**
-   * Provider not found
-   */
-  404: string
-  /**
-   * Internal server error
-   */
-  500: string
-}
-
-export type RequestProviderError =
-  RequestProviderErrors[keyof RequestProviderErrors]
-
-export type DeleteFabricFromBuildData = {
-  /**
-   * The fabric build data to create or update
-   */
-  body: FabricBuildBody
-  path: {
-    /**
-     * A fabric identifier or slug
-     */
-    fabric_id: string
-  }
-  query?: never
-  url: '/fabric/{fabric_id}/builds'
-}
-
-export type DeleteFabricFromBuildErrors = {
+export type DeleteMinecraftFromBuildErrors = {
   /**
    * Failed to parse request
    */
@@ -1615,26 +1742,26 @@ export type DeleteFabricFromBuildErrors = {
   500: Notification
 }
 
-export type DeleteFabricFromBuildError =
-  DeleteFabricFromBuildErrors[keyof DeleteFabricFromBuildErrors]
+export type DeleteMinecraftFromBuildError =
+  DeleteMinecraftFromBuildErrors[keyof DeleteMinecraftFromBuildErrors]
 
-export type DeleteFabricFromBuildResponses = {
+export type DeleteMinecraftFromBuildResponses = {
   /**
    * Plain success message
    */
   200: Notification
 }
 
-export type DeleteFabricFromBuildResponse =
-  DeleteFabricFromBuildResponses[keyof DeleteFabricFromBuildResponses]
+export type DeleteMinecraftFromBuildResponse =
+  DeleteMinecraftFromBuildResponses[keyof DeleteMinecraftFromBuildResponses]
 
-export type ListFabricBuildsData = {
+export type ListMinecraftBuildsData = {
   body?: never
   path: {
     /**
-     * A fabric identifier or slug
+     * A minecraft identifier or slug
      */
-    fabric_id: string
+    minecraft_id: string
   }
   query?: {
     /**
@@ -1658,10 +1785,10 @@ export type ListFabricBuildsData = {
      */
     offset?: number
   }
-  url: '/fabric/{fabric_id}/builds'
+  url: '/minecraft/{minecraft_id}/builds'
 }
 
-export type ListFabricBuildsErrors = {
+export type ListMinecraftBuildsErrors = {
   /**
    * User is not authorized
    */
@@ -1676,41 +1803,41 @@ export type ListFabricBuildsErrors = {
   500: Notification
 }
 
-export type ListFabricBuildsError =
-  ListFabricBuildsErrors[keyof ListFabricBuildsErrors]
+export type ListMinecraftBuildsError =
+  ListMinecraftBuildsErrors[keyof ListMinecraftBuildsErrors]
 
-export type ListFabricBuildsResponses = {
+export type ListMinecraftBuildsResponses = {
   /**
-   * A collection of fabric builds
+   * A collection of minecraft builds
    */
   200: {
     total: number
     limit: number
     offset: number
-    fabric?: Fabric
+    minecraft?: Minecraft
     builds: Array<Build>
   }
 }
 
-export type ListFabricBuildsResponse =
-  ListFabricBuildsResponses[keyof ListFabricBuildsResponses]
+export type ListMinecraftBuildsResponse =
+  ListMinecraftBuildsResponses[keyof ListMinecraftBuildsResponses]
 
-export type AttachFabricToBuildData = {
+export type AttachMinecraftToBuildData = {
   /**
-   * The fabric build data to create or update
+   * The minecraft build data to create or update
    */
-  body: FabricBuildBody
+  body: MinecraftBuildBody
   path: {
     /**
-     * A fabric identifier or slug
+     * A minecraft identifier or slug
      */
-    fabric_id: string
+    minecraft_id: string
   }
   query?: never
-  url: '/fabric/{fabric_id}/builds'
+  url: '/minecraft/{minecraft_id}/builds'
 }
 
-export type AttachFabricToBuildErrors = {
+export type AttachMinecraftToBuildErrors = {
   /**
    * Failed to parse request
    */
@@ -1737,20 +1864,20 @@ export type AttachFabricToBuildErrors = {
   500: Notification
 }
 
-export type AttachFabricToBuildError =
-  AttachFabricToBuildErrors[keyof AttachFabricToBuildErrors]
+export type AttachMinecraftToBuildError =
+  AttachMinecraftToBuildErrors[keyof AttachMinecraftToBuildErrors]
 
-export type AttachFabricToBuildResponses = {
+export type AttachMinecraftToBuildResponses = {
   /**
    * Plain success message
    */
   200: Notification
 }
 
-export type AttachFabricToBuildResponse =
-  AttachFabricToBuildResponses[keyof AttachFabricToBuildResponses]
+export type AttachMinecraftToBuildResponse =
+  AttachMinecraftToBuildResponses[keyof AttachMinecraftToBuildResponses]
 
-export type ListFabricsData = {
+export type ListForgesData = {
   body?: never
   path?: never
   query?: {
@@ -1759,10 +1886,10 @@ export type ListFabricsData = {
      */
     search?: string
   }
-  url: '/fabric'
+  url: '/forge'
 }
 
-export type ListFabricsErrors = {
+export type ListForgesErrors = {
   /**
    * User is not authorized
    */
@@ -1773,31 +1900,30 @@ export type ListFabricsErrors = {
   500: Notification
 }
 
-export type ListFabricsError = ListFabricsErrors[keyof ListFabricsErrors]
+export type ListForgesError = ListForgesErrors[keyof ListForgesErrors]
 
-export type ListFabricsResponses = {
+export type ListForgesResponses = {
   /**
-   * A collection of fabrics
+   * A collection of forges
    */
   200: {
     total: number
     limit: number
     offset: number
-    versions: Array<Fabric>
+    versions: Array<Forge>
   }
 }
 
-export type ListFabricsResponse =
-  ListFabricsResponses[keyof ListFabricsResponses]
+export type ListForgesResponse = ListForgesResponses[keyof ListForgesResponses]
 
-export type UpdateFabricData = {
+export type UpdateForgeData = {
   body?: never
   path?: never
   query?: never
-  url: '/fabric'
+  url: '/forge'
 }
 
-export type UpdateFabricErrors = {
+export type UpdateForgeErrors = {
   /**
    * User is not authorized
    */
@@ -1812,17 +1938,17 @@ export type UpdateFabricErrors = {
   503: Notification
 }
 
-export type UpdateFabricError = UpdateFabricErrors[keyof UpdateFabricErrors]
+export type UpdateForgeError = UpdateForgeErrors[keyof UpdateForgeErrors]
 
-export type UpdateFabricResponses = {
+export type UpdateForgeResponses = {
   /**
    * Plain success message
    */
   200: Notification
 }
 
-export type UpdateFabricResponse =
-  UpdateFabricResponses[keyof UpdateFabricResponses]
+export type UpdateForgeResponse =
+  UpdateForgeResponses[keyof UpdateForgeResponses]
 
 export type DeleteForgeFromBuildData = {
   /**
@@ -1997,7 +2123,7 @@ export type AttachForgeToBuildResponses = {
 export type AttachForgeToBuildResponse =
   AttachForgeToBuildResponses[keyof AttachForgeToBuildResponses]
 
-export type ListForgesData = {
+export type ListNeoforgesData = {
   body?: never
   path?: never
   query?: {
@@ -2006,10 +2132,10 @@ export type ListForgesData = {
      */
     search?: string
   }
-  url: '/forge'
+  url: '/neoforge'
 }
 
-export type ListForgesErrors = {
+export type ListNeoforgesErrors = {
   /**
    * User is not authorized
    */
@@ -2020,30 +2146,31 @@ export type ListForgesErrors = {
   500: Notification
 }
 
-export type ListForgesError = ListForgesErrors[keyof ListForgesErrors]
+export type ListNeoforgesError = ListNeoforgesErrors[keyof ListNeoforgesErrors]
 
-export type ListForgesResponses = {
+export type ListNeoforgesResponses = {
   /**
-   * A collection of forges
+   * A collection of neoforges
    */
   200: {
     total: number
     limit: number
     offset: number
-    versions: Array<Forge>
+    versions: Array<Neoforge>
   }
 }
 
-export type ListForgesResponse = ListForgesResponses[keyof ListForgesResponses]
+export type ListNeoforgesResponse =
+  ListNeoforgesResponses[keyof ListNeoforgesResponses]
 
-export type UpdateForgeData = {
+export type UpdateNeoforgeData = {
   body?: never
   path?: never
   query?: never
-  url: '/forge'
+  url: '/neoforge'
 }
 
-export type UpdateForgeErrors = {
+export type UpdateNeoforgeErrors = {
   /**
    * User is not authorized
    */
@@ -2058,17 +2185,3575 @@ export type UpdateForgeErrors = {
   503: Notification
 }
 
-export type UpdateForgeError = UpdateForgeErrors[keyof UpdateForgeErrors]
+export type UpdateNeoforgeError =
+  UpdateNeoforgeErrors[keyof UpdateNeoforgeErrors]
 
-export type UpdateForgeResponses = {
+export type UpdateNeoforgeResponses = {
   /**
    * Plain success message
    */
   200: Notification
 }
 
-export type UpdateForgeResponse =
-  UpdateForgeResponses[keyof UpdateForgeResponses]
+export type UpdateNeoforgeResponse =
+  UpdateNeoforgeResponses[keyof UpdateNeoforgeResponses]
+
+export type DeleteNeoforgeFromBuildData = {
+  /**
+   * The neoforge build data to create or update
+   */
+  body: NeoforgeBuildBody
+  path: {
+    /**
+     * A neoforge identifier or slug
+     */
+    neoforge_id: string
+  }
+  query?: never
+  url: '/neoforge/{neoforge_id}/builds'
+}
+
+export type DeleteNeoforgeFromBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteNeoforgeFromBuildError =
+  DeleteNeoforgeFromBuildErrors[keyof DeleteNeoforgeFromBuildErrors]
+
+export type DeleteNeoforgeFromBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteNeoforgeFromBuildResponse =
+  DeleteNeoforgeFromBuildResponses[keyof DeleteNeoforgeFromBuildResponses]
+
+export type ListNeoforgeBuildsData = {
+  body?: never
+  path: {
+    /**
+     * A neoforge identifier or slug
+     */
+    neoforge_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/neoforge/{neoforge_id}/builds'
+}
+
+export type ListNeoforgeBuildsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListNeoforgeBuildsError =
+  ListNeoforgeBuildsErrors[keyof ListNeoforgeBuildsErrors]
+
+export type ListNeoforgeBuildsResponses = {
+  /**
+   * A collection of neoforge builds
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    neoforge?: Neoforge
+    builds: Array<Build>
+  }
+}
+
+export type ListNeoforgeBuildsResponse =
+  ListNeoforgeBuildsResponses[keyof ListNeoforgeBuildsResponses]
+
+export type AttachNeoforgeToBuildData = {
+  /**
+   * The neoforge build data to create or update
+   */
+  body: NeoforgeBuildBody
+  path: {
+    /**
+     * A neoforge identifier or slug
+     */
+    neoforge_id: string
+  }
+  query?: never
+  url: '/neoforge/{neoforge_id}/builds'
+}
+
+export type AttachNeoforgeToBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachNeoforgeToBuildError =
+  AttachNeoforgeToBuildErrors[keyof AttachNeoforgeToBuildErrors]
+
+export type AttachNeoforgeToBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachNeoforgeToBuildResponse =
+  AttachNeoforgeToBuildResponses[keyof AttachNeoforgeToBuildResponses]
+
+export type ListQuiltsData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+  }
+  url: '/quilt'
+}
+
+export type ListQuiltsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListQuiltsError = ListQuiltsErrors[keyof ListQuiltsErrors]
+
+export type ListQuiltsResponses = {
+  /**
+   * A collection of quilts
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    versions: Array<Quilt>
+  }
+}
+
+export type ListQuiltsResponse = ListQuiltsResponses[keyof ListQuiltsResponses]
+
+export type UpdateQuiltData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/quilt'
+}
+
+export type UpdateQuiltErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+  /**
+   * Remote source is nit available
+   */
+  503: Notification
+}
+
+export type UpdateQuiltError = UpdateQuiltErrors[keyof UpdateQuiltErrors]
+
+export type UpdateQuiltResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type UpdateQuiltResponse =
+  UpdateQuiltResponses[keyof UpdateQuiltResponses]
+
+export type DeleteQuiltFromBuildData = {
+  /**
+   * The quilt build data to create or update
+   */
+  body: QuiltBuildBody
+  path: {
+    /**
+     * A quilt identifier or slug
+     */
+    quilt_id: string
+  }
+  query?: never
+  url: '/quilt/{quilt_id}/builds'
+}
+
+export type DeleteQuiltFromBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteQuiltFromBuildError =
+  DeleteQuiltFromBuildErrors[keyof DeleteQuiltFromBuildErrors]
+
+export type DeleteQuiltFromBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteQuiltFromBuildResponse =
+  DeleteQuiltFromBuildResponses[keyof DeleteQuiltFromBuildResponses]
+
+export type ListQuiltBuildsData = {
+  body?: never
+  path: {
+    /**
+     * A quilt identifier or slug
+     */
+    quilt_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/quilt/{quilt_id}/builds'
+}
+
+export type ListQuiltBuildsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListQuiltBuildsError =
+  ListQuiltBuildsErrors[keyof ListQuiltBuildsErrors]
+
+export type ListQuiltBuildsResponses = {
+  /**
+   * A collection of quilt builds
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    quilt?: Quilt
+    builds: Array<Build>
+  }
+}
+
+export type ListQuiltBuildsResponse =
+  ListQuiltBuildsResponses[keyof ListQuiltBuildsResponses]
+
+export type AttachQuiltToBuildData = {
+  /**
+   * The quilt build data to create or update
+   */
+  body: QuiltBuildBody
+  path: {
+    /**
+     * A quilt identifier or slug
+     */
+    quilt_id: string
+  }
+  query?: never
+  url: '/quilt/{quilt_id}/builds'
+}
+
+export type AttachQuiltToBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachQuiltToBuildError =
+  AttachQuiltToBuildErrors[keyof AttachQuiltToBuildErrors]
+
+export type AttachQuiltToBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachQuiltToBuildResponse =
+  AttachQuiltToBuildResponses[keyof AttachQuiltToBuildResponses]
+
+export type ListFabricsData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+  }
+  url: '/fabric'
+}
+
+export type ListFabricsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListFabricsError = ListFabricsErrors[keyof ListFabricsErrors]
+
+export type ListFabricsResponses = {
+  /**
+   * A collection of fabrics
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    versions: Array<Fabric>
+  }
+}
+
+export type ListFabricsResponse =
+  ListFabricsResponses[keyof ListFabricsResponses]
+
+export type UpdateFabricData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/fabric'
+}
+
+export type UpdateFabricErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+  /**
+   * Remote source is nit available
+   */
+  503: Notification
+}
+
+export type UpdateFabricError = UpdateFabricErrors[keyof UpdateFabricErrors]
+
+export type UpdateFabricResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type UpdateFabricResponse =
+  UpdateFabricResponses[keyof UpdateFabricResponses]
+
+export type DeleteFabricFromBuildData = {
+  /**
+   * The fabric build data to create or update
+   */
+  body: FabricBuildBody
+  path: {
+    /**
+     * A fabric identifier or slug
+     */
+    fabric_id: string
+  }
+  query?: never
+  url: '/fabric/{fabric_id}/builds'
+}
+
+export type DeleteFabricFromBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteFabricFromBuildError =
+  DeleteFabricFromBuildErrors[keyof DeleteFabricFromBuildErrors]
+
+export type DeleteFabricFromBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteFabricFromBuildResponse =
+  DeleteFabricFromBuildResponses[keyof DeleteFabricFromBuildResponses]
+
+export type ListFabricBuildsData = {
+  body?: never
+  path: {
+    /**
+     * A fabric identifier or slug
+     */
+    fabric_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/fabric/{fabric_id}/builds'
+}
+
+export type ListFabricBuildsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListFabricBuildsError =
+  ListFabricBuildsErrors[keyof ListFabricBuildsErrors]
+
+export type ListFabricBuildsResponses = {
+  /**
+   * A collection of fabric builds
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    fabric?: Fabric
+    builds: Array<Build>
+  }
+}
+
+export type ListFabricBuildsResponse =
+  ListFabricBuildsResponses[keyof ListFabricBuildsResponses]
+
+export type AttachFabricToBuildData = {
+  /**
+   * The fabric build data to create or update
+   */
+  body: FabricBuildBody
+  path: {
+    /**
+     * A fabric identifier or slug
+     */
+    fabric_id: string
+  }
+  query?: never
+  url: '/fabric/{fabric_id}/builds'
+}
+
+export type AttachFabricToBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachFabricToBuildError =
+  AttachFabricToBuildErrors[keyof AttachFabricToBuildErrors]
+
+export type AttachFabricToBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachFabricToBuildResponse =
+  AttachFabricToBuildResponses[keyof AttachFabricToBuildResponses]
+
+export type ListPacksData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/packs'
+}
+
+export type ListPacksErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListPacksError = ListPacksErrors[keyof ListPacksErrors]
+
+export type ListPacksResponses = {
+  /**
+   * A collection of packs
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    packs: Array<Pack>
+  }
+}
+
+export type ListPacksResponse = ListPacksResponses[keyof ListPacksResponses]
+
+export type CreatePackData = {
+  /**
+   * The pack data to create
+   */
+  body: CreatePackBody
+  path?: never
+  query?: never
+  url: '/packs'
+}
+
+export type CreatePackErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreatePackError = CreatePackErrors[keyof CreatePackErrors]
+
+export type CreatePackResponses = {
+  /**
+   * The details for a pack
+   */
+  200: Pack
+}
+
+export type CreatePackResponse = CreatePackResponses[keyof CreatePackResponses]
+
+export type DeletePackData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}'
+}
+
+export type DeletePackErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeletePackError = DeletePackErrors[keyof DeletePackErrors]
+
+export type DeletePackResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeletePackResponse = DeletePackResponses[keyof DeletePackResponses]
+
+export type ShowPackData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}'
+}
+
+export type ShowPackErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ShowPackError = ShowPackErrors[keyof ShowPackErrors]
+
+export type ShowPackResponses = {
+  /**
+   * The details for a pack
+   */
+  200: Pack
+}
+
+export type ShowPackResponse = ShowPackResponses[keyof ShowPackResponses]
+
+export type UpdatePackData = {
+  /**
+   * The pack data to update
+   */
+  body: UpdatePackBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}'
+}
+
+export type UpdatePackErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdatePackError = UpdatePackErrors[keyof UpdatePackErrors]
+
+export type UpdatePackResponses = {
+  /**
+   * The details for a pack
+   */
+  200: Pack
+}
+
+export type UpdatePackResponse = UpdatePackResponses[keyof UpdatePackResponses]
+
+export type DeletePackAvatarData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/avatar'
+}
+
+export type DeletePackAvatarErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeletePackAvatarError =
+  DeletePackAvatarErrors[keyof DeletePackAvatarErrors]
+
+export type DeletePackAvatarResponses = {
+  /**
+   * The details for a pack avatar
+   */
+  200: PackAvatar
+}
+
+export type DeletePackAvatarResponse =
+  DeletePackAvatarResponses[keyof DeletePackAvatarResponses]
+
+export type CreatePackAvatarData = {
+  /**
+   * The pack avatar to upload
+   */
+  body: PackAvatarBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/avatar'
+}
+
+export type CreatePackAvatarErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreatePackAvatarError =
+  CreatePackAvatarErrors[keyof CreatePackAvatarErrors]
+
+export type CreatePackAvatarResponses = {
+  /**
+   * The details for a pack avatar
+   */
+  200: PackAvatar
+}
+
+export type CreatePackAvatarResponse =
+  CreatePackAvatarResponses[keyof CreatePackAvatarResponses]
+
+export type DeletePackFromUserData = {
+  /**
+   * The pack user data to unlink
+   */
+  body: PackUserDropBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/users'
+}
+
+export type DeletePackFromUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeletePackFromUserError =
+  DeletePackFromUserErrors[keyof DeletePackFromUserErrors]
+
+export type DeletePackFromUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeletePackFromUserResponse =
+  DeletePackFromUserResponses[keyof DeletePackFromUserResponses]
+
+export type ListPackUsersData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/packs/{pack_id}/users'
+}
+
+export type ListPackUsersErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListPackUsersError = ListPackUsersErrors[keyof ListPackUsersErrors]
+
+export type ListPackUsersResponses = {
+  /**
+   * A collection of pack users
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    pack?: Pack
+    users: Array<UserPack>
+  }
+}
+
+export type ListPackUsersResponse =
+  ListPackUsersResponses[keyof ListPackUsersResponses]
+
+export type AttachPackToUserData = {
+  /**
+   * The pack user data to permit
+   */
+  body: PackUserPermBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/users'
+}
+
+export type AttachPackToUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachPackToUserError =
+  AttachPackToUserErrors[keyof AttachPackToUserErrors]
+
+export type AttachPackToUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachPackToUserResponse =
+  AttachPackToUserResponses[keyof AttachPackToUserResponses]
+
+export type PermitPackUserData = {
+  /**
+   * The pack user data to permit
+   */
+  body: PackUserPermBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/users'
+}
+
+export type PermitPackUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type PermitPackUserError =
+  PermitPackUserErrors[keyof PermitPackUserErrors]
+
+export type PermitPackUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type PermitPackUserResponse =
+  PermitPackUserResponses[keyof PermitPackUserResponses]
+
+export type DeletePackFromGroupData = {
+  /**
+   * The pack group data to unlink
+   */
+  body: PackGroupDropBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/groups'
+}
+
+export type DeletePackFromGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeletePackFromGroupError =
+  DeletePackFromGroupErrors[keyof DeletePackFromGroupErrors]
+
+export type DeletePackFromGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeletePackFromGroupResponse =
+  DeletePackFromGroupResponses[keyof DeletePackFromGroupResponses]
+
+export type ListPackGroupsData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/packs/{pack_id}/groups'
+}
+
+export type ListPackGroupsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListPackGroupsError =
+  ListPackGroupsErrors[keyof ListPackGroupsErrors]
+
+export type ListPackGroupsResponses = {
+  /**
+   * A collection of pack groups
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    pack?: Pack
+    groups: Array<GroupPack>
+  }
+}
+
+export type ListPackGroupsResponse =
+  ListPackGroupsResponses[keyof ListPackGroupsResponses]
+
+export type AttachPackToGroupData = {
+  /**
+   * The pack group data to permit
+   */
+  body: PackGroupPermBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/groups'
+}
+
+export type AttachPackToGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachPackToGroupError =
+  AttachPackToGroupErrors[keyof AttachPackToGroupErrors]
+
+export type AttachPackToGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachPackToGroupResponse =
+  AttachPackToGroupResponses[keyof AttachPackToGroupResponses]
+
+export type PermitPackGroupData = {
+  /**
+   * The pack group data to permit
+   */
+  body: PackGroupPermBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/groups'
+}
+
+export type PermitPackGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type PermitPackGroupError =
+  PermitPackGroupErrors[keyof PermitPackGroupErrors]
+
+export type PermitPackGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type PermitPackGroupResponse =
+  PermitPackGroupResponses[keyof PermitPackGroupResponses]
+
+export type ListBuildsData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/packs/{pack_id}/builds'
+}
+
+export type ListBuildsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListBuildsError = ListBuildsErrors[keyof ListBuildsErrors]
+
+export type ListBuildsResponses = {
+  /**
+   * A collection of build
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    pack?: Pack
+    builds: Array<Build>
+  }
+}
+
+export type ListBuildsResponse = ListBuildsResponses[keyof ListBuildsResponses]
+
+export type CreateBuildData = {
+  /**
+   * The build data to create
+   */
+  body: CreateBuildBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/builds'
+}
+
+export type CreateBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateBuildError = CreateBuildErrors[keyof CreateBuildErrors]
+
+export type CreateBuildResponses = {
+  /**
+   * The details for a build
+   */
+  200: Build
+}
+
+export type CreateBuildResponse =
+  CreateBuildResponses[keyof CreateBuildResponses]
+
+export type DeleteBuildData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+    /**
+     * A build identifier or slug
+     */
+    build_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/builds/{build_id}'
+}
+
+export type DeleteBuildErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteBuildError = DeleteBuildErrors[keyof DeleteBuildErrors]
+
+export type DeleteBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteBuildResponse =
+  DeleteBuildResponses[keyof DeleteBuildResponses]
+
+export type ShowBuildData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+    /**
+     * A build identifier or slug
+     */
+    build_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/builds/{build_id}'
+}
+
+export type ShowBuildErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ShowBuildError = ShowBuildErrors[keyof ShowBuildErrors]
+
+export type ShowBuildResponses = {
+  /**
+   * The details for a build
+   */
+  200: Build
+}
+
+export type ShowBuildResponse = ShowBuildResponses[keyof ShowBuildResponses]
+
+export type UpdateBuildData = {
+  /**
+   * The build data to update
+   */
+  body: UpdateBuildBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+    /**
+     * A build identifier or slug
+     */
+    build_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/builds/{build_id}'
+}
+
+export type UpdateBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateBuildError = UpdateBuildErrors[keyof UpdateBuildErrors]
+
+export type UpdateBuildResponses = {
+  /**
+   * The details for a build
+   */
+  200: Build
+}
+
+export type UpdateBuildResponse =
+  UpdateBuildResponses[keyof UpdateBuildResponses]
+
+export type DeleteBuildFromVersionData = {
+  /**
+   * The build version data to create or delete
+   */
+  body: BuildVersionBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+    /**
+     * A build identifier or slug
+     */
+    build_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/builds/{build_id}/versions'
+}
+
+export type DeleteBuildFromVersionErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteBuildFromVersionError =
+  DeleteBuildFromVersionErrors[keyof DeleteBuildFromVersionErrors]
+
+export type DeleteBuildFromVersionResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteBuildFromVersionResponse =
+  DeleteBuildFromVersionResponses[keyof DeleteBuildFromVersionResponses]
+
+export type ListBuildVersionsData = {
+  body?: never
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+    /**
+     * A build identifier or slug
+     */
+    build_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/packs/{pack_id}/builds/{build_id}/versions'
+}
+
+export type ListBuildVersionsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListBuildVersionsError =
+  ListBuildVersionsErrors[keyof ListBuildVersionsErrors]
+
+export type ListBuildVersionsResponses = {
+  /**
+   * A collection of version builds
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    pack?: Pack
+    build?: Build
+    versions: Array<BuildVersion>
+  }
+}
+
+export type ListBuildVersionsResponse =
+  ListBuildVersionsResponses[keyof ListBuildVersionsResponses]
+
+export type AttachBuildToVersionData = {
+  /**
+   * The build version data to create or delete
+   */
+  body: BuildVersionBody
+  path: {
+    /**
+     * A pack identifier or slug
+     */
+    pack_id: string
+    /**
+     * A build identifier or slug
+     */
+    build_id: string
+  }
+  query?: never
+  url: '/packs/{pack_id}/builds/{build_id}/versions'
+}
+
+export type AttachBuildToVersionErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachBuildToVersionError =
+  AttachBuildToVersionErrors[keyof AttachBuildToVersionErrors]
+
+export type AttachBuildToVersionResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachBuildToVersionResponse =
+  AttachBuildToVersionResponses[keyof AttachBuildToVersionResponses]
+
+export type ListModsData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/mods'
+}
+
+export type ListModsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListModsError = ListModsErrors[keyof ListModsErrors]
+
+export type ListModsResponses = {
+  /**
+   * A collection of mods
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    mods: Array<Mod>
+  }
+}
+
+export type ListModsResponse = ListModsResponses[keyof ListModsResponses]
+
+export type CreateModData = {
+  /**
+   * The mod data to create
+   */
+  body: CreateModBody
+  path?: never
+  query?: never
+  url: '/mods'
+}
+
+export type CreateModErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateModError = CreateModErrors[keyof CreateModErrors]
+
+export type CreateModResponses = {
+  /**
+   * The details for a mod
+   */
+  200: Mod
+}
+
+export type CreateModResponse = CreateModResponses[keyof CreateModResponses]
+
+export type DeleteModData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}'
+}
+
+export type DeleteModErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteModError = DeleteModErrors[keyof DeleteModErrors]
+
+export type DeleteModResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteModResponse = DeleteModResponses[keyof DeleteModResponses]
+
+export type ShowModData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}'
+}
+
+export type ShowModErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ShowModError = ShowModErrors[keyof ShowModErrors]
+
+export type ShowModResponses = {
+  /**
+   * The details for a mod
+   */
+  200: Mod
+}
+
+export type ShowModResponse = ShowModResponses[keyof ShowModResponses]
+
+export type UpdateModData = {
+  /**
+   * The mod data to update
+   */
+  body: UpdateModBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}'
+}
+
+export type UpdateModErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateModError = UpdateModErrors[keyof UpdateModErrors]
+
+export type UpdateModResponses = {
+  /**
+   * The details for a mod
+   */
+  200: Mod
+}
+
+export type UpdateModResponse = UpdateModResponses[keyof UpdateModResponses]
+
+export type DeleteModAvatarData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/avatar'
+}
+
+export type DeleteModAvatarErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteModAvatarError =
+  DeleteModAvatarErrors[keyof DeleteModAvatarErrors]
+
+export type DeleteModAvatarResponses = {
+  /**
+   * The details for a mod avatar
+   */
+  200: ModAvatar
+}
+
+export type DeleteModAvatarResponse =
+  DeleteModAvatarResponses[keyof DeleteModAvatarResponses]
+
+export type CreateModAvatarData = {
+  /**
+   * The mod avatar to upload
+   */
+  body: ModAvatarBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/avatar'
+}
+
+export type CreateModAvatarErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateModAvatarError =
+  CreateModAvatarErrors[keyof CreateModAvatarErrors]
+
+export type CreateModAvatarResponses = {
+  /**
+   * The details for a mod avatar
+   */
+  200: ModAvatar
+}
+
+export type CreateModAvatarResponse =
+  CreateModAvatarResponses[keyof CreateModAvatarResponses]
+
+export type DeleteModFromUserData = {
+  /**
+   * The mod user data to unlink
+   */
+  body: ModUserDropBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/users'
+}
+
+export type DeleteModFromUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteModFromUserError =
+  DeleteModFromUserErrors[keyof DeleteModFromUserErrors]
+
+export type DeleteModFromUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteModFromUserResponse =
+  DeleteModFromUserResponses[keyof DeleteModFromUserResponses]
+
+export type ListModUsersData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/mods/{mod_id}/users'
+}
+
+export type ListModUsersErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListModUsersError = ListModUsersErrors[keyof ListModUsersErrors]
+
+export type ListModUsersResponses = {
+  /**
+   * A collection of mod users
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    mod?: Mod
+    users: Array<UserMod>
+  }
+}
+
+export type ListModUsersResponse =
+  ListModUsersResponses[keyof ListModUsersResponses]
+
+export type AttachModToUserData = {
+  /**
+   * The mod user data to permit
+   */
+  body: ModUserPermBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/users'
+}
+
+export type AttachModToUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachModToUserError =
+  AttachModToUserErrors[keyof AttachModToUserErrors]
+
+export type AttachModToUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachModToUserResponse =
+  AttachModToUserResponses[keyof AttachModToUserResponses]
+
+export type PermitModUserData = {
+  /**
+   * The mod user data to permit
+   */
+  body: ModUserPermBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/users'
+}
+
+export type PermitModUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type PermitModUserError = PermitModUserErrors[keyof PermitModUserErrors]
+
+export type PermitModUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type PermitModUserResponse =
+  PermitModUserResponses[keyof PermitModUserResponses]
+
+export type DeleteModFromGroupData = {
+  /**
+   * The mod group data to unlink
+   */
+  body: ModGroupDropBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/groups'
+}
+
+export type DeleteModFromGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteModFromGroupError =
+  DeleteModFromGroupErrors[keyof DeleteModFromGroupErrors]
+
+export type DeleteModFromGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteModFromGroupResponse =
+  DeleteModFromGroupResponses[keyof DeleteModFromGroupResponses]
+
+export type ListModGroupsData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/mods/{mod_id}/groups'
+}
+
+export type ListModGroupsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListModGroupsError = ListModGroupsErrors[keyof ListModGroupsErrors]
+
+export type ListModGroupsResponses = {
+  /**
+   * A collection of mod groups
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    mod?: Mod
+    groups: Array<GroupMod>
+  }
+}
+
+export type ListModGroupsResponse =
+  ListModGroupsResponses[keyof ListModGroupsResponses]
+
+export type AttachModToGroupData = {
+  /**
+   * The mod group data to permit
+   */
+  body: ModGroupPermBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/groups'
+}
+
+export type AttachModToGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachModToGroupError =
+  AttachModToGroupErrors[keyof AttachModToGroupErrors]
+
+export type AttachModToGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachModToGroupResponse =
+  AttachModToGroupResponses[keyof AttachModToGroupResponses]
+
+export type PermitModGroupData = {
+  /**
+   * The mod group data to permit
+   */
+  body: ModGroupPermBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/groups'
+}
+
+export type PermitModGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type PermitModGroupError =
+  PermitModGroupErrors[keyof PermitModGroupErrors]
+
+export type PermitModGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type PermitModGroupResponse =
+  PermitModGroupResponses[keyof PermitModGroupResponses]
+
+export type ListVersionsData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/mods/{mod_id}/versions'
+}
+
+export type ListVersionsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListVersionsError = ListVersionsErrors[keyof ListVersionsErrors]
+
+export type ListVersionsResponses = {
+  /**
+   * A collection of version
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    mod?: Mod
+    versions: Array<Version>
+  }
+}
+
+export type ListVersionsResponse =
+  ListVersionsResponses[keyof ListVersionsResponses]
+
+export type CreateVersionData = {
+  /**
+   * The version data to create
+   */
+  body: CreateVersionBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/versions'
+}
+
+export type CreateVersionErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateVersionError = CreateVersionErrors[keyof CreateVersionErrors]
+
+export type CreateVersionResponses = {
+  /**
+   * The details for a version
+   */
+  200: Version
+}
+
+export type CreateVersionResponse =
+  CreateVersionResponses[keyof CreateVersionResponses]
+
+export type DeleteVersionData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+    /**
+     * A version identifier or slug
+     */
+    version_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/versions/{version_id}'
+}
+
+export type DeleteVersionErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteVersionError = DeleteVersionErrors[keyof DeleteVersionErrors]
+
+export type DeleteVersionResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteVersionResponse =
+  DeleteVersionResponses[keyof DeleteVersionResponses]
+
+export type ShowVersionData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+    /**
+     * A version identifier or slug
+     */
+    version_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/versions/{version_id}'
+}
+
+export type ShowVersionErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ShowVersionError = ShowVersionErrors[keyof ShowVersionErrors]
+
+export type ShowVersionResponses = {
+  /**
+   * The details for a version
+   */
+  200: Version
+}
+
+export type ShowVersionResponse =
+  ShowVersionResponses[keyof ShowVersionResponses]
+
+export type UpdateVersionData = {
+  /**
+   * The version data to update
+   */
+  body: UpdateVersionBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+    /**
+     * A version identifier or slug
+     */
+    version_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/versions/{version_id}'
+}
+
+export type UpdateVersionErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateVersionError = UpdateVersionErrors[keyof UpdateVersionErrors]
+
+export type UpdateVersionResponses = {
+  /**
+   * The details for a version
+   */
+  200: Version
+}
+
+export type UpdateVersionResponse =
+  UpdateVersionResponses[keyof UpdateVersionResponses]
+
+export type DeleteVersionFromBuildData = {
+  /**
+   * The version build data to create or delete
+   */
+  body: VersionBuildBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+    /**
+     * A version identifier or slug
+     */
+    version_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/versions/{version_id}/builds'
+}
+
+export type DeleteVersionFromBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteVersionFromBuildError =
+  DeleteVersionFromBuildErrors[keyof DeleteVersionFromBuildErrors]
+
+export type DeleteVersionFromBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteVersionFromBuildResponse =
+  DeleteVersionFromBuildResponses[keyof DeleteVersionFromBuildResponses]
+
+export type ListVersionBuildsData = {
+  body?: never
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+    /**
+     * A version identifier or slug
+     */
+    version_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/mods/{mod_id}/versions/{version_id}/builds'
+}
+
+export type ListVersionBuildsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListVersionBuildsError =
+  ListVersionBuildsErrors[keyof ListVersionBuildsErrors]
+
+export type ListVersionBuildsResponses = {
+  /**
+   * A collection of version builds
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    mod?: Mod
+    version?: Version
+    builds: Array<BuildVersion>
+  }
+}
+
+export type ListVersionBuildsResponse =
+  ListVersionBuildsResponses[keyof ListVersionBuildsResponses]
+
+export type AttachVersionToBuildData = {
+  /**
+   * The version build data to create or delete
+   */
+  body: VersionBuildBody
+  path: {
+    /**
+     * A mod identifier or slug
+     */
+    mod_id: string
+    /**
+     * A version identifier or slug
+     */
+    version_id: string
+  }
+  query?: never
+  url: '/mods/{mod_id}/versions/{version_id}/builds'
+}
+
+export type AttachVersionToBuildErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachVersionToBuildError =
+  AttachVersionToBuildErrors[keyof AttachVersionToBuildErrors]
+
+export type AttachVersionToBuildResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachVersionToBuildResponse =
+  AttachVersionToBuildResponses[keyof AttachVersionToBuildResponses]
+
+export type ListGroupsData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/groups'
+}
+
+export type ListGroupsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListGroupsError = ListGroupsErrors[keyof ListGroupsErrors]
+
+export type ListGroupsResponses = {
+  /**
+   * A collection of groups
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    groups: Array<Group>
+  }
+}
+
+export type ListGroupsResponse = ListGroupsResponses[keyof ListGroupsResponses]
+
+export type CreateGroupData = {
+  /**
+   * The group data to create
+   */
+  body: CreateGroupBody
+  path?: never
+  query?: never
+  url: '/groups'
+}
+
+export type CreateGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateGroupError = CreateGroupErrors[keyof CreateGroupErrors]
+
+export type CreateGroupResponses = {
+  /**
+   * The details for a group
+   */
+  200: Group
+}
+
+export type CreateGroupResponse =
+  CreateGroupResponses[keyof CreateGroupResponses]
+
+export type DeleteGroupData = {
+  body?: never
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: never
+  url: '/groups/{group_id}'
+}
+
+export type DeleteGroupErrors = {
+  /**
+   * Failed to execute action for resource
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteGroupError = DeleteGroupErrors[keyof DeleteGroupErrors]
+
+export type DeleteGroupResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteGroupResponse =
+  DeleteGroupResponses[keyof DeleteGroupResponses]
+
+export type ShowGroupData = {
+  body?: never
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: never
+  url: '/groups/{group_id}'
+}
+
+export type ShowGroupErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ShowGroupError = ShowGroupErrors[keyof ShowGroupErrors]
+
+export type ShowGroupResponses = {
+  /**
+   * The details for a group
+   */
+  200: Group
+}
+
+export type ShowGroupResponse = ShowGroupResponses[keyof ShowGroupResponses]
+
+export type UpdateGroupData = {
+  /**
+   * The group data to update
+   */
+  body: UpdateGroupBody
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: never
+  url: '/groups/{group_id}'
+}
+
+export type UpdateGroupErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateGroupError = UpdateGroupErrors[keyof UpdateGroupErrors]
+
+export type UpdateGroupResponses = {
+  /**
+   * The details for a group
+   */
+  200: Group
+}
+
+export type UpdateGroupResponse =
+  UpdateGroupResponses[keyof UpdateGroupResponses]
+
+export type DeleteGroupFromUserData = {
+  /**
+   * The group user data to unlink
+   */
+  body: GroupUserDropBody
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: never
+  url: '/groups/{group_id}/users'
+}
+
+export type DeleteGroupFromUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteGroupFromUserError =
+  DeleteGroupFromUserErrors[keyof DeleteGroupFromUserErrors]
+
+export type DeleteGroupFromUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteGroupFromUserResponse =
+  DeleteGroupFromUserResponses[keyof DeleteGroupFromUserResponses]
+
+export type ListGroupUsersData = {
+  body?: never
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/groups/{group_id}/users'
+}
+
+export type ListGroupUsersErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListGroupUsersError =
+  ListGroupUsersErrors[keyof ListGroupUsersErrors]
+
+export type ListGroupUsersResponses = {
+  /**
+   * A collection of group users
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    group?: Group
+    users: Array<UserGroup>
+  }
+}
+
+export type ListGroupUsersResponse =
+  ListGroupUsersResponses[keyof ListGroupUsersResponses]
+
+export type AttachGroupToUserData = {
+  /**
+   * The group user data to permit
+   */
+  body: GroupUserPermBody
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: never
+  url: '/groups/{group_id}/users'
+}
+
+export type AttachGroupToUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is already attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type AttachGroupToUserError =
+  AttachGroupToUserErrors[keyof AttachGroupToUserErrors]
+
+export type AttachGroupToUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type AttachGroupToUserResponse =
+  AttachGroupToUserResponses[keyof AttachGroupToUserResponses]
+
+export type PermitGroupUserData = {
+  /**
+   * The group user data to permit
+   */
+  body: GroupUserPermBody
+  path: {
+    /**
+     * A group identifier or slug
+     */
+    group_id: string
+  }
+  query?: never
+  url: '/groups/{group_id}/users'
+}
+
+export type PermitGroupUserErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Resource is not attached
+   */
+  412: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type PermitGroupUserError =
+  PermitGroupUserErrors[keyof PermitGroupUserErrors]
+
+export type PermitGroupUserResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type PermitGroupUserResponse =
+  PermitGroupUserResponses[keyof PermitGroupUserResponses]
 
 export type DeleteGroupFromModData = {
   /**
@@ -2525,65 +6210,9 @@ export type PermitGroupPackResponses = {
 export type PermitGroupPackResponse =
   PermitGroupPackResponses[keyof PermitGroupPackResponses]
 
-export type DeleteGroupFromUserData = {
-  /**
-   * The group user data to unlink
-   */
-  body: GroupUserDropBody
-  path: {
-    /**
-     * A group identifier or slug
-     */
-    group_id: string
-  }
-  query?: never
-  url: '/groups/{group_id}/users'
-}
-
-export type DeleteGroupFromUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteGroupFromUserError =
-  DeleteGroupFromUserErrors[keyof DeleteGroupFromUserErrors]
-
-export type DeleteGroupFromUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteGroupFromUserResponse =
-  DeleteGroupFromUserResponses[keyof DeleteGroupFromUserResponses]
-
-export type ListGroupUsersData = {
+export type ListUsersData = {
   body?: never
-  path: {
-    /**
-     * A group identifier or slug
-     */
-    group_id: string
-  }
+  path?: never
   query?: {
     /**
      * Search query
@@ -2606,59 +6235,47 @@ export type ListGroupUsersData = {
      */
     offset?: number
   }
-  url: '/groups/{group_id}/users'
+  url: '/users'
 }
 
-export type ListGroupUsersErrors = {
+export type ListUsersErrors = {
   /**
    * User is not authorized
    */
   403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
   /**
    * Some internal server error
    */
   500: Notification
 }
 
-export type ListGroupUsersError =
-  ListGroupUsersErrors[keyof ListGroupUsersErrors]
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors]
 
-export type ListGroupUsersResponses = {
+export type ListUsersResponses = {
   /**
-   * A collection of group users
+   * A collection of users
    */
   200: {
     total: number
     limit: number
     offset: number
-    group?: Group
-    users: Array<UserGroup>
+    users: Array<User>
   }
 }
 
-export type ListGroupUsersResponse =
-  ListGroupUsersResponses[keyof ListGroupUsersResponses]
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses]
 
-export type AttachGroupToUserData = {
+export type CreateUserData = {
   /**
-   * The group user data to permit
+   * The user data to create
    */
-  body: GroupUserPermBody
-  path: {
-    /**
-     * A group identifier or slug
-     */
-    group_id: string
-  }
+  body: CreateUserBody
+  path?: never
   query?: never
-  url: '/groups/{group_id}/users'
+  url: '/users'
 }
 
-export type AttachGroupToUserErrors = {
+export type CreateUserErrors = {
   /**
    * Failed to parse request
    */
@@ -2667,14 +6284,6 @@ export type AttachGroupToUserErrors = {
    * User is not authorized
    */
   403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
   /**
    * Failed to validate request
    */
@@ -2685,87 +6294,30 @@ export type AttachGroupToUserErrors = {
   500: Notification
 }
 
-export type AttachGroupToUserError =
-  AttachGroupToUserErrors[keyof AttachGroupToUserErrors]
+export type CreateUserError = CreateUserErrors[keyof CreateUserErrors]
 
-export type AttachGroupToUserResponses = {
+export type CreateUserResponses = {
   /**
-   * Plain success message
+   * The details for an user
    */
-  200: Notification
+  200: User
 }
 
-export type AttachGroupToUserResponse =
-  AttachGroupToUserResponses[keyof AttachGroupToUserResponses]
+export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses]
 
-export type PermitGroupUserData = {
-  /**
-   * The group user data to permit
-   */
-  body: GroupUserPermBody
-  path: {
-    /**
-     * A group identifier or slug
-     */
-    group_id: string
-  }
-  query?: never
-  url: '/groups/{group_id}/users'
-}
-
-export type PermitGroupUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type PermitGroupUserError =
-  PermitGroupUserErrors[keyof PermitGroupUserErrors]
-
-export type PermitGroupUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type PermitGroupUserResponse =
-  PermitGroupUserResponses[keyof PermitGroupUserResponses]
-
-export type DeleteGroupData = {
+export type DeleteUserData = {
   body?: never
   path: {
     /**
-     * A group identifier or slug
+     * A user identifier or slug
      */
-    group_id: string
+    user_id: string
   }
   query?: never
-  url: '/groups/{group_id}'
+  url: '/users/{user_id}'
 }
 
-export type DeleteGroupErrors = {
+export type DeleteUserErrors = {
   /**
    * Failed to execute action for resource
    */
@@ -2784,31 +6336,30 @@ export type DeleteGroupErrors = {
   500: Notification
 }
 
-export type DeleteGroupError = DeleteGroupErrors[keyof DeleteGroupErrors]
+export type DeleteUserError = DeleteUserErrors[keyof DeleteUserErrors]
 
-export type DeleteGroupResponses = {
+export type DeleteUserResponses = {
   /**
    * Plain success message
    */
   200: Notification
 }
 
-export type DeleteGroupResponse =
-  DeleteGroupResponses[keyof DeleteGroupResponses]
+export type DeleteUserResponse = DeleteUserResponses[keyof DeleteUserResponses]
 
-export type ShowGroupData = {
+export type ShowUserData = {
   body?: never
   path: {
     /**
-     * A group identifier or slug
+     * A user identifier or slug
      */
-    group_id: string
+    user_id: string
   }
   query?: never
-  url: '/groups/{group_id}'
+  url: '/users/{user_id}'
 }
 
-export type ShowGroupErrors = {
+export type ShowUserErrors = {
   /**
    * User is not authorized
    */
@@ -2823,33 +6374,33 @@ export type ShowGroupErrors = {
   500: Notification
 }
 
-export type ShowGroupError = ShowGroupErrors[keyof ShowGroupErrors]
+export type ShowUserError = ShowUserErrors[keyof ShowUserErrors]
 
-export type ShowGroupResponses = {
+export type ShowUserResponses = {
   /**
-   * The details for a group
+   * The details for an user
    */
-  200: Group
+  200: User
 }
 
-export type ShowGroupResponse = ShowGroupResponses[keyof ShowGroupResponses]
+export type ShowUserResponse = ShowUserResponses[keyof ShowUserResponses]
 
-export type UpdateGroupData = {
+export type UpdateUserData = {
   /**
-   * The group data to update
+   * The user data to update
    */
-  body: UpdateGroupBody
+  body: UpdateUserBody
   path: {
     /**
-     * A group identifier or slug
+     * A user identifier or slug
      */
-    group_id: string
+    user_id: string
   }
   query?: never
-  url: '/groups/{group_id}'
+  url: '/users/{user_id}'
 }
 
-export type UpdateGroupErrors = {
+export type UpdateUserErrors = {
   /**
    * Failed to parse request
    */
@@ -2872,3801 +6423,16 @@ export type UpdateGroupErrors = {
   500: Notification
 }
 
-export type UpdateGroupError = UpdateGroupErrors[keyof UpdateGroupErrors]
+export type UpdateUserError = UpdateUserErrors[keyof UpdateUserErrors]
 
-export type UpdateGroupResponses = {
+export type UpdateUserResponses = {
   /**
-   * The details for a group
+   * The details for an user
    */
-  200: Group
+  200: User
 }
 
-export type UpdateGroupResponse =
-  UpdateGroupResponses[keyof UpdateGroupResponses]
-
-export type ListGroupsData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/groups'
-}
-
-export type ListGroupsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListGroupsError = ListGroupsErrors[keyof ListGroupsErrors]
-
-export type ListGroupsResponses = {
-  /**
-   * A collection of groups
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    groups: Array<Group>
-  }
-}
-
-export type ListGroupsResponse = ListGroupsResponses[keyof ListGroupsResponses]
-
-export type CreateGroupData = {
-  /**
-   * The group data to create
-   */
-  body: CreateGroupBody
-  path?: never
-  query?: never
-  url: '/groups'
-}
-
-export type CreateGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateGroupError = CreateGroupErrors[keyof CreateGroupErrors]
-
-export type CreateGroupResponses = {
-  /**
-   * The details for a group
-   */
-  200: Group
-}
-
-export type CreateGroupResponse =
-  CreateGroupResponses[keyof CreateGroupResponses]
-
-export type DeleteMinecraftFromBuildData = {
-  /**
-   * The minecraft build data to create or update
-   */
-  body: MinecraftBuildBody
-  path: {
-    /**
-     * A minecraft identifier or slug
-     */
-    minecraft_id: string
-  }
-  query?: never
-  url: '/minecraft/{minecraft_id}/builds'
-}
-
-export type DeleteMinecraftFromBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteMinecraftFromBuildError =
-  DeleteMinecraftFromBuildErrors[keyof DeleteMinecraftFromBuildErrors]
-
-export type DeleteMinecraftFromBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteMinecraftFromBuildResponse =
-  DeleteMinecraftFromBuildResponses[keyof DeleteMinecraftFromBuildResponses]
-
-export type ListMinecraftBuildsData = {
-  body?: never
-  path: {
-    /**
-     * A minecraft identifier or slug
-     */
-    minecraft_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/minecraft/{minecraft_id}/builds'
-}
-
-export type ListMinecraftBuildsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListMinecraftBuildsError =
-  ListMinecraftBuildsErrors[keyof ListMinecraftBuildsErrors]
-
-export type ListMinecraftBuildsResponses = {
-  /**
-   * A collection of minecraft builds
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    minecraft?: Minecraft
-    builds: Array<Build>
-  }
-}
-
-export type ListMinecraftBuildsResponse =
-  ListMinecraftBuildsResponses[keyof ListMinecraftBuildsResponses]
-
-export type AttachMinecraftToBuildData = {
-  /**
-   * The minecraft build data to create or update
-   */
-  body: MinecraftBuildBody
-  path: {
-    /**
-     * A minecraft identifier or slug
-     */
-    minecraft_id: string
-  }
-  query?: never
-  url: '/minecraft/{minecraft_id}/builds'
-}
-
-export type AttachMinecraftToBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachMinecraftToBuildError =
-  AttachMinecraftToBuildErrors[keyof AttachMinecraftToBuildErrors]
-
-export type AttachMinecraftToBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachMinecraftToBuildResponse =
-  AttachMinecraftToBuildResponses[keyof AttachMinecraftToBuildResponses]
-
-export type ListMinecraftsData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-  }
-  url: '/minecraft'
-}
-
-export type ListMinecraftsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListMinecraftsError =
-  ListMinecraftsErrors[keyof ListMinecraftsErrors]
-
-export type ListMinecraftsResponses = {
-  /**
-   * A collection of minecrafts
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    versions: Array<Minecraft>
-  }
-}
-
-export type ListMinecraftsResponse =
-  ListMinecraftsResponses[keyof ListMinecraftsResponses]
-
-export type UpdateMinecraftData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/minecraft'
-}
-
-export type UpdateMinecraftErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-  /**
-   * Remote source is nit available
-   */
-  503: Notification
-}
-
-export type UpdateMinecraftError =
-  UpdateMinecraftErrors[keyof UpdateMinecraftErrors]
-
-export type UpdateMinecraftResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type UpdateMinecraftResponse =
-  UpdateMinecraftResponses[keyof UpdateMinecraftResponses]
-
-export type DeleteModAvatarData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/avatar'
-}
-
-export type DeleteModAvatarErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteModAvatarError =
-  DeleteModAvatarErrors[keyof DeleteModAvatarErrors]
-
-export type DeleteModAvatarResponses = {
-  /**
-   * The details for a mod avatar
-   */
-  200: ModAvatar
-}
-
-export type DeleteModAvatarResponse =
-  DeleteModAvatarResponses[keyof DeleteModAvatarResponses]
-
-export type CreateModAvatarData = {
-  /**
-   * The mod avatar to upload
-   */
-  body: ModAvatarBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/avatar'
-}
-
-export type CreateModAvatarErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateModAvatarError =
-  CreateModAvatarErrors[keyof CreateModAvatarErrors]
-
-export type CreateModAvatarResponses = {
-  /**
-   * The details for a mod avatar
-   */
-  200: ModAvatar
-}
-
-export type CreateModAvatarResponse =
-  CreateModAvatarResponses[keyof CreateModAvatarResponses]
-
-export type DeleteModFromGroupData = {
-  /**
-   * The mod group data to unlink
-   */
-  body: ModGroupDropBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/groups'
-}
-
-export type DeleteModFromGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteModFromGroupError =
-  DeleteModFromGroupErrors[keyof DeleteModFromGroupErrors]
-
-export type DeleteModFromGroupResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteModFromGroupResponse =
-  DeleteModFromGroupResponses[keyof DeleteModFromGroupResponses]
-
-export type ListModGroupsData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/mods/{mod_id}/groups'
-}
-
-export type ListModGroupsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListModGroupsError = ListModGroupsErrors[keyof ListModGroupsErrors]
-
-export type ListModGroupsResponses = {
-  /**
-   * A collection of mod groups
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    mod?: Mod
-    groups: Array<GroupMod>
-  }
-}
-
-export type ListModGroupsResponse =
-  ListModGroupsResponses[keyof ListModGroupsResponses]
-
-export type AttachModToGroupData = {
-  /**
-   * The mod group data to permit
-   */
-  body: ModGroupPermBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/groups'
-}
-
-export type AttachModToGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachModToGroupError =
-  AttachModToGroupErrors[keyof AttachModToGroupErrors]
-
-export type AttachModToGroupResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachModToGroupResponse =
-  AttachModToGroupResponses[keyof AttachModToGroupResponses]
-
-export type PermitModGroupData = {
-  /**
-   * The mod group data to permit
-   */
-  body: ModGroupPermBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/groups'
-}
-
-export type PermitModGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type PermitModGroupError =
-  PermitModGroupErrors[keyof PermitModGroupErrors]
-
-export type PermitModGroupResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type PermitModGroupResponse =
-  PermitModGroupResponses[keyof PermitModGroupResponses]
-
-export type DeleteModFromUserData = {
-  /**
-   * The mod user data to unlink
-   */
-  body: ModUserDropBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/users'
-}
-
-export type DeleteModFromUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteModFromUserError =
-  DeleteModFromUserErrors[keyof DeleteModFromUserErrors]
-
-export type DeleteModFromUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteModFromUserResponse =
-  DeleteModFromUserResponses[keyof DeleteModFromUserResponses]
-
-export type ListModUsersData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/mods/{mod_id}/users'
-}
-
-export type ListModUsersErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListModUsersError = ListModUsersErrors[keyof ListModUsersErrors]
-
-export type ListModUsersResponses = {
-  /**
-   * A collection of mod users
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    mod?: Mod
-    users: Array<UserMod>
-  }
-}
-
-export type ListModUsersResponse =
-  ListModUsersResponses[keyof ListModUsersResponses]
-
-export type AttachModToUserData = {
-  /**
-   * The mod user data to permit
-   */
-  body: ModUserPermBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/users'
-}
-
-export type AttachModToUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachModToUserError =
-  AttachModToUserErrors[keyof AttachModToUserErrors]
-
-export type AttachModToUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachModToUserResponse =
-  AttachModToUserResponses[keyof AttachModToUserResponses]
-
-export type PermitModUserData = {
-  /**
-   * The mod user data to permit
-   */
-  body: ModUserPermBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/users'
-}
-
-export type PermitModUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type PermitModUserError = PermitModUserErrors[keyof PermitModUserErrors]
-
-export type PermitModUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type PermitModUserResponse =
-  PermitModUserResponses[keyof PermitModUserResponses]
-
-export type DeleteVersionFromBuildData = {
-  /**
-   * The version build data to create or delete
-   */
-  body: VersionBuildBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-    /**
-     * A version identifier or slug
-     */
-    version_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/versions/{version_id}/builds'
-}
-
-export type DeleteVersionFromBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteVersionFromBuildError =
-  DeleteVersionFromBuildErrors[keyof DeleteVersionFromBuildErrors]
-
-export type DeleteVersionFromBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteVersionFromBuildResponse =
-  DeleteVersionFromBuildResponses[keyof DeleteVersionFromBuildResponses]
-
-export type ListVersionBuildsData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-    /**
-     * A version identifier or slug
-     */
-    version_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/mods/{mod_id}/versions/{version_id}/builds'
-}
-
-export type ListVersionBuildsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListVersionBuildsError =
-  ListVersionBuildsErrors[keyof ListVersionBuildsErrors]
-
-export type ListVersionBuildsResponses = {
-  /**
-   * A collection of version builds
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    mod?: Mod
-    version?: Version
-    builds: Array<BuildVersion>
-  }
-}
-
-export type ListVersionBuildsResponse =
-  ListVersionBuildsResponses[keyof ListVersionBuildsResponses]
-
-export type AttachVersionToBuildData = {
-  /**
-   * The version build data to create or delete
-   */
-  body: VersionBuildBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-    /**
-     * A version identifier or slug
-     */
-    version_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/versions/{version_id}/builds'
-}
-
-export type AttachVersionToBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachVersionToBuildError =
-  AttachVersionToBuildErrors[keyof AttachVersionToBuildErrors]
-
-export type AttachVersionToBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachVersionToBuildResponse =
-  AttachVersionToBuildResponses[keyof AttachVersionToBuildResponses]
-
-export type DeleteVersionData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-    /**
-     * A version identifier or slug
-     */
-    version_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/versions/{version_id}'
-}
-
-export type DeleteVersionErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteVersionError = DeleteVersionErrors[keyof DeleteVersionErrors]
-
-export type DeleteVersionResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteVersionResponse =
-  DeleteVersionResponses[keyof DeleteVersionResponses]
-
-export type ShowVersionData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-    /**
-     * A version identifier or slug
-     */
-    version_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/versions/{version_id}'
-}
-
-export type ShowVersionErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ShowVersionError = ShowVersionErrors[keyof ShowVersionErrors]
-
-export type ShowVersionResponses = {
-  /**
-   * The details for a version
-   */
-  200: Version
-}
-
-export type ShowVersionResponse =
-  ShowVersionResponses[keyof ShowVersionResponses]
-
-export type UpdateVersionData = {
-  /**
-   * The version data to update
-   */
-  body: UpdateVersionBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-    /**
-     * A version identifier or slug
-     */
-    version_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/versions/{version_id}'
-}
-
-export type UpdateVersionErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type UpdateVersionError = UpdateVersionErrors[keyof UpdateVersionErrors]
-
-export type UpdateVersionResponses = {
-  /**
-   * The details for a version
-   */
-  200: Version
-}
-
-export type UpdateVersionResponse =
-  UpdateVersionResponses[keyof UpdateVersionResponses]
-
-export type ListVersionsData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/mods/{mod_id}/versions'
-}
-
-export type ListVersionsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListVersionsError = ListVersionsErrors[keyof ListVersionsErrors]
-
-export type ListVersionsResponses = {
-  /**
-   * A collection of version
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    mod?: Mod
-    versions: Array<Version>
-  }
-}
-
-export type ListVersionsResponse =
-  ListVersionsResponses[keyof ListVersionsResponses]
-
-export type CreateVersionData = {
-  /**
-   * The version data to create
-   */
-  body: CreateVersionBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}/versions'
-}
-
-export type CreateVersionErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateVersionError = CreateVersionErrors[keyof CreateVersionErrors]
-
-export type CreateVersionResponses = {
-  /**
-   * The details for a version
-   */
-  200: Version
-}
-
-export type CreateVersionResponse =
-  CreateVersionResponses[keyof CreateVersionResponses]
-
-export type DeleteModData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}'
-}
-
-export type DeleteModErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteModError = DeleteModErrors[keyof DeleteModErrors]
-
-export type DeleteModResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteModResponse = DeleteModResponses[keyof DeleteModResponses]
-
-export type ShowModData = {
-  body?: never
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}'
-}
-
-export type ShowModErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ShowModError = ShowModErrors[keyof ShowModErrors]
-
-export type ShowModResponses = {
-  /**
-   * The details for a mod
-   */
-  200: Mod
-}
-
-export type ShowModResponse = ShowModResponses[keyof ShowModResponses]
-
-export type UpdateModData = {
-  /**
-   * The mod data to update
-   */
-  body: UpdateModBody
-  path: {
-    /**
-     * A mod identifier or slug
-     */
-    mod_id: string
-  }
-  query?: never
-  url: '/mods/{mod_id}'
-}
-
-export type UpdateModErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type UpdateModError = UpdateModErrors[keyof UpdateModErrors]
-
-export type UpdateModResponses = {
-  /**
-   * The details for a mod
-   */
-  200: Mod
-}
-
-export type UpdateModResponse = UpdateModResponses[keyof UpdateModResponses]
-
-export type ListModsData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/mods'
-}
-
-export type ListModsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListModsError = ListModsErrors[keyof ListModsErrors]
-
-export type ListModsResponses = {
-  /**
-   * A collection of mods
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    mods: Array<Mod>
-  }
-}
-
-export type ListModsResponse = ListModsResponses[keyof ListModsResponses]
-
-export type CreateModData = {
-  /**
-   * The mod data to create
-   */
-  body: CreateModBody
-  path?: never
-  query?: never
-  url: '/mods'
-}
-
-export type CreateModErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateModError = CreateModErrors[keyof CreateModErrors]
-
-export type CreateModResponses = {
-  /**
-   * The details for a mod
-   */
-  200: Mod
-}
-
-export type CreateModResponse = CreateModResponses[keyof CreateModResponses]
-
-export type DeleteNeoforgeFromBuildData = {
-  /**
-   * The neoforge build data to create or update
-   */
-  body: NeoforgeBuildBody
-  path: {
-    /**
-     * A neoforge identifier or slug
-     */
-    neoforge_id: string
-  }
-  query?: never
-  url: '/neoforge/{neoforge_id}/builds'
-}
-
-export type DeleteNeoforgeFromBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteNeoforgeFromBuildError =
-  DeleteNeoforgeFromBuildErrors[keyof DeleteNeoforgeFromBuildErrors]
-
-export type DeleteNeoforgeFromBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteNeoforgeFromBuildResponse =
-  DeleteNeoforgeFromBuildResponses[keyof DeleteNeoforgeFromBuildResponses]
-
-export type ListNeoforgeBuildsData = {
-  body?: never
-  path: {
-    /**
-     * A neoforge identifier or slug
-     */
-    neoforge_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/neoforge/{neoforge_id}/builds'
-}
-
-export type ListNeoforgeBuildsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListNeoforgeBuildsError =
-  ListNeoforgeBuildsErrors[keyof ListNeoforgeBuildsErrors]
-
-export type ListNeoforgeBuildsResponses = {
-  /**
-   * A collection of neoforge builds
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    neoforge?: Neoforge
-    builds: Array<Build>
-  }
-}
-
-export type ListNeoforgeBuildsResponse =
-  ListNeoforgeBuildsResponses[keyof ListNeoforgeBuildsResponses]
-
-export type AttachNeoforgeToBuildData = {
-  /**
-   * The neoforge build data to create or update
-   */
-  body: NeoforgeBuildBody
-  path: {
-    /**
-     * A neoforge identifier or slug
-     */
-    neoforge_id: string
-  }
-  query?: never
-  url: '/neoforge/{neoforge_id}/builds'
-}
-
-export type AttachNeoforgeToBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachNeoforgeToBuildError =
-  AttachNeoforgeToBuildErrors[keyof AttachNeoforgeToBuildErrors]
-
-export type AttachNeoforgeToBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachNeoforgeToBuildResponse =
-  AttachNeoforgeToBuildResponses[keyof AttachNeoforgeToBuildResponses]
-
-export type ListNeoforgesData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-  }
-  url: '/neoforge'
-}
-
-export type ListNeoforgesErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListNeoforgesError = ListNeoforgesErrors[keyof ListNeoforgesErrors]
-
-export type ListNeoforgesResponses = {
-  /**
-   * A collection of neoforges
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    versions: Array<Neoforge>
-  }
-}
-
-export type ListNeoforgesResponse =
-  ListNeoforgesResponses[keyof ListNeoforgesResponses]
-
-export type UpdateNeoforgeData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/neoforge'
-}
-
-export type UpdateNeoforgeErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-  /**
-   * Remote source is nit available
-   */
-  503: Notification
-}
-
-export type UpdateNeoforgeError =
-  UpdateNeoforgeErrors[keyof UpdateNeoforgeErrors]
-
-export type UpdateNeoforgeResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type UpdateNeoforgeResponse =
-  UpdateNeoforgeResponses[keyof UpdateNeoforgeResponses]
-
-export type DeletePackAvatarData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/avatar'
-}
-
-export type DeletePackAvatarErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeletePackAvatarError =
-  DeletePackAvatarErrors[keyof DeletePackAvatarErrors]
-
-export type DeletePackAvatarResponses = {
-  /**
-   * The details for a pack avatar
-   */
-  200: PackAvatar
-}
-
-export type DeletePackAvatarResponse =
-  DeletePackAvatarResponses[keyof DeletePackAvatarResponses]
-
-export type CreatePackAvatarData = {
-  /**
-   * The pack avatar to upload
-   */
-  body: PackAvatarBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/avatar'
-}
-
-export type CreatePackAvatarErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreatePackAvatarError =
-  CreatePackAvatarErrors[keyof CreatePackAvatarErrors]
-
-export type CreatePackAvatarResponses = {
-  /**
-   * The details for a pack avatar
-   */
-  200: PackAvatar
-}
-
-export type CreatePackAvatarResponse =
-  CreatePackAvatarResponses[keyof CreatePackAvatarResponses]
-
-export type DeleteBuildFromVersionData = {
-  /**
-   * The build version data to create or delete
-   */
-  body: BuildVersionBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-    /**
-     * A build identifier or slug
-     */
-    build_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/builds/{build_id}/versions'
-}
-
-export type DeleteBuildFromVersionErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteBuildFromVersionError =
-  DeleteBuildFromVersionErrors[keyof DeleteBuildFromVersionErrors]
-
-export type DeleteBuildFromVersionResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteBuildFromVersionResponse =
-  DeleteBuildFromVersionResponses[keyof DeleteBuildFromVersionResponses]
-
-export type ListBuildVersionsData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-    /**
-     * A build identifier or slug
-     */
-    build_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/packs/{pack_id}/builds/{build_id}/versions'
-}
-
-export type ListBuildVersionsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListBuildVersionsError =
-  ListBuildVersionsErrors[keyof ListBuildVersionsErrors]
-
-export type ListBuildVersionsResponses = {
-  /**
-   * A collection of version builds
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    pack?: Pack
-    build?: Build
-    versions: Array<BuildVersion>
-  }
-}
-
-export type ListBuildVersionsResponse =
-  ListBuildVersionsResponses[keyof ListBuildVersionsResponses]
-
-export type AttachBuildToVersionData = {
-  /**
-   * The build version data to create or delete
-   */
-  body: BuildVersionBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-    /**
-     * A build identifier or slug
-     */
-    build_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/builds/{build_id}/versions'
-}
-
-export type AttachBuildToVersionErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachBuildToVersionError =
-  AttachBuildToVersionErrors[keyof AttachBuildToVersionErrors]
-
-export type AttachBuildToVersionResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachBuildToVersionResponse =
-  AttachBuildToVersionResponses[keyof AttachBuildToVersionResponses]
-
-export type DeleteBuildData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-    /**
-     * A build identifier or slug
-     */
-    build_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/builds/{build_id}'
-}
-
-export type DeleteBuildErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteBuildError = DeleteBuildErrors[keyof DeleteBuildErrors]
-
-export type DeleteBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteBuildResponse =
-  DeleteBuildResponses[keyof DeleteBuildResponses]
-
-export type ShowBuildData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-    /**
-     * A build identifier or slug
-     */
-    build_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/builds/{build_id}'
-}
-
-export type ShowBuildErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ShowBuildError = ShowBuildErrors[keyof ShowBuildErrors]
-
-export type ShowBuildResponses = {
-  /**
-   * The details for a build
-   */
-  200: Build
-}
-
-export type ShowBuildResponse = ShowBuildResponses[keyof ShowBuildResponses]
-
-export type UpdateBuildData = {
-  /**
-   * The build data to update
-   */
-  body: UpdateBuildBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-    /**
-     * A build identifier or slug
-     */
-    build_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/builds/{build_id}'
-}
-
-export type UpdateBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type UpdateBuildError = UpdateBuildErrors[keyof UpdateBuildErrors]
-
-export type UpdateBuildResponses = {
-  /**
-   * The details for a build
-   */
-  200: Build
-}
-
-export type UpdateBuildResponse =
-  UpdateBuildResponses[keyof UpdateBuildResponses]
-
-export type ListBuildsData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/packs/{pack_id}/builds'
-}
-
-export type ListBuildsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListBuildsError = ListBuildsErrors[keyof ListBuildsErrors]
-
-export type ListBuildsResponses = {
-  /**
-   * A collection of build
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    pack?: Pack
-    builds: Array<Build>
-  }
-}
-
-export type ListBuildsResponse = ListBuildsResponses[keyof ListBuildsResponses]
-
-export type CreateBuildData = {
-  /**
-   * The build data to create
-   */
-  body: CreateBuildBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/builds'
-}
-
-export type CreateBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateBuildError = CreateBuildErrors[keyof CreateBuildErrors]
-
-export type CreateBuildResponses = {
-  /**
-   * The details for a build
-   */
-  200: Build
-}
-
-export type CreateBuildResponse =
-  CreateBuildResponses[keyof CreateBuildResponses]
-
-export type DeletePackFromGroupData = {
-  /**
-   * The pack group data to unlink
-   */
-  body: PackGroupDropBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/groups'
-}
-
-export type DeletePackFromGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeletePackFromGroupError =
-  DeletePackFromGroupErrors[keyof DeletePackFromGroupErrors]
-
-export type DeletePackFromGroupResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeletePackFromGroupResponse =
-  DeletePackFromGroupResponses[keyof DeletePackFromGroupResponses]
-
-export type ListPackGroupsData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/packs/{pack_id}/groups'
-}
-
-export type ListPackGroupsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListPackGroupsError =
-  ListPackGroupsErrors[keyof ListPackGroupsErrors]
-
-export type ListPackGroupsResponses = {
-  /**
-   * A collection of pack groups
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    pack?: Pack
-    groups: Array<GroupPack>
-  }
-}
-
-export type ListPackGroupsResponse =
-  ListPackGroupsResponses[keyof ListPackGroupsResponses]
-
-export type AttachPackToGroupData = {
-  /**
-   * The pack group data to permit
-   */
-  body: PackGroupPermBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/groups'
-}
-
-export type AttachPackToGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachPackToGroupError =
-  AttachPackToGroupErrors[keyof AttachPackToGroupErrors]
-
-export type AttachPackToGroupResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachPackToGroupResponse =
-  AttachPackToGroupResponses[keyof AttachPackToGroupResponses]
-
-export type PermitPackGroupData = {
-  /**
-   * The pack group data to permit
-   */
-  body: PackGroupPermBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/groups'
-}
-
-export type PermitPackGroupErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type PermitPackGroupError =
-  PermitPackGroupErrors[keyof PermitPackGroupErrors]
-
-export type PermitPackGroupResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type PermitPackGroupResponse =
-  PermitPackGroupResponses[keyof PermitPackGroupResponses]
-
-export type DeletePackFromUserData = {
-  /**
-   * The pack user data to unlink
-   */
-  body: PackUserDropBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/users'
-}
-
-export type DeletePackFromUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeletePackFromUserError =
-  DeletePackFromUserErrors[keyof DeletePackFromUserErrors]
-
-export type DeletePackFromUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeletePackFromUserResponse =
-  DeletePackFromUserResponses[keyof DeletePackFromUserResponses]
-
-export type ListPackUsersData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/packs/{pack_id}/users'
-}
-
-export type ListPackUsersErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListPackUsersError = ListPackUsersErrors[keyof ListPackUsersErrors]
-
-export type ListPackUsersResponses = {
-  /**
-   * A collection of pack users
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    pack?: Pack
-    users: Array<UserPack>
-  }
-}
-
-export type ListPackUsersResponse =
-  ListPackUsersResponses[keyof ListPackUsersResponses]
-
-export type AttachPackToUserData = {
-  /**
-   * The pack user data to permit
-   */
-  body: PackUserPermBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/users'
-}
-
-export type AttachPackToUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachPackToUserError =
-  AttachPackToUserErrors[keyof AttachPackToUserErrors]
-
-export type AttachPackToUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachPackToUserResponse =
-  AttachPackToUserResponses[keyof AttachPackToUserResponses]
-
-export type PermitPackUserData = {
-  /**
-   * The pack user data to permit
-   */
-  body: PackUserPermBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}/users'
-}
-
-export type PermitPackUserErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type PermitPackUserError =
-  PermitPackUserErrors[keyof PermitPackUserErrors]
-
-export type PermitPackUserResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type PermitPackUserResponse =
-  PermitPackUserResponses[keyof PermitPackUserResponses]
-
-export type DeletePackData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}'
-}
-
-export type DeletePackErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeletePackError = DeletePackErrors[keyof DeletePackErrors]
-
-export type DeletePackResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeletePackResponse = DeletePackResponses[keyof DeletePackResponses]
-
-export type ShowPackData = {
-  body?: never
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}'
-}
-
-export type ShowPackErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ShowPackError = ShowPackErrors[keyof ShowPackErrors]
-
-export type ShowPackResponses = {
-  /**
-   * The details for a pack
-   */
-  200: Pack
-}
-
-export type ShowPackResponse = ShowPackResponses[keyof ShowPackResponses]
-
-export type UpdatePackData = {
-  /**
-   * The pack data to update
-   */
-  body: UpdatePackBody
-  path: {
-    /**
-     * A pack identifier or slug
-     */
-    pack_id: string
-  }
-  query?: never
-  url: '/packs/{pack_id}'
-}
-
-export type UpdatePackErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type UpdatePackError = UpdatePackErrors[keyof UpdatePackErrors]
-
-export type UpdatePackResponses = {
-  /**
-   * The details for a pack
-   */
-  200: Pack
-}
-
-export type UpdatePackResponse = UpdatePackResponses[keyof UpdatePackResponses]
-
-export type ListPacksData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/packs'
-}
-
-export type ListPacksErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListPacksError = ListPacksErrors[keyof ListPacksErrors]
-
-export type ListPacksResponses = {
-  /**
-   * A collection of packs
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    packs: Array<Pack>
-  }
-}
-
-export type ListPacksResponse = ListPacksResponses[keyof ListPacksResponses]
-
-export type CreatePackData = {
-  /**
-   * The pack data to create
-   */
-  body: CreatePackBody
-  path?: never
-  query?: never
-  url: '/packs'
-}
-
-export type CreatePackErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreatePackError = CreatePackErrors[keyof CreatePackErrors]
-
-export type CreatePackResponses = {
-  /**
-   * The details for a pack
-   */
-  200: Pack
-}
-
-export type CreatePackResponse = CreatePackResponses[keyof CreatePackResponses]
-
-export type ShowProfileData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/profile/self'
-}
-
-export type ShowProfileErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ShowProfileError = ShowProfileErrors[keyof ShowProfileErrors]
-
-export type ShowProfileResponses = {
-  /**
-   * The current profile details
-   */
-  200: Profile
-}
-
-export type ShowProfileResponse =
-  ShowProfileResponses[keyof ShowProfileResponses]
-
-export type UpdateProfileData = {
-  /**
-   * The profile data to update
-   */
-  body: UpdateProfileBody
-  path?: never
-  query?: never
-  url: '/profile/self'
-}
-
-export type UpdateProfileErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors]
-
-export type UpdateProfileResponses = {
-  /**
-   * The current profile details
-   */
-  200: Profile
-}
-
-export type UpdateProfileResponse =
-  UpdateProfileResponses[keyof UpdateProfileResponses]
-
-export type ListProfileTokensData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/profile/tokens'
-}
-
-export type ListProfileTokensErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListProfileTokensError =
-  ListProfileTokensErrors[keyof ListProfileTokensErrors]
-
-export type ListProfileTokensResponses = {
-  /**
-   * A collection of access tokens
-   */
-  200: Array<AccessToken>
-}
-
-export type ListProfileTokensResponse =
-  ListProfileTokensResponses[keyof ListProfileTokensResponses]
-
-export type CreateProfileTokenData = {
-  /**
-   * The access token to create
-   */
-  body: CreateAccessTokenBody
-  path?: never
-  query?: never
-  url: '/profile/tokens'
-}
-
-export type CreateProfileTokenErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateProfileTokenError =
-  CreateProfileTokenErrors[keyof CreateProfileTokenErrors]
-
-export type CreateProfileTokenResponses = {
-  /**
-   * The created access token with its secret, shown only once
-   */
-  200: CreatedAccessToken
-}
-
-export type CreateProfileTokenResponse =
-  CreateProfileTokenResponses[keyof CreateProfileTokenResponses]
-
-export type DeleteProfileTokenData = {
-  body?: never
-  path: {
-    /**
-     * An access token identifier
-     */
-    token_id: string
-  }
-  query?: never
-  url: '/profile/tokens/{token_id}'
-}
-
-export type DeleteProfileTokenErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteProfileTokenError =
-  DeleteProfileTokenErrors[keyof DeleteProfileTokenErrors]
-
-export type DeleteProfileTokenResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteProfileTokenResponse =
-  DeleteProfileTokenResponses[keyof DeleteProfileTokenResponses]
-
-export type DeleteQuiltFromBuildData = {
-  /**
-   * The quilt build data to create or update
-   */
-  body: QuiltBuildBody
-  path: {
-    /**
-     * A quilt identifier or slug
-     */
-    quilt_id: string
-  }
-  query?: never
-  url: '/quilt/{quilt_id}/builds'
-}
-
-export type DeleteQuiltFromBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is not attached
-   */
-  412: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteQuiltFromBuildError =
-  DeleteQuiltFromBuildErrors[keyof DeleteQuiltFromBuildErrors]
-
-export type DeleteQuiltFromBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteQuiltFromBuildResponse =
-  DeleteQuiltFromBuildResponses[keyof DeleteQuiltFromBuildResponses]
-
-export type ListQuiltBuildsData = {
-  body?: never
-  path: {
-    /**
-     * A quilt identifier or slug
-     */
-    quilt_id: string
-  }
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/quilt/{quilt_id}/builds'
-}
-
-export type ListQuiltBuildsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListQuiltBuildsError =
-  ListQuiltBuildsErrors[keyof ListQuiltBuildsErrors]
-
-export type ListQuiltBuildsResponses = {
-  /**
-   * A collection of quilt builds
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    quilt?: Quilt
-    builds: Array<Build>
-  }
-}
-
-export type ListQuiltBuildsResponse =
-  ListQuiltBuildsResponses[keyof ListQuiltBuildsResponses]
-
-export type AttachQuiltToBuildData = {
-  /**
-   * The quilt build data to create or update
-   */
-  body: QuiltBuildBody
-  path: {
-    /**
-     * A quilt identifier or slug
-     */
-    quilt_id: string
-  }
-  query?: never
-  url: '/quilt/{quilt_id}/builds'
-}
-
-export type AttachQuiltToBuildErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Resource is already attached
-   */
-  412: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type AttachQuiltToBuildError =
-  AttachQuiltToBuildErrors[keyof AttachQuiltToBuildErrors]
-
-export type AttachQuiltToBuildResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type AttachQuiltToBuildResponse =
-  AttachQuiltToBuildResponses[keyof AttachQuiltToBuildResponses]
-
-export type ListQuiltsData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-  }
-  url: '/quilt'
-}
-
-export type ListQuiltsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListQuiltsError = ListQuiltsErrors[keyof ListQuiltsErrors]
-
-export type ListQuiltsResponses = {
-  /**
-   * A collection of quilts
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    versions: Array<Quilt>
-  }
-}
-
-export type ListQuiltsResponse = ListQuiltsResponses[keyof ListQuiltsResponses]
-
-export type UpdateQuiltData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/quilt'
-}
-
-export type UpdateQuiltErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-  /**
-   * Remote source is nit available
-   */
-  503: Notification
-}
-
-export type UpdateQuiltError = UpdateQuiltErrors[keyof UpdateQuiltErrors]
-
-export type UpdateQuiltResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type UpdateQuiltResponse =
-  UpdateQuiltResponses[keyof UpdateQuiltResponses]
-
-export type ListServiceAccountsData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Search query
-     */
-    search?: string
-    /**
-     * Sorting column
-     */
-    sort?: string
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/service-accounts'
-}
-
-export type ListServiceAccountsErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListServiceAccountsError =
-  ListServiceAccountsErrors[keyof ListServiceAccountsErrors]
-
-export type ListServiceAccountsResponses = {
-  /**
-   * A collection of service accounts
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    service_accounts: Array<ServiceAccount>
-  }
-}
-
-export type ListServiceAccountsResponse =
-  ListServiceAccountsResponses[keyof ListServiceAccountsResponses]
-
-export type CreateServiceAccountData = {
-  /**
-   * The service account to create
-   */
-  body: CreateServiceAccountBody
-  path?: never
-  query?: never
-  url: '/service-accounts'
-}
-
-export type CreateServiceAccountErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateServiceAccountError =
-  CreateServiceAccountErrors[keyof CreateServiceAccountErrors]
-
-export type CreateServiceAccountResponses = {
-  /**
-   * The details for a service account
-   */
-  200: ServiceAccount
-}
-
-export type CreateServiceAccountResponse =
-  CreateServiceAccountResponses[keyof CreateServiceAccountResponses]
-
-export type DeleteServiceAccountData = {
-  body?: never
-  path: {
-    /**
-     * A service account identifier or name
-     */
-    service_account_id: string
-  }
-  query?: never
-  url: '/service-accounts/{service_account_id}'
-}
-
-export type DeleteServiceAccountErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteServiceAccountError =
-  DeleteServiceAccountErrors[keyof DeleteServiceAccountErrors]
-
-export type DeleteServiceAccountResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteServiceAccountResponse =
-  DeleteServiceAccountResponses[keyof DeleteServiceAccountResponses]
-
-export type UpdateServiceAccountData = {
-  /**
-   * The service account data to update
-   */
-  body: UpdateServiceAccountBody
-  path: {
-    /**
-     * A service account identifier or name
-     */
-    service_account_id: string
-  }
-  query?: never
-  url: '/service-accounts/{service_account_id}'
-}
-
-export type UpdateServiceAccountErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type UpdateServiceAccountError =
-  UpdateServiceAccountErrors[keyof UpdateServiceAccountErrors]
-
-export type UpdateServiceAccountResponses = {
-  /**
-   * The details for a service account
-   */
-  200: ServiceAccount
-}
-
-export type UpdateServiceAccountResponse =
-  UpdateServiceAccountResponses[keyof UpdateServiceAccountResponses]
-
-export type ListServiceAccountTokensData = {
-  body?: never
-  path: {
-    /**
-     * A service account identifier or name
-     */
-    service_account_id: string
-  }
-  query?: never
-  url: '/service-accounts/{service_account_id}/tokens'
-}
-
-export type ListServiceAccountTokensErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListServiceAccountTokensError =
-  ListServiceAccountTokensErrors[keyof ListServiceAccountTokensErrors]
-
-export type ListServiceAccountTokensResponses = {
-  /**
-   * A collection of access tokens
-   */
-  200: Array<AccessToken>
-}
-
-export type ListServiceAccountTokensResponse =
-  ListServiceAccountTokensResponses[keyof ListServiceAccountTokensResponses]
-
-export type CreateServiceAccountTokenData = {
-  /**
-   * The access token to create
-   */
-  body: CreateAccessTokenBody
-  path: {
-    /**
-     * A service account identifier or name
-     */
-    service_account_id: string
-  }
-  query?: never
-  url: '/service-accounts/{service_account_id}/tokens'
-}
-
-export type CreateServiceAccountTokenErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateServiceAccountTokenError =
-  CreateServiceAccountTokenErrors[keyof CreateServiceAccountTokenErrors]
-
-export type CreateServiceAccountTokenResponses = {
-  /**
-   * The created access token with its secret, shown only once
-   */
-  200: CreatedAccessToken
-}
-
-export type CreateServiceAccountTokenResponse =
-  CreateServiceAccountTokenResponses[keyof CreateServiceAccountTokenResponses]
-
-export type DeleteServiceAccountTokenData = {
-  body?: never
-  path: {
-    /**
-     * A service account identifier or name
-     */
-    service_account_id: string
-    /**
-     * An access token identifier
-     */
-    token_id: string
-  }
-  query?: never
-  url: '/service-accounts/{service_account_id}/tokens/{token_id}'
-}
-
-export type DeleteServiceAccountTokenErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteServiceAccountTokenError =
-  DeleteServiceAccountTokenErrors[keyof DeleteServiceAccountTokenErrors]
-
-export type DeleteServiceAccountTokenResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteServiceAccountTokenResponse =
-  DeleteServiceAccountTokenResponses[keyof DeleteServiceAccountTokenResponses]
+export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses]
 
 export type DeleteUserFromGroupData = {
   /**
@@ -7349,23 +7115,23 @@ export type PermitUserPackResponses = {
 export type PermitUserPackResponse =
   PermitUserPackResponses[keyof PermitUserPackResponses]
 
-export type DeleteUserData = {
+export type DeleteServiceAccountTokenData = {
   body?: never
   path: {
     /**
-     * A user identifier or slug
+     * A service account identifier or name
      */
-    user_id: string
+    service_account_id: string
+    /**
+     * An access token identifier
+     */
+    token_id: string
   }
   query?: never
-  url: '/users/{user_id}'
+  url: '/service-accounts/{service_account_id}/tokens/{token_id}'
 }
 
-export type DeleteUserErrors = {
-  /**
-   * Failed to execute action for resource
-   */
-  400: Notification
+export type DeleteServiceAccountTokenErrors = {
   /**
    * User is not authorized
    */
@@ -7380,30 +7146,32 @@ export type DeleteUserErrors = {
   500: Notification
 }
 
-export type DeleteUserError = DeleteUserErrors[keyof DeleteUserErrors]
+export type DeleteServiceAccountTokenError =
+  DeleteServiceAccountTokenErrors[keyof DeleteServiceAccountTokenErrors]
 
-export type DeleteUserResponses = {
+export type DeleteServiceAccountTokenResponses = {
   /**
    * Plain success message
    */
   200: Notification
 }
 
-export type DeleteUserResponse = DeleteUserResponses[keyof DeleteUserResponses]
+export type DeleteServiceAccountTokenResponse =
+  DeleteServiceAccountTokenResponses[keyof DeleteServiceAccountTokenResponses]
 
-export type ShowUserData = {
+export type ListServiceAccountTokensData = {
   body?: never
   path: {
     /**
-     * A user identifier or slug
+     * A service account identifier or name
      */
-    user_id: string
+    service_account_id: string
   }
   query?: never
-  url: '/users/{user_id}'
+  url: '/service-accounts/{service_account_id}/tokens'
 }
 
-export type ShowUserErrors = {
+export type ListServiceAccountTokensErrors = {
   /**
    * User is not authorized
    */
@@ -7418,33 +7186,35 @@ export type ShowUserErrors = {
   500: Notification
 }
 
-export type ShowUserError = ShowUserErrors[keyof ShowUserErrors]
+export type ListServiceAccountTokensError =
+  ListServiceAccountTokensErrors[keyof ListServiceAccountTokensErrors]
 
-export type ShowUserResponses = {
+export type ListServiceAccountTokensResponses = {
   /**
-   * The details for an user
+   * A collection of access tokens
    */
-  200: User
+  200: Array<AccessToken>
 }
 
-export type ShowUserResponse = ShowUserResponses[keyof ShowUserResponses]
+export type ListServiceAccountTokensResponse =
+  ListServiceAccountTokensResponses[keyof ListServiceAccountTokensResponses]
 
-export type UpdateUserData = {
+export type CreateServiceAccountTokenData = {
   /**
-   * The user data to update
+   * The access token to create
    */
-  body: UpdateUserBody
+  body: CreateAccessTokenBody
   path: {
     /**
-     * A user identifier or slug
+     * A service account identifier or name
      */
-    user_id: string
+    service_account_id: string
   }
   query?: never
-  url: '/users/{user_id}'
+  url: '/service-accounts/{service_account_id}/tokens'
 }
 
-export type UpdateUserErrors = {
+export type CreateServiceAccountTokenErrors = {
   /**
    * Failed to parse request
    */
@@ -7467,18 +7237,111 @@ export type UpdateUserErrors = {
   500: Notification
 }
 
-export type UpdateUserError = UpdateUserErrors[keyof UpdateUserErrors]
+export type CreateServiceAccountTokenError =
+  CreateServiceAccountTokenErrors[keyof CreateServiceAccountTokenErrors]
 
-export type UpdateUserResponses = {
+export type CreateServiceAccountTokenResponses = {
   /**
-   * The details for an user
+   * The created access token with its secret, shown only once
    */
-  200: User
+  200: CreatedAccessToken
 }
 
-export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses]
+export type CreateServiceAccountTokenResponse =
+  CreateServiceAccountTokenResponses[keyof CreateServiceAccountTokenResponses]
 
-export type ListUsersData = {
+export type DeleteServiceAccountData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}'
+}
+
+export type DeleteServiceAccountErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteServiceAccountError =
+  DeleteServiceAccountErrors[keyof DeleteServiceAccountErrors]
+
+export type DeleteServiceAccountResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteServiceAccountResponse =
+  DeleteServiceAccountResponses[keyof DeleteServiceAccountResponses]
+
+export type UpdateServiceAccountData = {
+  /**
+   * The service account data to update
+   */
+  body: UpdateServiceAccountBody
+  path: {
+    /**
+     * A service account identifier or name
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}'
+}
+
+export type UpdateServiceAccountErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateServiceAccountError =
+  UpdateServiceAccountErrors[keyof UpdateServiceAccountErrors]
+
+export type UpdateServiceAccountResponses = {
+  /**
+   * The details for a service account
+   */
+  200: ServiceAccount
+}
+
+export type UpdateServiceAccountResponse =
+  UpdateServiceAccountResponses[keyof UpdateServiceAccountResponses]
+
+export type ListServiceAccountsData = {
   body?: never
   path?: never
   query?: {
@@ -7503,10 +7366,10 @@ export type ListUsersData = {
      */
     offset?: number
   }
-  url: '/users'
+  url: '/service-accounts'
 }
 
-export type ListUsersErrors = {
+export type ListServiceAccountsErrors = {
   /**
    * User is not authorized
    */
@@ -7517,33 +7380,35 @@ export type ListUsersErrors = {
   500: Notification
 }
 
-export type ListUsersError = ListUsersErrors[keyof ListUsersErrors]
+export type ListServiceAccountsError =
+  ListServiceAccountsErrors[keyof ListServiceAccountsErrors]
 
-export type ListUsersResponses = {
+export type ListServiceAccountsResponses = {
   /**
-   * A collection of users
+   * A collection of service accounts
    */
   200: {
     total: number
     limit: number
     offset: number
-    users: Array<User>
+    service_accounts: Array<ServiceAccount>
   }
 }
 
-export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses]
+export type ListServiceAccountsResponse =
+  ListServiceAccountsResponses[keyof ListServiceAccountsResponses]
 
-export type CreateUserData = {
+export type CreateServiceAccountData = {
   /**
-   * The user data to create
+   * The service account to create
    */
-  body: CreateUserBody
+  body: CreateServiceAccountBody
   path?: never
   query?: never
-  url: '/users'
+  url: '/service-accounts'
 }
 
-export type CreateUserErrors = {
+export type CreateServiceAccountErrors = {
   /**
    * Failed to parse request
    */
@@ -7562,13 +7427,148 @@ export type CreateUserErrors = {
   500: Notification
 }
 
-export type CreateUserError = CreateUserErrors[keyof CreateUserErrors]
+export type CreateServiceAccountError =
+  CreateServiceAccountErrors[keyof CreateServiceAccountErrors]
 
-export type CreateUserResponses = {
+export type CreateServiceAccountResponses = {
   /**
-   * The details for an user
+   * The details for a service account
    */
-  200: User
+  200: ServiceAccount
 }
 
-export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses]
+export type CreateServiceAccountResponse =
+  CreateServiceAccountResponses[keyof CreateServiceAccountResponses]
+
+export type ListDeadLettersData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/admin/dead-letters'
+}
+
+export type ListDeadLettersErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListDeadLettersError =
+  ListDeadLettersErrors[keyof ListDeadLettersErrors]
+
+export type ListDeadLettersResponses = {
+  /**
+   * A collection of jobs of the dead letter queue
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    dead_letters: Array<DeadLetter>
+  }
+}
+
+export type ListDeadLettersResponse =
+  ListDeadLettersResponses[keyof ListDeadLettersResponses]
+
+export type DiscardDeadLetterData = {
+  body?: never
+  path: {
+    /**
+     * The sequence of a job in the dead letter queue
+     */
+    sequence: number
+  }
+  query?: never
+  url: '/admin/dead-letters/{sequence}'
+}
+
+export type DiscardDeadLetterErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DiscardDeadLetterError =
+  DiscardDeadLetterErrors[keyof DiscardDeadLetterErrors]
+
+export type DiscardDeadLetterResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DiscardDeadLetterResponse =
+  DiscardDeadLetterResponses[keyof DiscardDeadLetterResponses]
+
+export type RetryDeadLetterData = {
+  body?: never
+  path: {
+    /**
+     * The sequence of a job in the dead letter queue
+     */
+    sequence: number
+  }
+  query?: never
+  url: '/admin/dead-letters/{sequence}/retry'
+}
+
+export type RetryDeadLetterErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type RetryDeadLetterError =
+  RetryDeadLetterErrors[keyof RetryDeadLetterErrors]
+
+export type RetryDeadLetterResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type RetryDeadLetterResponse =
+  RetryDeadLetterResponses[keyof RetryDeadLetterResponses]

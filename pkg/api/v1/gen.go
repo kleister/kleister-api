@@ -9259,16 +9259,10 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	}
 
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/admin/dead-letters", wrapper.ListDeadLetters)
+		r.Get(options.BaseURL+"/auth/{provider}/request", wrapper.RequestProvider)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/admin/dead-letters/{sequence}", wrapper.DiscardDeadLetter)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/admin/dead-letters/{sequence}/retry", wrapper.RetryDeadLetter)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/auth/login", wrapper.LoginAuth)
+		r.Get(options.BaseURL+"/auth/{provider}/callback", wrapper.CallbackProvider)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/providers", wrapper.ListProviders)
@@ -9277,31 +9271,49 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/auth/redirect", wrapper.RedirectAuth)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/login", wrapper.LoginAuth)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/refresh", wrapper.RefreshAuth)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/verify", wrapper.VerifyAuth)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/{provider}/callback", wrapper.CallbackProvider)
+		r.Get(options.BaseURL+"/profile/self", wrapper.ShowProfile)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/{provider}/request", wrapper.RequestProvider)
+		r.Put(options.BaseURL+"/profile/self", wrapper.UpdateProfile)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/fabric/{fabric_id}/builds", wrapper.DeleteFabricFromBuild)
+		r.Get(options.BaseURL+"/profile/tokens", wrapper.ListProfileTokens)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/fabric/{fabric_id}/builds", wrapper.ListFabricBuilds)
+		r.Post(options.BaseURL+"/profile/tokens", wrapper.CreateProfileToken)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/fabric/{fabric_id}/builds", wrapper.AttachFabricToBuild)
+		r.Delete(options.BaseURL+"/profile/tokens/{token_id}", wrapper.DeleteProfileToken)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/fabric", wrapper.ListFabrics)
+		r.Get(options.BaseURL+"/minecraft", wrapper.ListMinecrafts)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/fabric", wrapper.UpdateFabric)
+		r.Put(options.BaseURL+"/minecraft", wrapper.UpdateMinecraft)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/minecraft/{minecraft_id}/builds", wrapper.DeleteMinecraftFromBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/minecraft/{minecraft_id}/builds", wrapper.ListMinecraftBuilds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/minecraft/{minecraft_id}/builds", wrapper.AttachMinecraftToBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/forge", wrapper.ListForges)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/forge", wrapper.UpdateForge)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/forge/{forge_id}/builds", wrapper.DeleteForgeFromBuild)
@@ -9313,10 +9325,214 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/forge/{forge_id}/builds", wrapper.AttachForgeToBuild)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/forge", wrapper.ListForges)
+		r.Get(options.BaseURL+"/neoforge", wrapper.ListNeoforges)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/forge", wrapper.UpdateForge)
+		r.Put(options.BaseURL+"/neoforge", wrapper.UpdateNeoforge)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/neoforge/{neoforge_id}/builds", wrapper.DeleteNeoforgeFromBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/neoforge/{neoforge_id}/builds", wrapper.ListNeoforgeBuilds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/neoforge/{neoforge_id}/builds", wrapper.AttachNeoforgeToBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/quilt", wrapper.ListQuilts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/quilt", wrapper.UpdateQuilt)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.DeleteQuiltFromBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.ListQuiltBuilds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.AttachQuiltToBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/fabric", wrapper.ListFabrics)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/fabric", wrapper.UpdateFabric)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/fabric/{fabric_id}/builds", wrapper.DeleteFabricFromBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/fabric/{fabric_id}/builds", wrapper.ListFabricBuilds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/fabric/{fabric_id}/builds", wrapper.AttachFabricToBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs", wrapper.ListPacks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/packs", wrapper.CreatePack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/packs/{pack_id}", wrapper.DeletePack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs/{pack_id}", wrapper.ShowPack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/packs/{pack_id}", wrapper.UpdatePack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/packs/{pack_id}/avatar", wrapper.DeletePackAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/packs/{pack_id}/avatar", wrapper.CreatePackAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/packs/{pack_id}/users", wrapper.DeletePackFromUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs/{pack_id}/users", wrapper.ListPackUsers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/packs/{pack_id}/users", wrapper.AttachPackToUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/packs/{pack_id}/users", wrapper.PermitPackUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/packs/{pack_id}/groups", wrapper.DeletePackFromGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs/{pack_id}/groups", wrapper.ListPackGroups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/packs/{pack_id}/groups", wrapper.AttachPackToGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/packs/{pack_id}/groups", wrapper.PermitPackGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs/{pack_id}/builds", wrapper.ListBuilds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/packs/{pack_id}/builds", wrapper.CreateBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/packs/{pack_id}/builds/{build_id}", wrapper.DeleteBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs/{pack_id}/builds/{build_id}", wrapper.ShowBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/packs/{pack_id}/builds/{build_id}", wrapper.UpdateBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/packs/{pack_id}/builds/{build_id}/versions", wrapper.DeleteBuildFromVersion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/packs/{pack_id}/builds/{build_id}/versions", wrapper.ListBuildVersions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/packs/{pack_id}/builds/{build_id}/versions", wrapper.AttachBuildToVersion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods", wrapper.ListMods)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/mods", wrapper.CreateMod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/mods/{mod_id}", wrapper.DeleteMod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods/{mod_id}", wrapper.ShowMod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/mods/{mod_id}", wrapper.UpdateMod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/mods/{mod_id}/avatar", wrapper.DeleteModAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/mods/{mod_id}/avatar", wrapper.CreateModAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/mods/{mod_id}/users", wrapper.DeleteModFromUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods/{mod_id}/users", wrapper.ListModUsers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/mods/{mod_id}/users", wrapper.AttachModToUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/mods/{mod_id}/users", wrapper.PermitModUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/mods/{mod_id}/groups", wrapper.DeleteModFromGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods/{mod_id}/groups", wrapper.ListModGroups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/mods/{mod_id}/groups", wrapper.AttachModToGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/mods/{mod_id}/groups", wrapper.PermitModGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods/{mod_id}/versions", wrapper.ListVersions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/mods/{mod_id}/versions", wrapper.CreateVersion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/mods/{mod_id}/versions/{version_id}", wrapper.DeleteVersion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods/{mod_id}/versions/{version_id}", wrapper.ShowVersion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/mods/{mod_id}/versions/{version_id}", wrapper.UpdateVersion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/mods/{mod_id}/versions/{version_id}/builds", wrapper.DeleteVersionFromBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/mods/{mod_id}/versions/{version_id}/builds", wrapper.ListVersionBuilds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/mods/{mod_id}/versions/{version_id}/builds", wrapper.AttachVersionToBuild)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/groups", wrapper.ListGroups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/groups", wrapper.CreateGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/groups/{group_id}", wrapper.DeleteGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/groups/{group_id}", wrapper.ShowGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/groups/{group_id}", wrapper.UpdateGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/groups/{group_id}/users", wrapper.DeleteGroupFromUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/groups/{group_id}/users", wrapper.ListGroupUsers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/groups/{group_id}/users", wrapper.AttachGroupToUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/groups/{group_id}/users", wrapper.PermitGroupUser)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/groups/{group_id}/mods", wrapper.DeleteGroupFromMod)
@@ -9343,250 +9559,19 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/groups/{group_id}/packs", wrapper.PermitGroupPack)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/groups/{group_id}/users", wrapper.DeleteGroupFromUser)
+		r.Get(options.BaseURL+"/users", wrapper.ListUsers)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/groups/{group_id}/users", wrapper.ListGroupUsers)
+		r.Post(options.BaseURL+"/users", wrapper.CreateUser)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/groups/{group_id}/users", wrapper.AttachGroupToUser)
+		r.Delete(options.BaseURL+"/users/{user_id}", wrapper.DeleteUser)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/groups/{group_id}/users", wrapper.PermitGroupUser)
+		r.Get(options.BaseURL+"/users/{user_id}", wrapper.ShowUser)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/groups/{group_id}", wrapper.DeleteGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/groups/{group_id}", wrapper.ShowGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/groups/{group_id}", wrapper.UpdateGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/groups", wrapper.ListGroups)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/groups", wrapper.CreateGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/minecraft/{minecraft_id}/builds", wrapper.DeleteMinecraftFromBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/minecraft/{minecraft_id}/builds", wrapper.ListMinecraftBuilds)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/minecraft/{minecraft_id}/builds", wrapper.AttachMinecraftToBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/minecraft", wrapper.ListMinecrafts)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/minecraft", wrapper.UpdateMinecraft)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/mods/{mod_id}/avatar", wrapper.DeleteModAvatar)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/mods/{mod_id}/avatar", wrapper.CreateModAvatar)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/mods/{mod_id}/groups", wrapper.DeleteModFromGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods/{mod_id}/groups", wrapper.ListModGroups)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/mods/{mod_id}/groups", wrapper.AttachModToGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/mods/{mod_id}/groups", wrapper.PermitModGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/mods/{mod_id}/users", wrapper.DeleteModFromUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods/{mod_id}/users", wrapper.ListModUsers)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/mods/{mod_id}/users", wrapper.AttachModToUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/mods/{mod_id}/users", wrapper.PermitModUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/mods/{mod_id}/versions/{version_id}/builds", wrapper.DeleteVersionFromBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods/{mod_id}/versions/{version_id}/builds", wrapper.ListVersionBuilds)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/mods/{mod_id}/versions/{version_id}/builds", wrapper.AttachVersionToBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/mods/{mod_id}/versions/{version_id}", wrapper.DeleteVersion)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods/{mod_id}/versions/{version_id}", wrapper.ShowVersion)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/mods/{mod_id}/versions/{version_id}", wrapper.UpdateVersion)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods/{mod_id}/versions", wrapper.ListVersions)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/mods/{mod_id}/versions", wrapper.CreateVersion)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/mods/{mod_id}", wrapper.DeleteMod)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods/{mod_id}", wrapper.ShowMod)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/mods/{mod_id}", wrapper.UpdateMod)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/mods", wrapper.ListMods)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/mods", wrapper.CreateMod)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/neoforge/{neoforge_id}/builds", wrapper.DeleteNeoforgeFromBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/neoforge/{neoforge_id}/builds", wrapper.ListNeoforgeBuilds)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/neoforge/{neoforge_id}/builds", wrapper.AttachNeoforgeToBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/neoforge", wrapper.ListNeoforges)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/neoforge", wrapper.UpdateNeoforge)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/packs/{pack_id}/avatar", wrapper.DeletePackAvatar)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/packs/{pack_id}/avatar", wrapper.CreatePackAvatar)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/packs/{pack_id}/builds/{build_id}/versions", wrapper.DeleteBuildFromVersion)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs/{pack_id}/builds/{build_id}/versions", wrapper.ListBuildVersions)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/packs/{pack_id}/builds/{build_id}/versions", wrapper.AttachBuildToVersion)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/packs/{pack_id}/builds/{build_id}", wrapper.DeleteBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs/{pack_id}/builds/{build_id}", wrapper.ShowBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/packs/{pack_id}/builds/{build_id}", wrapper.UpdateBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs/{pack_id}/builds", wrapper.ListBuilds)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/packs/{pack_id}/builds", wrapper.CreateBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/packs/{pack_id}/groups", wrapper.DeletePackFromGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs/{pack_id}/groups", wrapper.ListPackGroups)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/packs/{pack_id}/groups", wrapper.AttachPackToGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/packs/{pack_id}/groups", wrapper.PermitPackGroup)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/packs/{pack_id}/users", wrapper.DeletePackFromUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs/{pack_id}/users", wrapper.ListPackUsers)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/packs/{pack_id}/users", wrapper.AttachPackToUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/packs/{pack_id}/users", wrapper.PermitPackUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/packs/{pack_id}", wrapper.DeletePack)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs/{pack_id}", wrapper.ShowPack)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/packs/{pack_id}", wrapper.UpdatePack)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/packs", wrapper.ListPacks)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/packs", wrapper.CreatePack)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/profile/self", wrapper.ShowProfile)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/profile/self", wrapper.UpdateProfile)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/profile/tokens", wrapper.ListProfileTokens)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/profile/tokens", wrapper.CreateProfileToken)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/profile/tokens/{token_id}", wrapper.DeleteProfileToken)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.DeleteQuiltFromBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.ListQuiltBuilds)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/quilt/{quilt_id}/builds", wrapper.AttachQuiltToBuild)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/quilt", wrapper.ListQuilts)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/quilt", wrapper.UpdateQuilt)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/service-accounts", wrapper.ListServiceAccounts)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/service-accounts", wrapper.CreateServiceAccount)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.DeleteServiceAccount)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.UpdateServiceAccount)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.ListServiceAccountTokens)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.CreateServiceAccountToken)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}/tokens/{token_id}", wrapper.DeleteServiceAccountToken)
+		r.Put(options.BaseURL+"/users/{user_id}", wrapper.UpdateUser)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/users/{user_id}/groups", wrapper.DeleteUserFromGroup)
@@ -9625,19 +9610,34 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/users/{user_id}/packs", wrapper.PermitUserPack)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/users/{user_id}", wrapper.DeleteUser)
+		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}/tokens/{token_id}", wrapper.DeleteServiceAccountToken)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/users/{user_id}", wrapper.ShowUser)
+		r.Get(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.ListServiceAccountTokens)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/users/{user_id}", wrapper.UpdateUser)
+		r.Post(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.CreateServiceAccountToken)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/users", wrapper.ListUsers)
+		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.DeleteServiceAccount)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/users", wrapper.CreateUser)
+		r.Put(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.UpdateServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/service-accounts", wrapper.ListServiceAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/service-accounts", wrapper.CreateServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/dead-letters", wrapper.ListDeadLetters)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/dead-letters/{sequence}", wrapper.DiscardDeadLetter)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/dead-letters/{sequence}/retry", wrapper.RetryDeadLetter)
 	})
 
 	return r
