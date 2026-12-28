@@ -58,7 +58,7 @@ func newEmbedded(cfg config.Queue) (Broker, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	jobs, err := newDurable(ctx, nc, storage)
+	jobs, err := newDurable(ctx, nc, storage, cfg.DLQMaxAge)
 
 	if err != nil {
 		nc.Close()
@@ -103,6 +103,8 @@ func (e *embedded) Ready(ctx context.Context) error {
 }
 
 func (e *embedded) Close() error {
+	e.close()
+
 	if err := e.nc.Drain(); err != nil {
 		e.nc.Close()
 	}

@@ -133,7 +133,8 @@
     "embedded": {
       "store": "file",
       "path": "storage/queue"
-    }
+    },
+    "dlq_max_age": "720h"
   },
   "ratelimit": {
     "enabled": false,

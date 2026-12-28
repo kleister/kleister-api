@@ -14,6 +14,7 @@ import (
 	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
+	"github.com/kleister/kleister-api/pkg/queue"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/upload"
 	"github.com/stretchr/testify/require"
@@ -102,6 +103,7 @@ func TestRulePathParametersExistInPath(t *testing.T) {
 type authzFixture struct {
 	handler http.Handler
 	checker *authz.MockChecker
+	broker  *queue.MockBroker
 	api     *API
 }
 
@@ -109,7 +111,9 @@ func newAuthzFixture(t *testing.T, root string) *authzFixture {
 	t.Helper()
 
 	dir := t.TempDir()
-	checker := authz.NewMockChecker(gomock.NewController(t))
+	ctrl := gomock.NewController(t)
+	checker := authz.NewMockChecker(ctrl)
+	broker := queue.NewMockBroker(ctrl)
 
 	uploads, err := upload.NewFileUpload(config.Upload{Path: filepath.Join(dir, "uploads"), Perms: "0755"})
 	require.NoError(t, err)
@@ -141,7 +145,7 @@ func newAuthzFixture(t *testing.T, root string) *authzFixture {
 	_, err = storage.Handle().NewInsert().Model(&model.Build{ID: "build1", PackID: "pack1", Name: "One"}).Exec(context.Background())
 	require.NoError(t, err)
 
-	api := New(&config.Config{Server: config.Server{Root: root}}, nil, nil, uploads, storage)
+	api := New(&config.Config{Server: config.Server{Root: root}}, nil, nil, uploads, storage, broker)
 
 	users := map[string]*model.User{
 		"admin": {ID: "u1", Username: "admin", Admin: true},
@@ -169,7 +173,7 @@ func newAuthzFixture(t *testing.T, root string) *authzFixture {
 		})
 	})
 
-	return &authzFixture{handler: mux, checker: checker, api: api}
+	return &authzFixture{handler: mux, checker: checker, broker: broker, api: api}
 }
 
 func TestAuthorizeAnswers(t *testing.T) {

@@ -127,6 +127,7 @@ queue:
   embedded:
     store: file # file|memory
     path: /var/lib/kleister/queue
+  dlq_max_age: 720h
 
 ratelimit:
   enabled: false

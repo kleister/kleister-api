@@ -245,6 +245,8 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		}
 	}
 
+	registry.Registry.MustRegister(queue.NewCollector(registry.Namespace, broker))
+
 	gr := run.Group{}
 	setupReload(registry, &gr)
 
@@ -257,6 +259,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 				identity,
 				uploads,
 				storage,
+				broker,
 			),
 			ReadTimeout:  5 * time.Second,
 			WriteTimeout: 10 * time.Second,

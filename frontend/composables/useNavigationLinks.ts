@@ -1,4 +1,11 @@
-import { Blocks, Group, LayoutDashboard, Package, Users } from '@lucide/vue'
+import {
+  Blocks,
+  Group,
+  LayoutDashboard,
+  Mailbox,
+  Package,
+  Users,
+} from '@lucide/vue'
 import { computed } from 'vue'
 
 export function useNavigationLinks() {
@@ -31,6 +38,11 @@ export function useNavigationLinks() {
           name: 'Groups',
           url: `/groups`,
           icon: Group,
+        },
+        {
+          name: 'Dead letters',
+          url: `/admin/dead-letters`,
+          icon: Mailbox,
         },
       ],
     }

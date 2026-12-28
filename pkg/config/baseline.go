@@ -1,5 +1,7 @@
 package config
 
+import "time"
+
 // Values accepted by the enumerated keys of the shared platform baseline.
 const (
 	AuthModeEmbedded = "embedded"
@@ -124,6 +126,9 @@ type Queue struct {
 	TLS TLS `mapstructure:"tls"`
 	// Settings of the embedded queue.
 	Embedded QueueEmbedded `mapstructure:"embedded"`
+	// How long the dead letter queue keeps a job that failed for good, as a
+	// duration like 720h.
+	DLQMaxAge time.Duration `mapstructure:"dlq_max_age"`
 }
 
 // RateClass defines the token bucket of one rate limit class.

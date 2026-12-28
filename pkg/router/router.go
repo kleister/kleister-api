@@ -21,6 +21,7 @@ import (
 	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/middleware/header"
+	"github.com/kleister/kleister-api/pkg/queue"
 	"github.com/kleister/kleister-api/pkg/scim"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/tracing"
@@ -35,6 +36,7 @@ func Server(
 	identity *authn.Authn,
 	uploads upload.Upload,
 	storage *store.Store,
+	broker queue.Broker,
 ) *chi.Mux {
 	mux := chi.NewRouter()
 
@@ -158,6 +160,7 @@ func Server(
 				identity,
 				uploads,
 				storage,
+				broker,
 			)
 
 			v1.HandlerWithOptions(apiv1, v1.ChiServerOptions{

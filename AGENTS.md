@@ -337,7 +337,7 @@ pkg/
   jobs/             Periodic background jobs on the durable queue
   command/          Cobra sub-command implementations (including `user` for local user CRUD)
   config/           Configuration structs (mapped from env / file)
-  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream)
+  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream) and its dead letter queue (`JOBS_DLQ`, `server dlq`)
   frontend/         Embeds the compiled frontend assets into the binary
   handler/          HTTP handler wiring
   identicon/        Avatar generation helpers
@@ -563,7 +563,9 @@ watchdog) is a `jobs.Job` of `pkg/jobs`, registered in the start command and car
 queue (`Broker.Enqueue` and `Broker.Work`, JetStream): every replica asks for a job when it is due,
 the queue keeps one per period and one replica works it. A job is idempotent. Do not add tickers to
 `pkg/command`. Work that belongs to the domain, like the execution of a job by a runner in gexec, is
-not a background job.
+not a background job. A job that fails on its last delivery or returns `queue.Permanent(err)` moves to the
+dead letter queue instead of being dropped; admins retry or discard it (`GET /admin/dead-letters`, the
+web UI, `server dlq`).
 
 **Adding a key** (all of it, in one change): the field in `pkg/config` (with a
 doc comment, which becomes the description in the schema, a
@@ -589,7 +591,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | `database` | `KLEISTER_API_DATABASE_*` | Driver, host, credentials (SQLite by default) |
 | `auth` | `KLEISTER_API_AUTH_*` | `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `KLEISTER_API_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
-| `queue` | `KLEISTER_API_QUEUE_*` | `driver` embedded or nats; `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
+| `queue` | `KLEISTER_API_QUEUE_*` | `driver` embedded or nats; `dlq_max_age` (default `720h`, how long dead letters are kept); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `KLEISTER_API_UPLOAD_*` | File storage (`file` or `s3`) |
 | `ratelimit` | `KLEISTER_API_RATELIMIT_*` | Optional rate limiting (`memory` or `redis`) |
 | `scim` | `KLEISTER_API_SCIM_*` | SCIM provisioning |

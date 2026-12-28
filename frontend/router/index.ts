@@ -48,6 +48,12 @@ const routes = [
     meta: { auth: true, admin: true },
   },
   {
+    name: 'dead-letters',
+    path: '/admin/dead-letters',
+    component: () => import('../feature/dead-letters/views/DeadLetters.vue'),
+    meta: { auth: true, admin: true },
+  },
+  {
     name: 'packs',
     path: '/packs',
     component: () => import('../feature/packs/views/Packs.vue'),

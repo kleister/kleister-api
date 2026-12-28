@@ -19,10 +19,12 @@ describe('useNavigationLinks', () => {
     expect(links.value.admin.map((entry) => entry.name)).toEqual([
       'Users',
       'Groups',
+      'Dead letters',
     ])
     expect(links.value.admin.map((entry) => entry.url)).toEqual([
       '/users',
       '/groups',
+      '/admin/dead-letters',
     ])
   })
 })

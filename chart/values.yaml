@@ -459,6 +459,9 @@ config:
     # -- (string) Address of an external queue (nats)
     address: ~
 
+    # -- (string) How long the dead letter queue keeps a job that failed for good
+    dlq_max_age: 720h
+
     # -- (string) Username of an external queue
     username: ~
 

@@ -7,6 +7,7 @@ import (
 
 var queueTexts = map[string]string{
 	"queue.address":         "Address of an external queue",
+	"queue.dlq_max_age":     "How long the dead letter queue keeps a job that failed for good",
 	"queue.driver":          "Queue driver, embedded or nats",
 	"queue.embedded.path":   "Directory of the embedded queue state",
 	"queue.embedded.store":  "Store of the embedded queue, file or memory",

@@ -3,6 +3,7 @@ package config
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -103,4 +104,12 @@ func TestValidateConnectors(t *testing.T) {
 	problems := strings.Join(validateConnectors([]AuthDexConnector{{Type: "github", ID: "a"}, {Type: "ldap", ID: "a"}, {ID: "c"}}), ";")
 	assert.Contains(t, problems, "not unique")
 	assert.Contains(t, problems, "type is required")
+}
+
+func TestValidateDLQMaxAge(t *testing.T) {
+	cfg := valid(t)
+	require.Equal(t, 720*time.Hour, cfg.Queue.DLQMaxAge)
+
+	cfg.Queue.DLQMaxAge = 0
+	require.ErrorContains(t, cfg.Validate(), "queue.dlq_max_age")
 }

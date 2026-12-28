@@ -945,6 +945,13 @@
             "null"
           ]
         },
+        "dlq_max_age": {
+          "description": "How long the dead letter queue keeps a job that failed for good, as a\nduration like 720h.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "driver": {
           "description": "Queue driver: embedded or nats.",
           "enum": [

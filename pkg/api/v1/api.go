@@ -20,6 +20,7 @@ import (
 	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
+	"github.com/kleister/kleister-api/pkg/queue"
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/upload"
@@ -46,6 +47,7 @@ func New(
 	identity *authn.Authn,
 	uploads upload.Upload,
 	storage *store.Store,
+	broker queue.Broker,
 ) *API {
 	routes, err := Routes()
 
@@ -64,6 +66,7 @@ func New(
 		identity:   identity,
 		uploads:    uploads,
 		storage:    storage,
+		broker:     broker,
 		authorizer: newAuthorizer(routes),
 		base:       path.Join("/", cfg.Server.Root, "api", "v1"),
 	}
@@ -76,6 +79,7 @@ type API struct {
 	identity *authn.Authn
 	uploads  upload.Upload
 	storage  *store.Store
+	broker   queue.Broker
 
 	authorizer *authorizer
 	base       string

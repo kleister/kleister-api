@@ -912,6 +912,10 @@
               ],
               "description": "Address of an external queue (nats)"
             },
+            "dlq_max_age": {
+              "type": "string",
+              "description": "How long the dead letter queue keeps a job that failed for good"
+            },
             "username": {
               "type": [
                 "string",

@@ -67,6 +67,8 @@ func Defaults() *Config {
 	c.Queue = Queue{
 		Driver:   QueueDriverEmbedded,
 		Embedded: QueueEmbedded{Path: "storage/queue", Store: QueueStoreFile},
+
+		DLQMaxAge: 720 * time.Hour,
 	}
 
 	c.RateLimit.Driver = RateLimitDriverMemory

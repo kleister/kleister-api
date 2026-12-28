@@ -32,6 +32,22 @@ type Broker interface {
 	// returned function stops it. A failing handler gets the job again later.
 	Work(ctx context.Context, name string, handler Handler) (stop func() error, err error)
 
+	// DeadLetters lists the jobs that failed for good, oldest first: those
+	// after the cursor sequence (0 starts at the beginning), at most limit.
+	// The second result is the cursor of the next page, 0 for the last one.
+	DeadLetters(ctx context.Context, limit int, cursor uint64) ([]DeadLetter, uint64, error)
+
+	// RetryDead enqueues a dead letter as a new job and removes it. A
+	// sequence that is not there answers ErrDeadNotFound.
+	RetryDead(ctx context.Context, seq uint64) error
+
+	// DiscardDead removes a dead letter without working it again. A sequence
+	// that is not there answers ErrDeadNotFound.
+	DiscardDead(ctx context.Context, seq uint64) error
+
+	// CountDead returns the number of dead letters.
+	CountDead(ctx context.Context) (uint64, error)
+
 	// Ready reports whether the broker is ready to serve requests.
 	Ready(ctx context.Context) error
 

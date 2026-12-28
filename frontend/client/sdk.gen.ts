@@ -162,12 +162,18 @@ import type {
   DeleteVersionFromBuildErrors,
   DeleteVersionFromBuildResponses,
   DeleteVersionResponses,
+  DiscardDeadLetterData,
+  DiscardDeadLetterErrors,
+  DiscardDeadLetterResponses,
   ListBuildsData,
   ListBuildsErrors,
   ListBuildsResponses,
   ListBuildVersionsData,
   ListBuildVersionsErrors,
   ListBuildVersionsResponses,
+  ListDeadLettersData,
+  ListDeadLettersErrors,
+  ListDeadLettersResponses,
   ListFabricBuildsData,
   ListFabricBuildsErrors,
   ListFabricBuildsResponses,
@@ -289,6 +295,9 @@ import type {
   RefreshAuthResponses,
   RequestProviderData,
   RequestProviderErrors,
+  RetryDeadLetterData,
+  RetryDeadLetterErrors,
+  RetryDeadLetterResponses,
   ShowBuildData,
   ShowBuildErrors,
   ShowBuildResponses,
@@ -371,6 +380,78 @@ export type Options<
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta
 }
+
+/**
+ * Fetch all jobs of the dead letter queue
+ */
+export const listDeadLetters = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDeadLettersData, ThrowOnError>
+): RequestResult<
+  ListDeadLettersResponses,
+  ListDeadLettersErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListDeadLettersResponses,
+    ListDeadLettersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/admin/dead-letters',
+    ...options,
+  })
+
+/**
+ * Discard a job of the dead letter queue
+ */
+export const discardDeadLetter = <ThrowOnError extends boolean = false>(
+  options: Options<DiscardDeadLetterData, ThrowOnError>
+): RequestResult<
+  DiscardDeadLetterResponses,
+  DiscardDeadLetterErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DiscardDeadLetterResponses,
+    DiscardDeadLetterErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/admin/dead-letters/{sequence}',
+    ...options,
+  })
+
+/**
+ * Enqueue a job of the dead letter queue again
+ */
+export const retryDeadLetter = <ThrowOnError extends boolean = false>(
+  options: Options<RetryDeadLetterData, ThrowOnError>
+): RequestResult<
+  RetryDeadLetterResponses,
+  RetryDeadLetterErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryDeadLetterResponses,
+    RetryDeadLetterErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'basic', type: 'http' },
+    ],
+    url: '/admin/dead-letters/{sequence}/retry',
+    ...options,
+  })
 
 /**
  * Authenticate an user by credentials
