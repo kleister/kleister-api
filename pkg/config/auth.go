@@ -221,7 +221,7 @@ func (c *Config) MergeAuthFile() error {
 		if strings.HasPrefix(raw, "file://") || strings.HasPrefix(raw, "base64://") {
 			var content string
 
-			if content, err = Value(raw); err != nil {
+			if content, err = value(raw); err != nil {
 				return fmt.Errorf("auth.config: %w", err)
 			}
 
@@ -264,7 +264,7 @@ func (c *Config) resolveAuth() error {
 			"client_id":     &p.ClientID,
 			"client_secret": &p.ClientSecret,
 		} {
-			resolved, err := Value(*ref)
+			resolved, err := value(*ref)
 
 			if err != nil {
 				errs = append(errs, fmt.Sprintf("auth.providers[%d].%s: %v", i, name, err))
@@ -298,7 +298,7 @@ func resolveMap(m map[string]any, prefix string, errs *[]string) {
 func resolveAny(val any, key string, errs *[]string) any {
 	switch typed := val.(type) {
 	case string:
-		resolved, err := Value(typed)
+		resolved, err := value(typed)
 
 		if err != nil {
 			*errs = append(*errs, fmt.Sprintf("%s: %v", key, err))

@@ -257,17 +257,7 @@ func dbDemoAction(ccmd *cobra.Command, _ []string) {
 // seedDemo ensures the configured admin exists and bootstraps the demo data
 // on its behalf, leaving existing demo data untouched.
 func seedDemo(ctx context.Context, storage *store.Store) error {
-	username, err := config.Value(cfg.Admin.Username)
-
-	if err != nil {
-		return err
-	}
-
-	email, err := config.Value(cfg.Admin.Email)
-
-	if err != nil {
-		return err
-	}
+	username, email := cfg.Admin.Username, cfg.Admin.Email
 
 	admin, err := storage.Users.Show(ctx, username)
 

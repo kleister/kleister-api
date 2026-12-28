@@ -28,23 +28,7 @@ func dexHandler(embedded *dex.Embedded) http.Handler {
 // never stores it. Without a password the admin has no local login, there is
 // no default one.
 func bootstrapAdmin(ctx context.Context, cfg *config.Config, storage *store.Store, embedded *dex.Embedded) error {
-	username, err := config.Value(cfg.Admin.Username)
-
-	if err != nil {
-		return fmt.Errorf("failed to parse admin username secret: %w", err)
-	}
-
-	password, err := config.Value(cfg.Admin.Password)
-
-	if err != nil {
-		return fmt.Errorf("failed to parse admin password secret: %w", err)
-	}
-
-	email, err := config.Value(cfg.Admin.Email)
-
-	if err != nil {
-		return fmt.Errorf("failed to parse admin email secret: %w", err)
-	}
+	username, password, email := cfg.Admin.Username, cfg.Admin.Password, cfg.Admin.Email
 
 	if err := storage.Admin(username, email); err != nil {
 		return err

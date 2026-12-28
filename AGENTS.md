@@ -762,8 +762,10 @@ Compose files in `hack/compose/`:
 3. **Handlers** (`pkg/handler/`): thin HTTP glue that calls the store and
    returns JSON. Input validation via `pkg/validate/` using ozzo-validation.
 
-4. **Config secrets**: never hardcode secrets. Use `config.Value()` which
-   handles `file://` and `base64://` prefixes transparently.
+4. **Config secrets**: never hardcode secrets. A setting that holds one carries
+   `secret:"true"`; `config.ResolveSecrets` resolves its `file://` and
+   `base64://` references once at start and on reload. Code that uses a config
+   reads the plain value and never resolves at the use site.
 
 5. **Mock files**: generated mocks are always in files named `mock.go`.
    Regenerate with `task be:generate`.

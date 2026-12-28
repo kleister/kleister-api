@@ -61,24 +61,12 @@ func (u *S3Upload) Prepare() (Upload, error) {
 	}
 
 	if u.access != "" && u.secret != "" {
-		access, err := config.Value(u.access)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to parse access key: %w", err)
-		}
-
-		secret, err := config.Value(u.secret)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to parse secret key: %w", err)
-		}
-
 		globalOpts = append(
 			globalOpts,
 			awsconfig.WithCredentialsProvider(
 				credentials.NewStaticCredentialsProvider(
-					access,
-					secret,
+					u.access,
+					u.secret,
 					"",
 				),
 			),
