@@ -13,21 +13,18 @@ import (
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/render"
 	"github.com/kleister/kleister-api/pkg/authz"
 	"github.com/kleister/kleister-api/pkg/metrics"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/render"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 // ExtensionAuthz is the name of the OpenAPI operation extension that carries
 // the authorization rule of an operation.
 const ExtensionAuthz = "x-authz"
-
-// PlatformObject is the object of the rules that only platform admins pass.
-const PlatformObject = "platform:kleister"
 
 var (
 	// ErrNoAuthz is returned for an operation without an x-authz rule.
@@ -146,9 +143,6 @@ type Operation struct {
 	Params []string
 }
 
-// mutatingReads are operations that change state although they are GETs.
-var mutatingReads = map[string]bool{}
-
 // readOnly reports whether the operation only reads, which is what a token
 // with the read scope may do.
 func (o *Operation) readOnly() bool {
@@ -193,19 +187,24 @@ func (o Operations) Sorted() []*Operation {
 // exist without an authorization decision.
 func LoadOperations(spec *openapi3.T) (Operations, error) {
 	result := Operations{}
+	problems := []error{}
 
 	for route, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
 			raw, ok := op.Extensions[ExtensionAuthz]
 
 			if !ok {
-				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrNoAuthz)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrNoAuthz))
+
+				continue
 			}
 
 			encoded, err := json.Marshal(raw)
 
 			if err != nil {
-				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrInvalidAuthz)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrInvalidAuthz))
+
+				continue
 			}
 
 			// A raw message of the loader is already json, anything else
@@ -217,15 +216,21 @@ func LoadOperations(spec *openapi3.T) (Operations, error) {
 			rule := Rule{}
 
 			if err := json.Unmarshal(encoded, &rule); err != nil {
-				return nil, fmt.Errorf("%s %s (%s): %w: %v", method, route, op.OperationID, ErrInvalidAuthz, err)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w: %v", method, route, op.OperationID, ErrInvalidAuthz, err))
+
+				continue
 			}
 
 			if err := rule.validate(); err != nil {
-				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, err)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, err))
+
+				continue
 			}
 
-			if err := strictRule(op, route, encoded, rule); err != nil {
-				return nil, err
+			if err := strictRule(op, method, route, encoded, rule); err != nil {
+				problems = append(problems, err)
+
+				continue
 			}
 
 			params := []string{}
@@ -246,12 +251,23 @@ func LoadOperations(spec *openapi3.T) (Operations, error) {
 		}
 	}
 
+	if len(problems) > 0 {
+		sort.Slice(problems, func(i, j int) bool { return problems[i].Error() < problems[j].Error() })
+
+		return nil, errors.Join(problems...)
+	}
+
 	return result, nil
 }
 
 // Loader puts the records of the path parameters of an operation into the
 // context. It returns the status and message to answer with on failure.
 type Loader func(ctx context.Context, r *http.Request, op *Operation) (context.Context, int, string)
+
+// Identify returns the id the relationship tuples use for the record of the
+// given type that the loader put into the context. A path may name a record by
+// a slug, the tuples always hold the id. The fallback is the value of the path.
+type Identify func(ctx context.Context, kind, fallback string) string
 
 // Authorizer enforces the x-authz rules of the contract on the request.
 type Authorizer struct {
@@ -262,11 +278,6 @@ type Authorizer struct {
 	base       string
 	failures   *prometheus.CounterVec
 }
-
-// Identify returns the id the relationship tuples use for the record of the
-// given type that the loader put into the context. A path may name a record by
-// a slug, the tuples always hold the id. The fallback is the value of the path.
-type Identify func(ctx context.Context, kind, fallback string) string
 
 // NewAuthorizer builds the authorization middleware for the operations. Base
 // is the prefix the contract is mounted below, loader and identify may be nil.
@@ -393,8 +404,8 @@ func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 			}
 		}
 
-		// Platform admin rules do not look at records, a stranger learns
-		// nothing about their existence.
+		// Platform rules do not look at records, a stranger learns nothing
+		// about their existence.
 		if op.Rule.Object == PlatformObject && !principal.Admin {
 			z.respond(w, r, http.StatusForbidden, "Only admins can access this resource")
 

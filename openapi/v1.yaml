@@ -2760,11 +2760,11 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
-      description: "A klt_ access token or an OpenID Connect token of the configured issuer in the X-API-Key header. The two are told apart by the klt_ prefix."
+      description: "An access token of a user or service account (starts with klt_) or the access token of the identity provider (OpenID Connect), never a password"
     Bearer:
       type: http
       scheme: bearer
-      description: "A klt_ access token or an OpenID Connect token of the configured issuer as Authorization: Bearer. The two are told apart by the klt_ prefix."
+      description: "An access token of a user or service account (starts with klt_) or the access token of the identity provider (OpenID Connect), never a password"
 
   parameters:
     SearchQueryParam:

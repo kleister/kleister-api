@@ -476,3 +476,29 @@ func TestListingAnswersUnavailableWhenTheBackendFails(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, res.Code)
 	require.Equal(t, float64(1), testutil.ToFloat64(failures.WithLabelValues("list")))
 }
+
+// Every problem of the contract is listed at once, not only the first.
+func TestAllProblemsOfTheContractAreListed(t *testing.T) {
+	spec, err := GetSpec()
+	require.NoError(t, err)
+
+	names := []string{}
+
+	for _, item := range spec.Paths.Map() {
+		for _, operation := range item.Operations() {
+			if len(names) == 2 {
+				break
+			}
+
+			delete(operation.Extensions, "x-authz")
+			names = append(names, operation.OperationID)
+		}
+	}
+
+	_, err = LoadOperations(spec)
+	require.Len(t, names, 2)
+
+	for _, name := range names {
+		require.ErrorContains(t, err, name)
+	}
+}

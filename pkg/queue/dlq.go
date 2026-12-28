@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -74,8 +75,14 @@ type DeadLetter struct {
 	Size int
 }
 
-// shorten makes an error text fit for a header: one line, bounded.
+// secretPattern matches what must never be kept in a dead letter: access
+// tokens and values that follow words like token or password.
+var secretPattern = regexp.MustCompile(`(?i)(klt_[a-z0-9_]+|(?:token|password|secret|authorization|bearer)["']?\s*[=:]?\s*\S+)`)
+
+// shorten makes an error text fit for a header: one line, bounded, without
+// anything that looks like a credential.
 func shorten(text string) string {
+	text = secretPattern.ReplaceAllString(text, "[redacted]")
 	text = strings.Join(strings.Fields(text), " ")
 
 	if len(text) > maxErrorLength {

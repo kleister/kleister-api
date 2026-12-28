@@ -7,8 +7,25 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
 )
+
+// PlatformObject is the object of the rules that only platform admins pass.
+const PlatformObject = "platform:kleister"
+
+// ruleObjectTypes are the record types a rule may name and their relations,
+// the types of the authorization model.
+var ruleObjectTypes = map[string][]string{
+	"pack":    {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+	"mod":     {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+	"build":   {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+	"version": {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+	"group":   {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+}
+
+// mutatingReads are operations that change state although they are GETs.
+var mutatingReads = map[string]bool{}
 
 // recordID returns the id of the loaded record of the given type, or the one
 // of the path when it is none.
@@ -117,6 +134,12 @@ var resources = []struct {
 	}},
 	{"user_id", "user", store.ErrUserNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
 		record, err := a.storage.Users.Show(ctx, id)
+
+		// User routes address people only, service accounts are reached
+		// through their own routes and a user route answers 404 for them.
+		if err == nil && record.Kind == model.UserKindService {
+			return ctx, store.ErrUserNotFound
+		}
 
 		return context.WithValue(ctx, userContext, record), err
 	}},

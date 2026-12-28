@@ -373,6 +373,16 @@ func TestServiceAccountFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "deploy", listed["username"])
 
+	// A user route only addresses people, a service account id is unknown there.
+	rec, _ = s.do(t, call{method: http.MethodGet, path: "/users/" + id, session: "admin"})
+	require.Equal(t, http.StatusNotFound, rec.Code)
+
+	rec, _ = s.do(t, call{method: http.MethodGet, path: "/users/deploy", session: "admin"})
+	require.Equal(t, http.StatusNotFound, rec.Code)
+
+	rec, _ = s.do(t, call{method: http.MethodGet, path: "/users/" + s.human.ID, session: "admin"})
+	require.Equal(t, http.StatusOK, rec.Code)
+
 	// Deactivating revokes access at once.
 	rec, _ = s.do(t, call{method: http.MethodPut, path: "/service-accounts/" + id, session: "admin", body: map[string]any{"active": false}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

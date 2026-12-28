@@ -434,3 +434,13 @@ func TestMetricsCountTheDeadLetters(t *testing.T) {
 	require.Equal(t, 1.0, values["kleister_test_job_dead_letters"])
 	require.Equal(t, 1.0, values["kleister_test_job_dead_letters_total/counted"])
 }
+
+func TestErrorTextOfADeadLetterLosesCredentials(t *testing.T) {
+	text := shorten("boom with token=hunter2 and klt_pat_abcdef123456 inside password=hunter3\nsecond line")
+
+	require.NotContains(t, text, "hunter2")
+	require.NotContains(t, text, "hunter3")
+	require.NotContains(t, text, "klt_pat_abcdef123456")
+	require.Contains(t, text, "boom")
+	require.NotContains(t, text, "\n")
+}
