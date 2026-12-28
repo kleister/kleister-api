@@ -486,6 +486,16 @@ Providers are configured inline (`auth.providers`) or in the optional file of `a
 - To add a migration: create a new `YYYYMMDDHHMMSS_description.go` file in
   `pkg/migrations/` and register it in `migrations.go`.
 - Models live in `pkg/model/` as bun-tagged structs.
+- The embedded Dex stores in this same database, in the table `dex_objects`
+  (migration `20261228110000_create_dex_objects.go`), through
+  `pkg/authn/dex/store`, our implementation of Dex's whole `storage.Storage`
+  interface on bun. It needs no CGO and no driver of its own, and the binaries
+  never contain `mattn/go-sqlite3` or Dex's SQL storages (a test checks the
+  dependencies with and without CGO). A Renovate update of Dex that changes the
+  `Storage` interface fails the build on purpose; add the new method, then run
+  Dex's conformance suite on SQLite (always), PostgreSQL and MariaDB
+  (`mise run test:container up postgres mariadb`, export the printed settings,
+  `go test ./pkg/authn/dex/store`). Never import `dex/storage/sql` or `ent`.
 
 ---
 

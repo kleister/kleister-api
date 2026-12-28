@@ -161,10 +161,17 @@ sidecar or child process.
   connector definitions (`auth.dex.connectors`), are translated into Dex's
   `server.Config`; the whole connector catalogue is available without Kleister
   code. Secrets accept `file://` and `base64://`.
-- **Storage:** Dex's SQL storage on the **same database** as Kleister (own
-  tables and migrations, independent of `pkg/migrations`); `auth.dex.storage.*`
-  points it elsewhere. Signing keys rotate and are shared across replicas
-  through that storage, so it is safe with several replicas except on SQLite.
+- **Storage:** Dex keeps clients, refresh tokens, sessions and signing keys in
+  the **same database** as Kleister, always. `pkg/authn/dex/store` implements
+  Dex's whole `storage.Storage` interface on bun for SQLite, PostgreSQL and
+  MariaDB, on one table `dex_objects` (kind, id, JSON data, expiry, version)
+  that a normal migration creates. It needs no driver of its own and no CGO, so
+  the static `CGO_ENABLED=0` binary supports every database. Updates compare a
+  version and run again when they lost against a concurrent one. Signing keys
+  rotate and are shared across replicas through that table. Dex's conformance
+  suite (`storage/conformance`) runs against the store on SQLite, PostgreSQL
+  and MariaDB; a Dex update that changes the `Storage` interface breaks the
+  build on purpose and the suite must pass again before it is merged.
 - **Bootstrap:** with no connector configured, a static password connector
   (`auth.dex.static_users`) runs **only** with `auth.dex.development: true` or when
   explicitly enabled, with a loud warning. Production configures a real
@@ -454,7 +461,7 @@ Rules:
 - **Replica safety.** The server refuses to start, with one message per
   problem, when it is configured for more than one replica **and** uses a
   single-node component: `database.driver=sqlite3`, embedded OpenFGA on SQLite,
-  SQLite as `auth.dex.storage`, `queue.driver=embedded`; `upload.driver=file` on a
+  `queue.driver=embedded`; `upload.driver=file` on a
   non-shared volume is a warning (it cannot be detected). The chart sets
   `server.replicas` (`KLEISTER_API_SERVER_REPLICAS`) because the replica count
   is not visible to the process.
@@ -783,6 +790,7 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |
 | 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |
 | 2026-12-28 | Periodic background work (the cleanup of expired tokens) runs as jobs of `pkg/jobs` on the durable JetStream queue with one enqueue id per period, so several replicas work it once; the commands have no tickers. Tracing (`pkg/tracing`, `tracing.endpoint`, `tracing.sample_ratio`) is part of the baseline. Redis is no queue driver, it stays for rate limiting only. `/readyz` reports each dependency and always answers 200, `<namespace>_dependency_up` exposes them as metrics. |
+| 2026-12-28 | The embedded Dex always stores in the main database through `pkg/authn/dex/store`, our own implementation of Dex's `storage.Storage` on bun (SQLite, PostgreSQL, MariaDB) on the table `dex_objects`, so no Dex SQL storage, no `mattn/go-sqlite3` and no CGO are involved. The keys `auth.dex.storage.*` are gone. Dex's conformance suite must pass against it on all three databases; a Dex update that changes the `Storage` interface fails the build on purpose. |
 | 2026-12-25 | Bootstrap admin is a local Dex user from `admin.*` with `admin.password_policy` (`initial`, `enforce`); local users are managed with the `kleister-api user` subcommand. |
 | 2026-12-24 | CLI and SDKs live in their own repositories, generated from the published OpenAPI document. |
 | 2026-12-24 | Rate limiting is optional and off by default. |

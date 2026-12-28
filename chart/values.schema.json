@@ -699,56 +699,6 @@
                   "type": "array",
                   "description": "Read-only users seeded into Dex, each with id, username, email and a bcrypt hash, for development only"
                 },
-                "storage": {
-                  "type": "object",
-                  "properties": {
-                    "driver": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Storage driver of Dex"
-                    },
-                    "address": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Storage address of Dex"
-                    },
-                    "port": {
-                      "type": [
-                        "string",
-                        "number",
-                        "null"
-                      ],
-                      "description": "Storage port of Dex"
-                    },
-                    "name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Storage name or path of Dex"
-                    },
-                    "username": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Storage username of Dex"
-                    },
-                    "options": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "description": "Additional storage options of Dex"
-                    }
-                  },
-                  "additionalProperties": false,
-                  "description": "Storage of Dex, an empty driver uses the main database"
-                },
                 "expiry": {
                   "type": "object",
                   "properties": {

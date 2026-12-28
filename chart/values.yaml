@@ -370,26 +370,6 @@ config:
       # bcrypt hash, for development only
       static_users: []
 
-      # -- (object) Storage of Dex, an empty driver uses the main database
-      storage:
-        # -- (string) Storage driver of Dex
-        driver: ~
-
-        # -- (string) Storage address of Dex
-        address: ~
-
-        # -- (string) Storage port of Dex
-        port: ~
-
-        # -- (string) Storage name or path of Dex
-        name: ~
-
-        # -- (string) Storage username of Dex
-        username: ~
-
-        # -- (object) Additional storage options of Dex
-        options: {}
-
       # -- (object) Lifetime of the sessions of the embedded Dex, ignored with auth.mode=external
       expiry:
         # -- (string) Lifetime of an ID token, the web interface renews it

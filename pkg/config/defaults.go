@@ -61,7 +61,6 @@ func Defaults() *Config {
 				RefreshIdle:     7 * 24 * time.Hour,
 				RefreshAbsolute: 30 * 24 * time.Hour,
 			},
-			Storage: AuthDexStorage{Options: map[string]string{}},
 		},
 	}
 

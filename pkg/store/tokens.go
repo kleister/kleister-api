@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"time"
 
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/validate"
-	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 
 var (

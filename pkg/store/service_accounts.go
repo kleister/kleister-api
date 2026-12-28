@@ -86,7 +86,6 @@ func (s *Users) CreateServiceAccount(ctx context.Context, username, fullname str
 		return nil, err
 	}
 
-
 	return s.ShowServiceAccount(ctx, record.ID)
 }
 
@@ -107,7 +106,6 @@ func (s *Users) UpdateServiceAccount(ctx context.Context, record *model.User) (*
 		Exec(ctx); err != nil {
 		return nil, err
 	}
-
 
 	return s.ShowServiceAccount(ctx, record.ID)
 }

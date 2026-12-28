@@ -125,8 +125,6 @@ type AuthToken struct {
 type AuthDex struct {
 	// Upstream logins of the embedded Dex.
 	Connectors []AuthDexConnector `mapstructure:"connectors"`
-	// Where Dex keeps its state.
-	Storage AuthDexStorage `mapstructure:"storage"`
 	// Read-only users seeded for development.
 	StaticUsers []AuthDexUser `mapstructure:"static_users"`
 	// Offer local users through the password connector of Dex.
@@ -148,25 +146,6 @@ type AuthDexExpiry struct {
 	RefreshIdle time.Duration `mapstructure:"refresh_idle"`
 	// A refresh token ends the session at the latest after this long, however often it is used. Ignored with auth.mode external.
 	RefreshAbsolute time.Duration `mapstructure:"refresh_absolute"`
-}
-
-// AuthDexStorage defines where Dex keeps its state, empty driver uses the
-// main database.
-type AuthDexStorage struct {
-	// Storage driver of Dex, empty uses the main database.
-	Driver string `mapstructure:"driver"`
-	// Storage host of Dex.
-	Address string `mapstructure:"address"`
-	// Storage port of Dex.
-	Port string `mapstructure:"port"`
-	// Storage user of Dex.
-	Username string `mapstructure:"username"`
-	// Storage password of Dex.
-	Password string `mapstructure:"password" secret:"true"`
-	// Storage name of Dex.
-	Name string `mapstructure:"name"`
-	// Additional storage options as key and value.
-	Options map[string]string `mapstructure:"options"`
 }
 
 // AuthDexUser defines a read-only user seeded from the config, for

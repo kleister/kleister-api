@@ -36,14 +36,6 @@ auth:
   providers: ~
   dex:
     connectors: ~
-    storage:
-      driver: ~
-      address: ~
-      port: ~
-      username: ~
-      password: ~
-      name: ~
-      options: ~
     static_users: ~
     local_users: true
     development: false

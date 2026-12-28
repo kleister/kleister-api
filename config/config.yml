@@ -67,22 +67,6 @@ auth:
   dex:
     # Upstream logins of the embedded Dex.
     connectors: ~
-    # Where Dex keeps its state.
-    storage:
-      # Storage driver of Dex, empty uses the main database.
-      driver: ~
-      # Storage host of Dex.
-      address: ~
-      # Storage port of Dex.
-      port: ~
-      # Storage user of Dex.
-      username: ~
-      # Storage password of Dex.
-      password: ~
-      # Storage name of Dex.
-      name: ~
-      # Additional storage options as key and value.
-      options: ~
     # Read-only users seeded for development.
     static_users: ~
     # Offer local users through the password connector of Dex.

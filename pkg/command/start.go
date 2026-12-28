@@ -85,29 +85,6 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		common.Fail(err, "Failed to setup identity")
 	}
 
-	var (
-		embedded     *dex.Embedded
-		issuerClient *http.Client
-	)
-
-	if cfg.Auth.Mode == config.AuthModeEmbedded {
-		embedded, err = dex.New(ctx, cfg, cfg.Database, dex.Options{Logger: slog.Default()})
-
-		if err != nil {
-			common.Fail(err, "Failed to start the embedded identity provider")
-		}
-
-		defer embedded.Close()
-
-		issuerClient = embedded.Client()
-	}
-
-	identity, err := authn.New(issuers, issuerClient)
-
-	if err != nil {
-		common.Fail(err, "Failed to setup identity")
-	}
-
 	uploads, err := common.SetupUploads(cfg)
 
 	if err != nil {
@@ -208,6 +185,28 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		}),
 	); err != nil {
 		common.Fail(err, "Failed to migrate database")
+	}
+	var (
+		embedded     *dex.Embedded
+		issuerClient *http.Client
+	)
+
+	if cfg.Auth.Mode == config.AuthModeEmbedded {
+		embedded, err = dex.New(ctx, cfg, storage.Handle(), dex.Options{Logger: slog.Default()})
+
+		if err != nil {
+			common.Fail(err, "Failed to start the embedded identity provider")
+		}
+
+		defer embedded.Close()
+
+		issuerClient = embedded.Client()
+	}
+
+	identity, err := authn.New(issuers, issuerClient)
+
+	if err != nil {
+		common.Fail(err, "Failed to setup identity")
 	}
 
 	if cfg.Admin.Create {

@@ -15,7 +15,7 @@ func TestKeys(t *testing.T) {
 	keys := Keys()
 
 	assert.Contains(t, keys, "database.password")
-	assert.Contains(t, keys, "auth.dex.storage.address")
+	assert.Contains(t, keys, "auth.dex.local_users")
 	assert.Contains(t, keys, "queue.embedded.path")
 	assert.Equal(t, len(keys), len(slices.Compact(slices.Clone(keys))), "keys are unique")
 }

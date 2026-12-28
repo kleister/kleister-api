@@ -49,12 +49,11 @@ var secretLike = regexp.MustCompile(`(?i)(password|secret|token|passphrase|acces
 // notSecret lists the settings whose name looks like a credential but which
 // are an URL, a name or a path.
 var notSecret = map[string]bool{
-	"auth.endpoints.token":     true,
-	"authz.tls.key":            true,
-	"queue.tls.key":            true,
-	"server.key":               true,
-	"upload.pathstyle":         true,
-	"auth.dex.storage.options": true,
+	"auth.endpoints.token": true,
+	"authz.tls.key":        true,
+	"queue.tls.key":        true,
+	"server.key":           true,
+	"upload.pathstyle":     true,
 }
 
 func TestSecretFieldsAreTagged(t *testing.T) {

@@ -35,15 +35,6 @@
     "providers": null,
     "dex": {
       "connectors": null,
-      "storage": {
-        "driver": null,
-        "address": null,
-        "port": null,
-        "username": null,
-        "password": null,
-        "name": null,
-        "options": null
-      },
       "static_users": null,
       "local_users": true,
       "development": false,

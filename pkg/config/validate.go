@@ -169,10 +169,6 @@ func (c *Config) ReplicaWarnings() []string {
 		result = append(result, "the embedded authorization datastore on SQLite cannot be shared by server.replicas > 1")
 	}
 
-	if c.Auth.Mode == AuthModeEmbedded && c.Auth.Dex.Storage.Driver == "sqlite3" {
-		result = append(result, "auth.dex.storage.driver=sqlite3 cannot be shared by server.replicas > 1")
-	}
-
 	if c.Queue.Driver == QueueDriverEmbedded {
 		result = append(result, "queue.driver=embedded cannot be used with server.replicas > 1")
 	}

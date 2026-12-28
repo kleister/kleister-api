@@ -56,9 +56,8 @@ func newTokenStack(t *testing.T) *tokenStack {
 	fixture.api.config.Server.Host = "http://kleister.test"
 	fixture.api.config.Auth.Mode = config.AuthModeEmbedded
 	fixture.api.config.Auth.Dex.LocalUsers = true
-	fixture.api.config.Auth.Dex.Storage.Driver = "memory"
 
-	issuer, err := dex.New(context.Background(), fixture.api.config, fixture.api.config.Database, dex.Options{
+	issuer, err := dex.New(context.Background(), fixture.api.config, fixture.api.storage.Handle(), dex.Options{
 		PasswordGrant: true,
 		Logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})

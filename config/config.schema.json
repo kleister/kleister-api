@@ -242,68 +242,6 @@
                 "null"
               ]
             },
-            "storage": {
-              "additionalProperties": false,
-              "description": "Where Dex keeps its state.",
-              "properties": {
-                "address": {
-                  "description": "Storage host of Dex.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "driver": {
-                  "description": "Storage driver of Dex, empty uses the main database.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "name": {
-                  "description": "Storage name of Dex.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "options": {
-                  "additionalProperties": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "description": "Additional storage options as key and value.",
-                  "type": [
-                    "object",
-                    "null"
-                  ]
-                },
-                "password": {
-                  "description": "Storage password of Dex.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "port": {
-                  "description": "Storage port of Dex.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "username": {
-                  "description": "Storage user of Dex.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "type": "object"
-            },
             "theme": {
               "additionalProperties": false,
               "description": "Look of the login pages.",

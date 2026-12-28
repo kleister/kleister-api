@@ -38,7 +38,6 @@ OPEN = {"resources", "securityContext", "podSecurityContext", "updateStrategy", 
 FREE_MAPS = {
     "config.database.options": {"type": "string"},
     "config.authz.options": {"type": "string"},
-    "config.auth.dex.storage.options": {"type": "string"},
 }
 
 # Lists of strings that are empty in the values.
