@@ -33,7 +33,9 @@ import (
 func Server(
 	cfg *config.Config,
 	registry *metrics.Metrics,
-	identity *authn.Authn,
+	identity *authn.Authenticator,
+	issuers []authn.Issuer,
+	dex http.Handler,
 	uploads upload.Upload,
 	storage *store.Store,
 	broker queue.Broker,
@@ -79,6 +81,13 @@ func Server(
 	mux.Use(current.Middleware)
 
 	mux.Route(cfg.Server.Root, func(root chi.Router) {
+		if dex != nil {
+			// The embedded issuer answers below its own path, the one of its
+			// issuer URL, so the request keeps the whole path.
+			root.Handle("/dex", dex)
+			root.Handle("/dex/*", dex)
+		}
+
 		if cfg.Scim.Enabled {
 			srv, err := scim.New(
 				scim.WithRoot(
@@ -158,6 +167,7 @@ func Server(
 				cfg,
 				registry,
 				identity,
+				issuers,
 				uploads,
 				storage,
 				broker,

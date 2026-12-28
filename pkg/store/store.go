@@ -161,7 +161,7 @@ func (s *Store) SearchQuery(q *bun.SelectQuery, term string) *bun.SelectQuery {
 }
 
 // Admin creates an initial admin user within the database.
-func (s *Store) Admin(username, password, email, policy string) error {
+func (s *Store) Admin(username, email string) error {
 	ctx := context.Background()
 	admin := &model.User{}
 
@@ -182,33 +182,20 @@ func (s *Store) Admin(username, password, email, policy string) error {
 	}
 
 	if admin.ID == "" {
-		admin.Password = password
-
-		_, err := s.handle.NewInsert().
+		if _, err := s.handle.NewInsert().
 			Model(admin).
-			Exec(ctx)
-
-		if err != nil {
+			Exec(ctx); err != nil {
 			return fmt.Errorf("failed to create admin: %w", err)
 		}
-	} else {
-		switch policy {
-		case config.PasswordPolicyEnforce:
-			admin.Password = password
-		case config.PasswordPolicyInitial:
-			// Do nothing
-		default:
-			admin.Password = password
-		}
 
-		_, err := s.handle.NewUpdate().
-			Model(admin).
-			Where("username = ?", username).
-			Exec(ctx)
+		return nil
+	}
 
-		if err != nil {
-			return fmt.Errorf("failed to update admin: %w", err)
-		}
+	if _, err := s.handle.NewUpdate().
+		Model(admin).
+		Where("username = ?", username).
+		Exec(ctx); err != nil {
+		return fmt.Errorf("failed to update admin: %w", err)
 	}
 
 	return nil

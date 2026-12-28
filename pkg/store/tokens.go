@@ -263,3 +263,18 @@ func (s *AccessTokens) validate(params CreateParams) error {
 
 	return nil
 }
+
+// Cleanup removes the tokens that expired or were revoked more than a week
+// ago, it is the periodic cleanup job.
+func (s *AccessTokens) Cleanup(ctx context.Context) error {
+	limit := time.Now().UTC().Add(-7 * 24 * time.Hour)
+
+	if _, err := s.client.handle.NewDelete().
+		Model((*model.AccessToken)(nil)).
+		Where("(revoked_at IS NOT NULL AND revoked_at < ?) OR (expires_at IS NOT NULL AND expires_at < ?)", limit, limit).
+		Exec(ctx); err != nil {
+		return fmt.Errorf("failed to clean up access tokens: %w", err)
+	}
+
+	return nil
+}

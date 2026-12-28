@@ -5,13 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/Machiel/slugify"
 	"github.com/dchest/uniuri"
 	"github.com/kleister/kleister-api/pkg/model"
-	"github.com/kleister/kleister-api/pkg/secret"
 	"github.com/uptrace/bun"
-	"golang.org/x/crypto/bcrypt"
 )
 
 // Auth provides all database operations related to auth.
@@ -19,140 +18,184 @@ type Auth struct {
 	client *Store
 }
 
-// External creates and authenticates external users.
-func (s *Auth) External(ctx context.Context, provider, ref, username, email, fullname string, admin bool) (*model.User, error) {
-	auth := &model.UserAuth{}
+// Identity is a login a token verified at an identity provider.
+type Identity struct {
+	// Issuer and Subject name the user at the provider.
+	Issuer  string
+	Subject string
+	// Username, Email and Fullname as the provider reports them.
+	Username string
+	Email    string
+	Fullname string
+	// EmailVerified is true when the provider vouches for the e-mail address,
+	// only then it links a login to an existing user.
+	EmailVerified bool
+	// Admin is true when the configuration promotes the identity to platform
+	// admin. It grants, it never takes away what an admin granted by hand.
+	Admin bool
+}
+
+const (
+	// ProvisionAllow creates a user at the first login.
+	ProvisionAllow = "allow"
+	// ProvisionRequirePreprovisioned accepts only users that exist already.
+	ProvisionRequirePreprovisioned = "require-preprovisioned"
+)
+
+// Link finds the user of a verified identity, or creates it. The user is the
+// one that is linked to the (issuer, subject) pair already, or else the first
+// user the ordered claims of linkBy find, or else a new one unless the
+// provisioning requires pre-provisioned users. The identity is remembered, so
+// the next login finds it by the subject.
+func (s *Auth) Link(ctx context.Context, id Identity, linkBy []string, provision string) (*model.User, error) {
+	if id.Issuer == "" || id.Subject == "" {
+		return nil, ErrNotProvisioned
+	}
+
+	var (
+		record *model.User
+		err    error
+	)
+
+	// Two first requests of a new user race for the same rows, the second
+	// one finds what the first one stored.
+	for range 2 {
+		if record, err = s.link(ctx, id, linkBy, provision); err == nil || errors.Is(err, ErrNotProvisioned) {
+			break
+		}
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.populateAccess(ctx, record); err != nil {
+		return nil, err
+	}
+
+	return record, nil
+}
+
+func (s *Auth) link(ctx context.Context, id Identity, linkBy []string, provision string) (*model.User, error) {
 	record := &model.User{}
 
-	if err := s.client.handle.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
-		if s.client.scim.Enabled {
+	err := s.client.handle.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		auth := &model.UserAuth{}
+
+		found := false
+
+		if err := tx.NewSelect().
+			Model(auth).
+			Where("provider = ? AND ref = ?", id.Issuer, id.Subject).
+			Scan(ctx); err == nil {
 			if err := tx.NewSelect().
 				Model(record).
 				Relation("Auths").
-				Where("user.scim = ?", ref).
-				Scan(ctx); err != nil && !errors.Is(err, sql.ErrNoRows) {
+				Where("user.id = ?", auth.UserID).
+				Scan(ctx); err != nil {
 				return err
 			}
 
-			for _, row := range record.Auths {
-				if row.Provider == provider && row.Ref == ref {
-					auth = row
-				}
-			}
-
-			if record.Scim != "" {
-				record.Admin = admin
-
-				if _, err := tx.NewUpdate().
-					Model(record).
-					Where("id = ?", record.ID).
-					Exec(ctx); err != nil {
-					return err
-				}
-
-				auth.UserID = record.ID
-				auth.Provider = provider
-				auth.Ref = ref
-				auth.Login = username
-				auth.Email = email
-				auth.Name = fullname
-
-				if auth.ID != "" {
-					if _, err := tx.NewUpdate().
-						Model(auth).
-						Where("id = ?", auth.ID).
-						Exec(ctx); err != nil {
-						return err
-					}
-				} else {
-					if _, err := tx.NewInsert().
-						Model(auth).
-						Exec(ctx); err != nil {
-						return err
-					}
-				}
-
-				record.Auths = append(
-					record.Auths,
-					auth,
-				)
-
-				return nil
-			}
-		}
-
-		if err := tx.NewSelect().
-			Model(record).
-			Relation("Auths").
-			Join("JOIN user_auths AS user_auth ON user.id = user_auth.user_id").
-			Where("user_auth.provider = ?", provider).
-			Where("user_auth.ref = ?", ref).
-			Scan(ctx); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			found = true
+		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 
-		for _, row := range record.Auths {
-			if row.Provider == provider && row.Ref == ref {
-				auth = row
+		for _, claim := range linkBy {
+			if found {
+				break
+			}
+
+			query := tx.NewSelect().
+				Model(record).
+				Relation("Auths").
+				Where("user.kind = ?", model.UserKindHuman)
+
+			switch claim {
+			case "email":
+				if id.Email == "" || !id.EmailVerified {
+					continue
+				}
+
+				query = query.Where("LOWER(user.email) = ?", strings.ToLower(id.Email))
+			case "username", "upn":
+				if id.Username == "" {
+					continue
+				}
+
+				query = query.Where("LOWER(user.username) = ?", strings.ToLower(id.Username))
+			default:
+				continue
+			}
+
+			if err := query.Scan(ctx); err == nil {
+				found = true
+			} else if !errors.Is(err, sql.ErrNoRows) {
+				return err
 			}
 		}
 
-		record.Email = email
-		record.Fullname = fullname
-		record.Admin = admin
+		if !found {
+			if provision == ProvisionRequirePreprovisioned {
+				return ErrNotProvisioned
+			}
 
-		if record.ID != "" {
-			if _, err := tx.NewUpdate().
-				Model(record).
-				Where("user.id = ?", record.ID).
-				Exec(ctx); err != nil {
+			name := id.Username
+
+			if name == "" && id.Email != "" {
+				name, _, _ = strings.Cut(id.Email, "@")
+			}
+
+			if name == "" {
+				name = id.Subject
+			}
+
+			record = &model.User{
+				Email:    id.Email,
+				Fullname: id.Fullname,
+				Admin:    id.Admin,
+				Active:   true,
+			}
+
+			record.Username = s.slugify(ctx, tx, name, "")
+
+			if _, err := tx.NewInsert().Model(record).Exec(ctx); err != nil {
 				return err
 			}
-		} else {
-			record.Active = true
-			record.Username = s.slugify(ctx, tx, username, "")
-			record.Password = secret.Generate(32)
+		} else if id.Admin && !record.Admin {
+			record.Admin = true
 
-			if _, err := tx.NewInsert().
+			if _, err := tx.NewUpdate().
 				Model(record).
+				Column("admin", "updated_at").
+				Where("id = ?", record.ID).
 				Exec(ctx); err != nil {
 				return err
 			}
 		}
 
 		auth.UserID = record.ID
-		auth.Provider = provider
-		auth.Ref = ref
-		auth.Login = username
-		auth.Email = email
-		auth.Name = fullname
+		auth.Provider = id.Issuer
+		auth.Ref = id.Subject
+		auth.Login = id.Username
+		auth.Email = id.Email
+		auth.Name = id.Fullname
 
 		if auth.ID != "" {
-			if _, err := tx.NewUpdate().
+			_, err := tx.NewUpdate().
 				Model(auth).
 				Where("id = ?", auth.ID).
-				Exec(ctx); err != nil {
-				return err
-			}
-		} else {
-			if _, err := tx.NewInsert().
-				Model(auth).
-				Exec(ctx); err != nil {
-				return err
-			}
+				Exec(ctx)
 
-			record.Auths = append(
-				record.Auths,
-				auth,
-			)
+			return err
 		}
 
-		return nil
-	}); err != nil {
-		return nil, err
-	}
+		_, err := tx.NewInsert().Model(auth).Exec(ctx)
 
-	return record, nil
+		return err
+	})
+
+	return record, err
 }
 
 func (s *Auth) slugify(ctx context.Context, db bun.Tx, value, id string) string {
@@ -204,40 +247,6 @@ func (s *Auth) ByID(ctx context.Context, userID string) (*model.User, error) {
 		}
 
 		return record, err
-	}
-
-	if err := s.populateAccess(ctx, record); err != nil {
-		return record, err
-	}
-
-	return record, nil
-}
-
-// ByCreds tries to authenticate a user based on credentials.
-func (s *Auth) ByCreds(ctx context.Context, username, password string) (*model.User, error) {
-	record := &model.User{}
-
-	if err := s.client.handle.NewSelect().
-		Model(record).
-		Relation("Auths").
-		Where("username = ?", username).
-		Scan(ctx); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return record, ErrUserNotFound
-		}
-
-		return record, err
-	}
-
-	if record.Kind == model.UserKindService {
-		return nil, ErrWrongCredentials
-	}
-
-	if err := bcrypt.CompareHashAndPassword(
-		[]byte(record.Hashword),
-		[]byte(password),
-	); err != nil {
-		return nil, ErrWrongCredentials
 	}
 
 	if err := s.populateAccess(ctx, record); err != nil {

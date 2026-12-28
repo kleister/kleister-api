@@ -462,26 +462,18 @@ task fe:generate   # npm run openapi
 Runs `openapi-ts` against `openapi/v1.yaml`, writing output to
 `frontend/client/`. **Do not hand-edit files in `frontend/client/`.**
 
-### Supported OAuth / OIDC providers
+### Authentication providers
 
-> Target (see `SPEC.md`): authentication is delegated to an OIDC issuer. Dex is
-> embedded by default and brings the connectors below (GitHub, GitLab, Gitea,
-> Google, LDAP, SAML, …); `pkg/authn` shrinks to a generic OIDC relying party
-> plus the native `entraid` driver. The per-provider OAuth2 drivers listed here
-> are being removed; do not extend them.
+Authentication is delegated to an OIDC issuer. With `auth.mode: embedded` Dex runs in
+the server process (`pkg/authn/dex`) and `auth.providers` entries become Dex connectors
+(`oidc`, `entraid` (microsoft), `github`, `gitlab`, `gitea`, `google`; Keycloak, Authentik
+and Kanidm are `oidc`), `auth.dex.connectors` are passed through. With `auth.mode: external`
+the `oidc` and `entraid` providers are the trusted issuers. `pkg/authn` only verifies tokens
+(Header `X-API-Key` or Bearer carrying an OIDC token or a `klt_` access token); there is no
+session JWT of its own. Scripts get a token headless with
+`export TF_HTTP_PASSWORD=$(kleister-api token create --name terraform)`.
 
-Configured inline (`auth.providers`) or in the optional file of `auth.config` (`config/auth.yml`), merged. Supported provider types:
-
-| Provider | Type |
-|---|---|
-| Microsoft EntraID | OIDC |
-| Google | OAuth2 |
-| GitHub | OAuth2 |
-| Gitea | OAuth2 |
-| GitLab | OAuth2 |
-| Keycloak | OIDC |
-| Authentik | OIDC |
-| Kanidm | OIDC |
+Providers are configured inline (`auth.providers`) or in the optional file of `auth.config` (`config/auth.yml`), merged.
 
 ---
 
@@ -609,7 +601,6 @@ Secret values support two special prefixes:
 Minimal development environment variables (see `Taskfile.yml` watch tasks):
 ```bash
 KLEISTER_API_LOG_LEVEL=debug
-KLEISTER_API_AUTH_SESSION_SECRET=<32-char random string>
 KLEISTER_API_ENCRYPT_PASSPHRASE=<32-char random string>
 ```
 
@@ -724,8 +715,8 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
    loading of the records of the path come from the contract, there is nothing
    to add in `pkg/router/`. `kleister-api routes` prints the result. `kleister-api token create` prints a personal access token
    (stdout only the token) for scripting without the web UI
-   Authentication is `Header` (`X-API-Key`) or `Bearer` only, each carrying a session
-   token or a `klt_` access token; there is no basic scheme (a password belongs to Dex or the issuer)
+   Authentication is `Header` (`X-API-Key`) or `Bearer` only, each carrying an OIDC token
+   of the configured issuer or a `klt_` access token; there is no basic scheme (a password belongs to Dex or the issuer)
 5. The frontend `frontend/client/` is now updated automatically — use the new
    typed client methods in your Vue feature modules
 

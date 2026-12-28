@@ -226,12 +226,6 @@ func TestServiceAccounts(t *testing.T) {
 	require.EqualValues(t, 1, total)
 	require.Equal(t, "deploy", listed[0].Username)
 
-	// It cannot sign in with a password, not even an empty one.
-	for _, password := range []string{"", "ignored"} {
-		_, err = storage.Auth.ByCreds(ctx, "deploy", password)
-		require.Error(t, err)
-	}
-
 	record, secret, err := storage.Tokens.Create(ctx, account, CreateParams{Name: "ci"})
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(secret, "klt_sat_"))

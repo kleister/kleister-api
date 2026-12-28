@@ -5,8 +5,8 @@ import (
 )
 
 var (
-	// ErrWrongCredentials is returned when credentials are wrong.
-	ErrWrongCredentials = errors.New("wrong credentials provided")
+	// ErrNotProvisioned is returned when a login has no user and creating one is not allowed.
+	ErrNotProvisioned = errors.New("the user is not provisioned")
 
 	// ErrAlreadyAssigned defines the error if relation is already assigned.
 	ErrAlreadyAssigned = errors.New("user pack already exists")

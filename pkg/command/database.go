@@ -99,10 +99,10 @@ func dbCleanupAction(ccmd *cobra.Command, _ []string) {
 	storage := prepareStorage(ccmd.Context())
 	defer func() { _, _ = storage.Close() }()
 
-	if err := storage.Users.CleanupRedirectTokens(
+	if err := storage.Tokens.Cleanup(
 		context.Background(),
 	); err != nil {
-		common.Fail(err, "Failed to cleanup redirect tokens")
+		common.Fail(err, "Failed to cleanup access tokens")
 	}
 
 	slog.Info(
@@ -263,12 +263,6 @@ func seedDemo(ctx context.Context, storage *store.Store) error {
 		return err
 	}
 
-	password, err := config.Value(cfg.Admin.Password)
-
-	if err != nil {
-		return err
-	}
-
 	email, err := config.Value(cfg.Admin.Email)
 
 	if err != nil {
@@ -278,7 +272,7 @@ func seedDemo(ctx context.Context, storage *store.Store) error {
 	admin, err := storage.Users.Show(ctx, username)
 
 	if errors.Is(err, store.ErrUserNotFound) {
-		if err := storage.Admin(username, password, email, config.PasswordPolicyEnforce); err != nil {
+		if err := storage.Admin(username, email); err != nil {
 			return err
 		}
 

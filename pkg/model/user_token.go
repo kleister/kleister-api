@@ -16,11 +16,6 @@ var (
 // UserTokenKind is the custom type for kind of tokens.
 type UserTokenKind string
 
-const (
-	// UserTokenKindRedirect defines the kind used for redirects.
-	UserTokenKindRedirect UserTokenKind = "redirect"
-)
-
 // UserToken defines the model for user_tokens table.
 type UserToken struct {
 	bun.BaseModel `bun:"table:user_tokens"`

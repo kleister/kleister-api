@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -13,13 +16,16 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/go-chi/chi/v5"
+	"github.com/kleister/kleister-api/pkg/authn"
+	"github.com/kleister/kleister-api/pkg/authn/dex"
+	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/middleware/current"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/store"
-	"github.com/kleister/kleister-api/pkg/token"
 	cgmw "github.com/oapi-codegen/nethttp-middleware"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // tokenStack serves the contract the way the router does: the request
@@ -30,7 +36,11 @@ type tokenStack struct {
 	handler http.Handler
 	admin   *model.User
 	human   *model.User
+	issuer  *dex.Embedded
 }
+
+// testPassword is the password of the local users of the test issuer.
+const testPassword = "correct-horse-battery"
 
 func newTokenStack(t *testing.T) *tokenStack {
 	t.Helper()
@@ -39,7 +49,30 @@ func newTokenStack(t *testing.T) *tokenStack {
 	fixture.checker.EXPECT().ReadByUser(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.checker.EXPECT().Delete(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fixture.checker.EXPECT().Write(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	fixture.api.config.Auth.Session.Secret = "0123456789abcdef0123456789abcdef"
+
+	root := fixture.api.config.Server.Root
+	*fixture.api.config = *config.Defaults()
+	fixture.api.config.Server.Root = root
+	fixture.api.config.Server.Host = "http://kleister.test"
+	fixture.api.config.Auth.Mode = config.AuthModeEmbedded
+	fixture.api.config.Auth.Dex.LocalUsers = true
+	fixture.api.config.Auth.Dex.Storage.Driver = "memory"
+
+	issuer, err := dex.New(context.Background(), fixture.api.config, fixture.api.config.Database, dex.Options{
+		PasswordGrant: true,
+		Logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+	require.NoError(t, err)
+	t.Cleanup(issuer.Close)
+
+	issuers, err := authn.Issuers(fixture.api.config)
+	require.NoError(t, err)
+
+	identity, err := authn.New(issuers, issuer.Client())
+	require.NoError(t, err)
+
+	fixture.api.identity = identity
+	fixture.api.issuers = issuers
 
 	spec, err := GetSpec()
 	require.NoError(t, err)
@@ -62,13 +95,20 @@ func newTokenStack(t *testing.T) *tokenStack {
 	})
 
 	ctx := context.Background()
-	admin := &model.User{Username: "admin", Active: true, Admin: true, Password: "secret"}
-	human := &model.User{Username: "alice", Active: true, Password: "secret"}
+	admin := &model.User{Username: "admin", Email: "admin@example.com", Active: true, Admin: true, Password: "secret"}
+	human := &model.User{Username: "alice", Email: "alice@example.com", Active: true, Password: "secret"}
 
 	require.NoError(t, fixture.api.storage.Users.Create(ctx, admin))
 	require.NoError(t, fixture.api.storage.Users.Create(ctx, human))
 
-	return &tokenStack{authzFixture: fixture, handler: mux, admin: admin, human: human}
+	hash, err := bcrypt.GenerateFromPassword([]byte(testPassword), 10)
+	require.NoError(t, err)
+
+	for _, user := range []*model.User{admin, human} {
+		require.NoError(t, issuer.SetPassword(ctx, "", user.Username, user.Email, string(hash), false))
+	}
+
+	return &tokenStack{authzFixture: fixture, handler: mux, admin: admin, human: human, issuer: issuer}
 }
 
 type call struct {
@@ -100,10 +140,7 @@ func (s *tokenStack) do(t *testing.T, c call) (*httptest.ResponseRecorder, map[s
 			user = s.human
 		}
 
-		signed, err := token.Authed(s.api.config.Auth.Session.Secret, time.Hour, user.ID, user.Username, "", "", user.Admin)
-		require.NoError(t, err)
-
-		req.Header.Set("Authorization", "Bearer "+signed)
+		req.Header.Set("Authorization", "Bearer "+s.signIn(t, user.Email))
 	}
 
 	if c.bearer != "" {
@@ -117,6 +154,31 @@ func (s *tokenStack) do(t *testing.T, c call) (*httptest.ResponseRecorder, map[s
 	_ = json.Unmarshal(rec.Body.Bytes(), &parsed)
 
 	return rec, parsed
+}
+
+// signIn signs the user in at the issuer and returns the token it hands out.
+func (s *tokenStack) signIn(t *testing.T, email string) string {
+	t.Helper()
+
+	res, err := s.issuer.Client().PostForm(s.issuer.Issuer()+"/token", url.Values{
+		"grant_type": {"password"},
+		"client_id":  {authn.WebClientID},
+		"username":   {email},
+		"password":   {testPassword},
+		"scope":      {"openid email profile groups"},
+	})
+	require.NoError(t, err)
+
+	defer func() { _ = res.Body.Close() }()
+
+	var body struct {
+		AccessToken string `json:"access_token"`
+	}
+
+	require.NoError(t, json.NewDecoder(res.Body).Decode(&body))
+	require.NotEmpty(t, body.AccessToken)
+
+	return body.AccessToken
 }
 
 // mint creates a token of the user over the API like a signed in user does.
@@ -244,7 +306,6 @@ func TestAccessTokensCannotManageTokensOrMintSessions(t *testing.T) {
 		{method: http.MethodPost, path: "/profile/tokens", body: map[string]any{"name": "again"}},
 		{method: http.MethodDelete, path: "/profile/tokens/" + id},
 		{method: http.MethodGet, path: "/profile/tokens"},
-		{method: http.MethodGet, path: "/auth/refresh"},
 	} {
 		c.bearer = secret
 		rec, _ := s.do(t, c)
@@ -310,14 +371,6 @@ func TestServiceAccountFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "deploy", listed["username"])
 
-	// It cannot sign in with a password.
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"username":"deploy","password":""}`))
-	req.Header.Set("Content-Type", "application/json")
-
-	rec = httptest.NewRecorder()
-	s.handler.ServeHTTP(rec, req)
-	require.NotEqual(t, http.StatusOK, rec.Code)
-
 	// Deactivating revokes access at once.
 	rec, _ = s.do(t, call{method: http.MethodPut, path: "/service-accounts/" + id, session: "admin", body: map[string]any{"active": false}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -342,10 +395,9 @@ func TestHeaderAndBearerCarryTheSameCredentials(t *testing.T) {
 
 	secret, _ := s.mint(t, "alice", map[string]any{"name": "laptop"})
 
-	signed, err := token.Authed(s.api.config.Auth.Session.Secret, time.Hour, s.human.ID, "alice", "", "", false)
-	require.NoError(t, err)
+	signed := s.signIn(t, s.human.Email)
 
-	for name, value := range map[string]string{"access token": secret, "session token": signed} {
+	for name, value := range map[string]string{"access token": secret, "issuer token": signed} {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
 		req.Header.Set("X-API-Key", value)
 

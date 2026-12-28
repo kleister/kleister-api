@@ -21,153 +21,22 @@ security:
   - Bearer: []
 
 paths:
-  /auth/{provider}/request:
+  /auth/config:
     get:
-      summary: "Request the redirect to defined provider"
-      operationId: "RequestProvider"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      parameters:
-        - $ref: "#/components/parameters/AuthProviderParam"
-      security: []
-      responses:
-        "308":
-          description: "Redirect to the provider"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "404":
-          description: "Provider not found"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "500":
-          description: "Internal server error"
-          content:
-            text/html:
-              schema:
-                type: "string"
-
-  /auth/{provider}/callback:
-    get:
-      summary: "Callback to parse the defined provider"
-      operationId: "CallbackProvider"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      parameters:
-        - $ref: "#/components/parameters/AuthProviderParam"
-        - $ref: "#/components/parameters/AuthStateParam"
-        - $ref: "#/components/parameters/AuthCodeParam"
-      security: []
-      responses:
-        "308":
-          description: "Generated expiring token"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "412":
-          description: "Failed to initialize provider"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "404":
-          description: "Provider not found"
-          content:
-            text/html:
-              schema:
-                type: "string"
-        "500":
-          description: "Internal server error"
-          content:
-            text/html:
-              schema:
-                type: "string"
-
-  /auth/providers:
-    get:
-      summary: "Fetch the available auth providers"
-      operationId: "ListProviders"
+      summary: "Fetch how a client signs in at the identity provider"
+      description: >-
+        Public. Lists the OpenID Connect issuers a browser can sign in at and
+        the public client id to use with the authorization code flow and PKCE.
+        Kleister itself holds no sessions, the client sends the token it got
+        from the issuer as bearer token.
+      operationId: "ShowAuthConfig"
       x-authz: {public: true}
       tags:
         - "auth"
       security: []
       responses:
         "200":
-          $ref: "#/components/responses/ProvidersResponse"
-
-  /auth/redirect:
-    post:
-      summary: "Retrieve real token after redirect"
-      operationId: "RedirectAuth"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      requestBody:
-        $ref: "#/components/requestBodies/RedirectAuthBody"
-      security: []
-      responses:
-        "200":
-          $ref: "#/components/responses/TokenResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/login:
-    post:
-      summary: "Authenticate an user by credentials"
-      operationId: "LoginAuth"
-      x-authz: {public: true}
-      tags:
-        - "auth"
-      requestBody:
-        $ref: "#/components/requestBodies/LoginAuthBody"
-      security: []
-      responses:
-        "200":
-          $ref: "#/components/responses/LoginResponse"
-        "400":
-          $ref: "#/components/responses/BadRequestError"
-        "401":
-          $ref: "#/components/responses/BadCredentialsError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/refresh:
-    get:
-      summary: "Refresh an auth token before it expires"
-      operationId: "RefreshAuth"
-      x-authz: {authenticated: true, session: true}
-      tags:
-        - "auth"
-      responses:
-        "200":
-          $ref: "#/components/responses/RefreshResponse"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /auth/verify:
-    get:
-      summary: "Verify validity for an authentication token"
-      operationId: "VerifyAuth"
-      x-authz: {authenticated: true}
-      tags:
-        - "auth"
-      responses:
-        "200":
-          $ref: "#/components/responses/VerifyResponse"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
+          $ref: "#/components/responses/AuthConfigResponse"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2895,11 +2764,11 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
-      description: "A session token or an access token (klt_...) in the X-API-Key header. The two are told apart by the klt_ prefix."
+      description: "A klt_ access token or an OpenID Connect token of the configured issuer in the X-API-Key header. The two are told apart by the klt_ prefix."
     Bearer:
       type: http
       scheme: bearer
-      description: "A session token or an access token (klt_...) as Authorization: Bearer. The two are told apart by the klt_ prefix."
+      description: "A klt_ access token or an OpenID Connect token of the configured issuer as Authorization: Bearer. The two are told apart by the klt_ prefix."
 
   parameters:
     SearchQueryParam:
@@ -2948,29 +2817,6 @@ components:
           - "desc"
       description: "Sorting order"
       x-example: "desc"
-
-    AuthProviderParam:
-      in: "path"
-      name: "provider"
-      description: "An identifier for the auth provider"
-      schema:
-        type: "string"
-      required: true
-      x-example: "github"
-    AuthStateParam:
-      name: "state"
-      in: "query"
-      required: false
-      schema:
-        type: "string"
-      description: "Auth state"
-    AuthCodeParam:
-      name: "code"
-      in: "query"
-      required: false
-      schema:
-        type: "string"
-      description: "Auth code"
 
     MinecraftParam:
       in: "path"
@@ -3106,36 +2952,6 @@ components:
       x-go-name: "DeadLetterSequence"
 
   requestBodies:
-    RedirectAuthBody:
-      description: "The redirect token to authenticate"
-      required: true
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "token"
-            properties:
-              token:
-                type: "string"
-
-    LoginAuthBody:
-      description: "The credentials to authenticate"
-      required: true
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "username"
-              - "password"
-            properties:
-              username:
-                type: "string"
-              password:
-                type: "string"
-                format: "password"
-
     UpdateProfileBody:
       description: "The profile data to update"
       required: true
@@ -4052,6 +3868,12 @@ components:
                 x-omitempty: true
                 x-nullable: true
   responses:
+    AuthConfigResponse:
+      description: "How a client signs in at the identity provider"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthConfig"
     BadRequestError:
       description: "Failed to parse request"
       content:
@@ -4109,20 +3931,6 @@ components:
           schema:
             $ref: "#/components/schemas/Notification"
 
-    InvalidTokenError:
-      description: "Failed to generate or validate token"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Notification"
-
-    BadCredentialsError:
-      description: "Unauthorized with wrong credentials"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Notification"
-
     RemoteUnavailableError:
       description: "Remote source is nit available"
       content:
@@ -4137,48 +3945,6 @@ components:
           schema:
             $ref: "#/components/schemas/Notification"
 
-    ProvidersResponse:
-      description: "A collection of auth providers"
-      content:
-        application/json:
-          schema:
-            type: "object"
-            required:
-              - "total"
-              - "providers"
-            properties:
-              total:
-                type: integer
-                format: int64
-              providers:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/Provider"
-
-    VerifyResponse:
-      description: "Metadata of the auth token"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/AuthVerify"
-    LoginResponse:
-      description: "Generated token with expire date"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/AuthToken"
-    RefreshResponse:
-      description: "Refreshed token with expire date"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/AuthToken"
-    TokenResponse:
-      description: "Generated token never expiring"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/AuthToken"
     ProfileResponse:
       description: "The current profile details"
       content:
@@ -5109,35 +4875,41 @@ components:
                 items:
                   $ref: "#/components/schemas/DeadLetter"
   schemas:
-    AuthToken:
+    AuthConfig:
+      title: "AuthConfig"
+      description: "The issuers a client can sign in at"
       type: "object"
       required:
-        - "token"
+        - "issuers"
       properties:
-        token:
-          type: "string"
-          readOnly: true
-        expires_at:
-          type: "string"
-          format: "date-time"
-          x-omitempty: true
-          x-nullable: true
-          readOnly: true
+        issuers:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AuthIssuer"
 
-    AuthVerify:
+    AuthIssuer:
+      title: "AuthIssuer"
+      description: "An OpenID Connect issuer a client can sign in at"
       type: "object"
       required:
-        - "username"
+        - "name"
+        - "issuer"
+        - "client_id"
       properties:
-        username:
+        name:
           type: "string"
-          readOnly: true
-        created_at:
+        display:
           type: "string"
-          format: "date-time"
-          x-omitempty: true
-          x-nullable: true
-          readOnly: true
+        icon:
+          type: "string"
+        issuer:
+          type: "string"
+        client_id:
+          type: "string"
+        scopes:
+          type: "array"
+          items:
+            type: "string"
 
     Profile:
       title: "Profile"
@@ -6056,24 +5828,6 @@ components:
           type: "string"
           format: "date-time"
           readOnly: true
-    Provider:
-      title: "Provider"
-      description: "Model to represent auth provider"
-      type: "object"
-      properties:
-        name:
-          type: "string"
-          readOnly: true
-        driver:
-          type: "string"
-          readOnly: true
-        display:
-          type: "string"
-          readOnly: true
-        icon:
-          type: "string"
-          readOnly: true
-
     Notification:
       title: "Notification"
       description: "Generic response for errors and validations"

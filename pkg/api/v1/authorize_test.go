@@ -147,7 +147,7 @@ func newAuthzFixture(t *testing.T, root string) *authzFixture {
 	_, err = storage.Handle().NewInsert().Model(&model.Build{ID: "build1", PackID: "pack1", Name: "One"}).Exec(context.Background())
 	require.NoError(t, err)
 
-	api := New(&config.Config{Server: config.Server{Root: root}}, nil, nil, uploads, storage, broker)
+	api := New(&config.Config{Server: config.Server{Root: root}}, nil, nil, nil, uploads, storage, broker)
 
 	users := map[string]*model.User{
 		"admin": {ID: "u1", Username: "admin", Admin: true},
@@ -193,7 +193,7 @@ func TestAuthorizeAnswers(t *testing.T) {
 			err              error
 		}
 	}{
-		{name: "public without user", method: http.MethodGet, path: "/auth/providers", status: http.StatusNotImplemented},
+		{name: "public without user", method: http.MethodGet, path: "/auth/config", status: http.StatusNotImplemented},
 		{name: "authenticated without user", method: http.MethodGet, path: "/profile/self", status: http.StatusForbidden},
 		{name: "authenticated with user", method: http.MethodGet, path: "/profile/self", user: "user", status: http.StatusNotImplemented},
 		{name: "list is the handlers business", method: http.MethodGet, path: "/packs", user: "user", status: http.StatusNotImplemented},
@@ -332,7 +332,6 @@ func TestCredentialOperationsAreSessionOnly(t *testing.T) {
 	}
 
 	require.ElementsMatch(t, []string{
-		"RefreshAuth",
 		"ListProfileTokens", "CreateProfileToken", "DeleteProfileToken",
 		"ListServiceAccountTokens", "CreateServiceAccountToken", "DeleteServiceAccountToken",
 		"ListServiceAccounts", "CreateServiceAccount", "UpdateServiceAccount", "DeleteServiceAccount",

@@ -57,7 +57,7 @@ func tokenFixture(t *testing.T) (*store.Store, *config.Config, *queue.MockBroker
 	_, err = storage.Migrate(context.Background())
 	require.NoError(t, err)
 
-	require.NoError(t, storage.Admin("root", "secret", "root@example.com", config.PasswordPolicyInitial))
+	require.NoError(t, storage.Admin("root", "root@example.com"))
 
 	conf := config.Defaults()
 	conf.Admin.Username = "root"
@@ -83,7 +83,7 @@ func TestTokenCreateOnlyPrintsTheToken(t *testing.T) {
 	require.NotContains(t, notes.String(), secret, "the notes never carry the secret")
 
 	// It authenticates against the real router and is the bootstrap admin.
-	handler := router.Server(conf, nil, nil, uploads, storage, broker)
+	handler := router.Server(conf, nil, nil, nil, nil, uploads, storage, broker)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
 	req.Header.Set("Authorization", "Bearer "+secret)

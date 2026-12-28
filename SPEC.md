@@ -121,11 +121,11 @@ reset flow, no MFA. A user is whoever an OIDC provider says they are. Ways in:
 
 | Way | For | Mechanism |
 |---|---|---|
-| Browser login | humans | OIDC authorization code flow with PKCE, performed by the backend (`pkg/authn`), session cookie that only references the OIDC session |
+| Browser login | humans | OIDC authorization code flow with PKCE, performed by the SPA as the public client `web` against the issuer; the SPA sends the token it gets as bearer token, there is no session of Kleister |
 | Access token | CLI, SDKs, automation | Opaque tokens issued by Kleister, bound to a user |
 | SCIM bearer | the IdP provisioning | Static secret `scim.token` |
 
-The local admin password and the local login (`/auth/login`) are **removed**;
+The local admin password and the local login are **removed**;
 the first admin is a local Dex user created from `admin.*` or designated by subject, e-mail or IdP group (§4.3).
 
 #### OIDC and `pkg/authn`
@@ -190,16 +190,19 @@ sidecar or child process.
   --name terraform)`. `token list` and `token revoke <id>` manage them. Service
   account operations are session only, a token cannot create service accounts.
 - The contract has exactly two security schemes, `Header` (apiKey,
-  `X-API-Key`) and `Bearer` (http bearer). Both carry either a session token
-  or an access token and the authentication function tells them apart by the
-  `klt_` prefix. There is no basic scheme: a password cannot be checked here,
+  `X-API-Key`) and `Bearer` (http bearer). Both carry either an OIDC token of
+  the configured issuer or an access token and the authentication function
+  tells them apart by the `klt_` prefix: an access token is looked up by its
+  hash and never counts as a session, anything else is verified as an OIDC
+  token (discovery, signature by the keys of the issuer, `iss`, `aud`, `exp`,
+  `nbf`, algorithm allow-list) and counts as a session. There is no basic scheme: a password cannot be checked here,
   it belongs to Dex or the external issuer.
 - Properties: name, optional expiry, optional **scopes** (a subset of the
   owner's permissions), `last_used_at`, revocable.
 - Effective permissions are the **intersection** of token scope and the owner's
   OpenFGA permissions; a token can narrow, never widen. Deactivating or
   deleting a user (also via SCIM) revokes all of their tokens immediately.
-- A token cannot create tokens or refresh sessions (`403`). Service accounts
+- A token cannot create tokens or manage service accounts (`403`). Service accounts
   are users of kind `service`, without an IdP identity and without a password,
   authorized exactly like a user; platform admins manage them under
   `/service-accounts` and their tokens under `/service-accounts/{id}/tokens`.
@@ -277,8 +280,8 @@ All access decisions are OpenFGA relationship checks.
   (platform admins, the admin flag of the user), `{authenticated: true}`,
   `{authenticated: true, list: <type>}` and `{public: true}` (with
   `security: []`); a test fails for an operation without one. `session: true`
-  marks an operation that hands out or manages credentials (token management,
-  `/auth/refresh`): an access token is refused there with `403`.
+  marks an operation that hands out or manages credentials (token management and
+  service accounts): an access token is refused there with `403`.
   `kleister-api routes` prints them (`--format table|json`). Lists use `ListObjects`/`BatchCheck`, not per-row SQL
   filters, and stay correct with pagination.
 - **Tuples are derived data.** They are written by the service layer in the
@@ -579,7 +582,7 @@ only when its consumer reads it at use time:
 |---|---|
 | hot, applied | `log.level`, `log.pretty`, `log.color` |
 | hot, consumer planned | `ratelimit.fail`, `ratelimit.<class>.rate`, `ratelimit.<class>.burst`, `i18n.default` (read through `Watcher.Current`) |
-| restart | everything else, including `auth.session.expire` and all secrets: they are read once at start. A rotated `file://` secret of a restart key is rejected and logged once. |
+| restart | everything else, including all secrets: they are read once at start. A rotated `file://` secret of a restart key is rejected and logged once. |
 
 ### Shared platform baseline
 
@@ -603,7 +606,7 @@ combination names the offending key and stops the process.
 | `tracing` | `endpoint`, `sample_ratio` |
 | `log` | `level` (`info`), `pretty`, `color` |
 | `database` | `driver` (`sqlite3`; `postgres`, `mysql`, `mariadb`), `address`, `port`, `username`, `password`, `name`, `options` |
-| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `session.secret` (signs session and state tokens, generated if empty), `session.expire` (lifetime of a session and its tokens), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
+| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
 | `authz` | `mode` (`embedded`; `external`); embedded datastore `driver`, `address`, `port`, `username`, `password`, `name`, `options` (empty: the main database, SQLite gets its own file); external `api`, `store`, `token`, `tls.*` |
 | `queue` | `driver` (`embedded`; `nats`), `dlq_max_age` (`720h`, how long dead letters are kept), `address`, `username`, `password`, `token`, `tls.*`; embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
 | `upload` | `driver` (`file`; `s3`), `path` (`storage/uploads`), `perms`, `endpoint`, `bucket`, `region`, `access`, `secret`, `pathstyle`, `proxy` |
@@ -765,9 +768,11 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-25 | In embedded mode Dex's built-in password connector (`enablePasswordDB`, `auth.dex.local_users`) holds the credentials and does the authentication for local users; Kleister keeps the user record and manages Dex's password entries in process. Pre-provisioned users link by verified e-mail or username because Dex's `sub` is opaque. |
 | 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: the handlers are registered from the generated server interface and the `x-authz` of each operation is enforced by one middleware that also loads the records of the path. The hand-written route tree and the per-route allow and load middlewares are gone. `kleister-api routes` lists the routes. A denied relation answers `404` (platform rules `403`), a check that cannot be decided `503`; `session: true` marks the operations an access token may not call. |
 | 2026-12-28 | A job of the durable queue that exhausts its deliveries or fails permanently moves to the stream `JOBS_DLQ` instead of being dropped; platform admins list, retry and discard dead letters through the API and the UI; `queue.dlq_max_age` (restart) bounds how long they are kept. |
-| 2026-12-28 | The contract has two security schemes only, `Header` and `Bearer`, each carrying a session token or a `klt_` access token; the basic scheme is removed because a password cannot work with Dex or external identity providers. |
+| 2026-12-28 | The contract has two security schemes only, `Header` and `Bearer`, each carrying an OIDC token or a `klt_` access token; the basic scheme is removed because a password cannot work with Dex or external identity providers. |
 | 2026-12-28 | `routes` is a top level command and `server` only runs the server; `token create|list|revoke` creates access tokens headless in the database for scripting. All service account operations are `session: true`. |
 | 2026-12-28 | Personal and service account access tokens (`klt_pat_`, `klt_sat_`) are accepted as bearer credentials next to the sessions of Dex or external issuers, are bound to a live owner, limited by `auth.token.max_lifetime`, and cannot manage tokens. `GET /profile/token` is removed. |
+| 2026-12-28 | The legacy session JWT login is gone: `/auth/login`, `/auth/refresh`, `/auth/redirect`, `/auth/providers`, `/auth/{provider}/*`, `/auth/verify`, the per-provider OAuth2 drivers, `ByCreds` and the keys `auth.session.secret`, `auth.session.expire`, `auth.dex.client.secret` and the provider keys `callback` and `verifier`. `pkg/authn` is a generic OIDC resource server: Header and Bearer carry a `klt_` access token or an OIDC token of the issuer, users are linked by `auth.link_by` or provisioned, admins come from the existing admin claim mapping. `auth.mode=embedded` runs Dex in the server process (`pkg/authn/dex`) with `auth.providers` as connectors, `auth.mode=external` trusts the `oidc` and `entraid` providers. The bootstrap admin is seeded into Dex from `admin.*`. The only route under `/auth` is the public `GET /auth/config`. |
+| 2026-12-28 | The SPA is the public client `web` with authorization code and PKCE, scopes `openid profile email groups offline_access`, against the issuer listed by `GET /auth/config`. |
 | 2026-12-24 | Access tokens are opaque, hashed, scoped and can only narrow the owner's rights; SCIM uses a static secret. |
 | 2026-12-24 | OpenFGA is embedded as a library (same engine as the app, SQLite file for SQLite) and swappable for an external instance; MariaDB works through a patch set applied at build time that is dropped once upstream fixes it. |
 | 2026-12-25 | Durable queue on NATS JetStream, embedded in process with a file store under `storage/queue`; a small outbox table covers changes that must commit atomically. |
@@ -778,4 +783,3 @@ and the fallback. CI checks key parity and placeholders.
 | 2026-12-24 | Languages: English and German, with catalogs for frontend and backend. |
 | 2026-12-25 | Configuration vocabulary, driver names and defaults follow one shape across the product family (§7). |
 | 2026-12-25 | The chart delivers the whole configuration as a generated ConfigMap mounted as a directory and all secrets as mounted files referenced with `file://`; no environment variables in the pods except the migrate hook job, which carries its own minimal settings. Keys are `hot` or `restart`, the process reloads with viper (§7.1). Config and values schemas are generated (`mise run schema`), checks are mise tasks. |
-
