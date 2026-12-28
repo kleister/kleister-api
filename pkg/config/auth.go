@@ -108,15 +108,16 @@ type Auth struct {
 	Config string `mapstructure:"config"`
 	// External OpenID Connect providers, all active at the same time, required with mode external unless auth.config provides them.
 	Providers []AuthProvider `mapstructure:"providers"`
-	// Access tokens of users and service accounts.
-	Token AuthToken `mapstructure:"token"`
 	// Settings of the embedded Dex.
 	Dex AuthDex `mapstructure:"dex"`
+	// Personal and service account access tokens.
+	Token AuthToken `mapstructure:"token"`
 }
 
-// AuthToken defines the access tokens (klt_...) of users and service accounts.
+// AuthToken defines the access tokens (klt_), the ones of users and the ones of
+// service accounts.
 type AuthToken struct {
-	// Longest lifetime of an access token, also the default when none is asked for.
+	// Longest lifetime of an access token, a token without an expiry gets this one.
 	MaxLifetime time.Duration `mapstructure:"max_lifetime"`
 }
 
@@ -134,17 +135,18 @@ type AuthDex struct {
 	Development bool `mapstructure:"development"`
 	// Look of the login pages.
 	Theme AuthDexTheme `mapstructure:"theme"`
-	// Lifetime of the sessions Dex hands out. Ignored with auth.mode=external.
+	// Lifetime of the sessions of the embedded Dex, an external issuer decides on its own.
 	Expiry AuthDexExpiry `mapstructure:"expiry"`
 }
 
-// AuthDexExpiry defines how long the tokens of the embedded Dex live.
+// AuthDexExpiry defines how long a browser session lasts. It only applies to
+// the embedded Dex, with auth.mode external the issuer decides.
 type AuthDexExpiry struct {
-	// Lifetime of an ID token, the credential the web interface sends. Ignored with auth.mode=external.
+	// Validity of an id token, the browser renews it before it ends. Ignored with auth.mode external.
 	IDTokens time.Duration `mapstructure:"id_tokens"`
-	// A refresh token that is not used for this long ends the session. Ignored with auth.mode=external.
+	// A refresh token that was not used for this long ends the session. Ignored with auth.mode external.
 	RefreshIdle time.Duration `mapstructure:"refresh_idle"`
-	// The longest a session lives, however often it is renewed. Ignored with auth.mode=external.
+	// A refresh token ends the session at the latest after this long, however often it is used. Ignored with auth.mode external.
 	RefreshAbsolute time.Duration `mapstructure:"refresh_absolute"`
 }
 

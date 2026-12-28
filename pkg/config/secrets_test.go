@@ -54,7 +54,6 @@ var notSecret = map[string]bool{
 	"queue.tls.key":            true,
 	"server.key":               true,
 	"upload.pathstyle":         true,
-	"auth.dex.client":          true,
 	"auth.dex.storage.options": true,
 }
 

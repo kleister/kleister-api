@@ -9,8 +9,12 @@ import (
 
 	"github.com/kleister/kleister-api/pkg/config"
 	"github.com/kleister/kleister-api/pkg/queue"
+	"github.com/kleister/kleister-api/pkg/tracing"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
 func memoryBroker(t *testing.T) queue.Broker {
@@ -95,4 +99,38 @@ func TestAJobNeedsAnInterval(t *testing.T) {
 	err := Run(context.Background(), memoryBroker(t), Job{Name: "bad"})
 
 	require.Error(t, err)
+}
+
+// The trace of whoever enqueues a job continues in the worker.
+func TestAJobContinuesTheTraceOfItsEnqueuer(t *testing.T) {
+	_, err := tracing.Setup(context.Background(), config.Tracing{SampleRatio: 1}, "test", "0.0.0")
+	require.NoError(t, err)
+
+	recorder := tracetest.NewSpanRecorder()
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder), sdktrace.WithSampler(sdktrace.AlwaysSample())))
+
+	broker := memoryBroker(t)
+
+	traces := make(chan string, 1)
+
+	stop, err := broker.Work(context.Background(), "traced", func(ctx context.Context, _ []byte) error {
+		traces <- tracing.TraceID(ctx)
+
+		return nil
+	})
+
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = stop() })
+
+	ctx, span := tracing.Start(context.Background(), "request")
+	defer span.End()
+
+	require.NoError(t, broker.Enqueue(ctx, "traced", "", nil))
+
+	select {
+	case id := <-traces:
+		assert.Equal(t, tracing.TraceID(ctx), id)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the job was not worked")
+	}
 }

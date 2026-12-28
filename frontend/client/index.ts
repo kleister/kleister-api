@@ -126,6 +126,7 @@ export {
 } from './sdk.gen'
 export type {
   AccessToken,
+  AccessTokenCreated,
   AccessTokenParam,
   AttachBuildToVersionData,
   AttachBuildToVersionError,
@@ -228,7 +229,6 @@ export type {
   CreateBuildErrors,
   CreateBuildResponse,
   CreateBuildResponses,
-  CreatedAccessToken,
   CreateGroupBody,
   CreateGroupData,
   CreateGroupError,
@@ -708,7 +708,6 @@ export type {
   SearchQueryParam,
   ServiceAccount,
   ServiceAccountParam,
-  ServiceAccountWritable,
   ShowAuthConfigData,
   ShowAuthConfigError,
   ShowAuthConfigErrors,

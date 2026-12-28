@@ -2,92 +2,86 @@ package store
 
 import (
 	"context"
-	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
-	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/kleister/kleister-api/pkg/model"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/validate"
-	"github.com/uptrace/bun"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 
-// lastUsedDebounce is how often the last use of a token is written at most, so
-// a busy token does not turn every request into a write.
-const lastUsedDebounce = time.Minute
+var (
+	// ErrTokenInvalid is returned for an access token that is unknown, revoked,
+	// expired or belongs to an owner that is not active. The reasons are not
+	// told apart, a caller learns nothing about what exists.
+	ErrTokenInvalid = errors.New("invalid access token")
+)
 
-// AccessTokens provides all database operations related to access tokens.
-type AccessTokens struct {
+// lastUsedDebounce is how old the last use of a token has to be before it is
+// written again, so reading with a token does not write on every request.
+const lastUsedDebounce = 5 * time.Minute
+
+// Tokens provides all database operations related to access tokens.
+type Tokens struct {
 	client *Store
 }
 
-// CreateParams describes a token to create.
-type CreateParams struct {
-	Name      string
-	Scope     string
-	ExpiresAt time.Time
-
-	// MaxLifetime is the longest lifetime of a token, a token without a date
-	// ends this long from now. Zero means no limit.
-	MaxLifetime time.Duration
-}
-
-// List implements the listing of the tokens of a user that are not revoked,
-// the newest first. Secrets are not part of it, nobody can read them again.
-func (s *AccessTokens) List(ctx context.Context, userID string) ([]*model.AccessToken, error) {
-	records := make([]*model.AccessToken, 0)
-
-	if err := s.client.handle.NewSelect().
-		Model(&records).
-		Where("user_id = ?", userID).
-		Where("revoked_at IS NULL").
-		Order("created_at DESC").
-		Scan(ctx); err != nil {
-		return nil, err
+// Create stores a new access token for the owner and returns the record
+// together with the secret, which exists nowhere else and is never shown
+// again. The caller decides about the expiry, a zero one means no expiry.
+func (s *Tokens) Create(ctx context.Context, owner *model.User, name, scope string, expiresAt time.Time) (*model.UserToken, string, error) {
+	if scope == "" {
+		scope = model.UserTokenScopeWrite
 	}
 
-	return records, nil
-}
+	errs := validate.Errors{}
 
-// Create generates a token for the user and returns the record and the secret.
-// The secret exists only in this result: the database holds its hash.
-func (s *AccessTokens) Create(ctx context.Context, owner *model.User, params CreateParams) (*model.AccessToken, string, error) {
-	kind := token.AccessKindUser
+	if err := validation.Validate(
+		name,
+		validation.Required,
+		validation.Length(1, 255),
+	); err != nil {
+		errs.Errors = append(errs.Errors, validate.Error{Field: "name", Error: err})
+	}
+
+	if err := validation.Validate(
+		scope,
+		validation.In(model.UserTokenScopeRead, model.UserTokenScopeWrite),
+	); err != nil {
+		errs.Errors = append(errs.Errors, validate.Error{Field: "scope", Error: err})
+	}
+
+	if len(errs.Errors) > 0 {
+		return nil, "", errs
+	}
+
+	kind := token.AccessPersonal
 
 	if owner.Kind == model.UserKindService {
-		kind = token.AccessKindService
+		kind = token.AccessService
 	}
 
-	if params.Scope == "" {
-		params.Scope = model.AccessScopeWrite
-	}
-
-	if err := s.validate(params); err != nil {
-		return nil, "", err
-	}
-
-	secret, err := token.NewAccess(kind)
+	secret, prefix, hash, err := token.NewAccess(kind)
 
 	if err != nil {
 		return nil, "", err
 	}
 
-	if params.ExpiresAt.IsZero() && params.MaxLifetime > 0 {
-		params.ExpiresAt = time.Now().Add(params.MaxLifetime)
+	record := &model.UserToken{
+		UserID: owner.ID,
+		Kind:   model.UserTokenKindAccess,
+		Token:  hash,
+		Name:   name,
+		Prefix: prefix,
+		Scope:  scope,
 	}
 
-	record := &model.AccessToken{
-		UserID:    owner.ID,
-		Kind:      kind,
-		Name:      params.Name,
-		Hint:      token.AccessHint(secret),
-		Hash:      token.HashAccess(secret),
-		Scope:     params.Scope,
-		ExpiresAt: params.ExpiresAt,
+	if !expiresAt.IsZero() {
+		utc := expiresAt.UTC()
+		record.ExpiresAt = &utc
 	}
 
 	if _, err := s.client.handle.NewInsert().
@@ -99,64 +93,106 @@ func (s *AccessTokens) Create(ctx context.Context, owner *model.User, params Cre
 	return record, secret, nil
 }
 
-// Revoke revokes a token of the user, a token of somebody else is not found.
-func (s *AccessTokens) Revoke(ctx context.Context, userID, id string) error {
-	res, err := s.client.handle.NewUpdate().
-		Model((*model.AccessToken)(nil)).
-		Set("revoked_at = ?", time.Now().UTC()).
-		Set("updated_at = ?", time.Now().UTC()).
-		Where("id = ?", id).
-		Where("user_id = ?", userID).
-		Where("revoked_at IS NULL").
-		Exec(ctx)
+// Issue creates an access token whose lifetime obeys the longest one the
+// platform allows. A zero expiry gets that longest lifetime, one beyond it or
+// in the past is a validation error of the field expires_at. The API and the
+// command line create tokens through it.
+func (s *Tokens) Issue(ctx context.Context, owner *model.User, name, scope string, expiresAt time.Time, maxLifetime time.Duration) (*model.UserToken, string, error) {
+	now := time.Now()
+	maximum := now.Add(maxLifetime)
 
-	if err != nil {
+	if expiresAt.IsZero() {
+		expiresAt = maximum
+	}
+
+	if !expiresAt.After(now) {
+		return nil, "", validate.Errors{Errors: []validate.Error{{Field: "expires_at", Error: errors.New("must be in the future")}}}
+	}
+
+	if expiresAt.After(maximum) {
+		return nil, "", validate.Errors{Errors: []validate.Error{{Field: "expires_at", Error: errors.New("is later than the longest lifetime of a token")}}}
+	}
+
+	return s.Create(ctx, owner, name, scope, expiresAt)
+}
+
+// List returns the tokens of the owner that are not revoked, newest first.
+// Neither the secret nor its hash leave the store.
+func (s *Tokens) List(ctx context.Context, owner *model.User) ([]*model.UserToken, error) {
+	records := make([]*model.UserToken, 0)
+
+	if err := s.client.handle.NewSelect().
+		Model(&records).
+		Where("user_id = ? AND kind = ? AND revoked_at IS NULL", owner.ID, model.UserTokenKindAccess).
+		Order("created_at DESC", "id DESC").
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	for _, record := range records {
+		record.Token = ""
+	}
+
+	return records, nil
+}
+
+// Revoke ends a token of the owner at once. It is idempotent for a token that
+// is already revoked, a token of somebody else is not found.
+func (s *Tokens) Revoke(ctx context.Context, owner *model.User, id string) error {
+	record := &model.UserToken{}
+
+	if err := s.client.handle.NewSelect().
+		Model(record).
+		Where("id = ? AND user_id = ? AND kind = ?", id, owner.ID, model.UserTokenKindAccess).
+		Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrTokenNotFound
+		}
+
 		return err
 	}
 
-	if count, err := res.RowsAffected(); err == nil && count == 0 {
-		return ErrTokenNotFound
+	if record.RevokedAt != nil {
+		return nil
+	}
+
+	if _, err := s.client.handle.NewUpdate().
+		Model((*model.UserToken)(nil)).
+		Set("revoked_at = ?", time.Now().UTC()).
+		Where("id = ? AND revoked_at IS NULL", id).
+		Exec(ctx); err != nil {
+		return err
 	}
 
 	return nil
 }
 
-// RevokeAll revokes every token of the user.
-func (s *AccessTokens) RevokeAll(ctx context.Context, userID string) error {
-	return s.revokeAllIn(ctx, s.client.handle, userID)
-}
-
-// revokeAllIn revokes every token of the user inside the given transaction or
-// database handle.
-func (s *AccessTokens) revokeAllIn(ctx context.Context, db bun.IDB, userID string) error {
-	_, err := db.NewUpdate().
-		Model((*model.AccessToken)(nil)).
+// RevokeAll revokes every token of a user, used when a user is removed from
+// the platform in a way that keeps the row.
+func (s *Tokens) RevokeAll(ctx context.Context, owner *model.User) error {
+	_, err := s.client.handle.NewUpdate().
+		Model((*model.UserToken)(nil)).
 		Set("revoked_at = ?", time.Now().UTC()).
-		Set("updated_at = ?", time.Now().UTC()).
-		Where("user_id = ?", userID).
-		Where("revoked_at IS NULL").
+		Where("user_id = ? AND kind = ? AND revoked_at IS NULL", owner.ID, model.UserTokenKindAccess).
 		Exec(ctx)
 
 	return err
 }
 
-// Authenticate resolves the secret of a token to the token and its owner. It
-// refuses unknown, expired and revoked tokens and tokens of an owner that is
-// inactive, the owner is read live so a deactivation takes effect at once.
-// Whatever is wrong, the answer is the same ErrTokenInvalid.
-func (s *AccessTokens) Authenticate(ctx context.Context, secret string) (*model.AccessToken, *model.User, error) {
-	kind, err := token.ParseAccess(secret)
-
-	if err != nil {
+// Authenticate resolves the secret of an access token to the token and its
+// owner. A token that is unknown, revoked, expired, or whose owner is
+// inactive answers ErrTokenInvalid.
+func (s *Tokens) Authenticate(ctx context.Context, secret string) (*model.UserToken, *model.User, error) {
+	if err := token.ValidAccess(secret); err != nil {
 		return nil, nil, ErrTokenInvalid
 	}
 
 	hash := token.HashAccess(secret)
-	record := &model.AccessToken{}
+	record := &model.UserToken{}
 
 	if err := s.client.handle.NewSelect().
 		Model(record).
-		Where("hash = ?", hash).
+		Where("token = ? AND kind = ?", hash, model.UserTokenKindAccess).
 		Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil, ErrTokenInvalid
@@ -165,13 +201,13 @@ func (s *AccessTokens) Authenticate(ctx context.Context, secret string) (*model.
 		return nil, nil, err
 	}
 
-	if subtle.ConstantTimeCompare([]byte(record.Hash), []byte(hash)) != 1 {
+	if !token.SameHash(record.Token, hash) {
 		return nil, nil, ErrTokenInvalid
 	}
 
 	now := time.Now()
 
-	if record.Kind != kind || record.Revoked() || record.Expired(now) {
+	if record.RevokedAt != nil || (record.ExpiresAt != nil && !record.ExpiresAt.After(now)) {
 		return nil, nil, ErrTokenInvalid
 	}
 
@@ -189,89 +225,38 @@ func (s *AccessTokens) Authenticate(ctx context.Context, secret string) (*model.
 		return nil, nil, ErrTokenInvalid
 	}
 
-	if (kind == token.AccessKindService) != (owner.Kind == model.UserKindService) {
-		return nil, nil, ErrTokenInvalid
+	if record.LastUsed == nil || now.Sub(*record.LastUsed) > lastUsedDebounce {
+		used := now.UTC()
+
+		// A failure here must not fail the request, the time is a hint.
+		_, _ = s.client.handle.NewUpdate().
+			Model((*model.UserToken)(nil)).
+			Set("last_used_at = ?", used).
+			Where("id = ?", record.ID).
+			Exec(ctx)
+
+		record.LastUsed = &used
 	}
 
-	s.touch(ctx, record, now)
+	record.Token = ""
 
 	return record, owner, nil
 }
 
-// touch writes the last use of a token, at most once per debounce window.
-func (s *AccessTokens) touch(ctx context.Context, record *model.AccessToken, now time.Time) {
-	if !record.LastUsedAt.IsZero() && now.Sub(record.LastUsedAt) < lastUsedDebounce {
-		return
-	}
-
-	if _, err := s.client.handle.NewUpdate().
-		Model((*model.AccessToken)(nil)).
-		Set("last_used_at = ?", now.UTC()).
-		Where("id = ?", record.ID).
-		Where("(last_used_at IS NULL OR last_used_at < ?)", now.Add(-lastUsedDebounce).UTC()).
-		Exec(ctx); err != nil {
-		// The use of a token is bookkeeping, it never fails a request.
-		slog.Error(
-			"Failed to write the last use of an access token",
-			slog.Any("error", err),
-			slog.String("token", record.ID),
-		)
-
-		return
-	}
-
-	record.LastUsedAt = now
+// Cleanup removes the redirect tokens and the access tokens that are of no
+// use any more, it is the periodic cleanup job.
+func (s *Tokens) Cleanup(ctx context.Context) error {
+	return s.CleanupAccessTokens(ctx)
 }
 
-func (s *AccessTokens) validate(params CreateParams) error {
-	errs := validate.Errors{}
-
-	if err := validation.Validate(
-		params.Name,
-		validation.Required,
-		validation.Length(1, 255),
-	); err != nil {
-		errs.Errors = append(errs.Errors, validate.Error{Field: "name", Error: err})
-	}
-
-	if err := validation.Validate(
-		params.Scope,
-		validation.In(model.AccessScopeRead, model.AccessScopeWrite),
-	); err != nil {
-		errs.Errors = append(errs.Errors, validate.Error{Field: "scope", Error: err})
-	}
-
-	if !params.ExpiresAt.IsZero() {
-		now := time.Now()
-
-		if !params.ExpiresAt.After(now) {
-			errs.Errors = append(errs.Errors, validate.Error{
-				Field: "expires_at",
-				Error: errors.New("must be in the future"),
-			})
-		} else if params.MaxLifetime > 0 && params.ExpiresAt.After(now.Add(params.MaxLifetime)) {
-			errs.Errors = append(errs.Errors, validate.Error{
-				Field: "expires_at",
-				Error: fmt.Errorf("must not be later than %s from now", params.MaxLifetime),
-			})
-		}
-	}
-
-	if len(errs.Errors) > 0 {
-		return errs
-	}
-
-	return nil
-}
-
-// Cleanup removes the tokens that expired or were revoked more than a week
-// ago, it is the periodic cleanup job.
-func (s *AccessTokens) Cleanup(ctx context.Context) error {
+// CleanupAccessTokens removes the tokens that expired or were revoked more
+// than a week ago.
+func (s *Tokens) CleanupAccessTokens(ctx context.Context) error {
 	limit := time.Now().UTC().Add(-7 * 24 * time.Hour)
 
 	if _, err := s.client.handle.NewDelete().
-		Model((*model.AccessToken)(nil)).
-		Where("(revoked_at IS NOT NULL AND revoked_at < ?) OR (expires_at IS NOT NULL AND expires_at < ?)", limit, limit).
+		Model((*model.UserToken)(nil)).
+		Where("kind = ? AND ((revoked_at IS NOT NULL AND revoked_at < ?) OR (expires_at IS NOT NULL AND expires_at < ?))", model.UserTokenKindAccess, limit, limit).
 		Exec(ctx); err != nil {
 		return fmt.Errorf("failed to clean up access tokens: %w", err)
 	}

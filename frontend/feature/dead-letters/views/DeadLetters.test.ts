@@ -23,7 +23,7 @@ function letters() {
           queue: 'cleanup',
           attempts: 5,
           failed_at: '2026-01-01T00:00:00Z',
-          reason: 'failed permanently',
+          size: 120,
           error: 'cannot parse',
         },
       ],

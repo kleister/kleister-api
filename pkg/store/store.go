@@ -70,8 +70,7 @@ type Store struct {
 	Groups    *Groups
 	Users     *Users
 
-	Tokens          *AccessTokens
-	ServiceAccounts *ServiceAccounts
+	Tokens *Tokens
 }
 
 // Handle returns a database handle.
@@ -105,8 +104,7 @@ func (s *Store) bind() {
 	s.Builds = &Builds{client: s}
 	s.Groups = &Groups{client: s}
 	s.Users = &Users{client: s}
-	s.Tokens = &AccessTokens{client: s}
-	s.ServiceAccounts = &ServiceAccounts{client: s}
+	s.Tokens = &Tokens{client: s}
 }
 
 // Authz returns the authorization checker.

@@ -1,117 +1,100 @@
 package token
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"hash/crc32"
 	"strings"
-
-	"github.com/kleister/kleister-api/pkg/secret"
 )
 
 const (
-	// AccessPrefix starts every access token, so a secret scanner and the
-	// authentication tell it from a session token at a glance.
-	AccessPrefix = "klt"
+	// AccessPrefix starts every access token, secret scanners look for it.
+	AccessPrefix = "klt_"
 
-	// AccessKindUser is the kind of the personal access tokens of a user, pat.
-	AccessKindUser = "pat"
+	// accessBody is the number of random bytes of an access token.
+	accessBody = 32
 
-	// AccessKindService is the kind of the tokens of a service account, sat.
-	AccessKindService = "sat"
+	// AccessPersonal is the kind of a personal access token (pat) of a user.
+	AccessPersonal = "pat"
 
-	accessRandom   = 32
-	accessChecksum = 6
-	base62         = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	// AccessService is the kind of a service account token (sat).
+	AccessService = "sat"
+
+	// accessLength is the length of a complete token: the prefix, the kind,
+	// the base64 body and the checksum of eight hex characters.
+	accessLength = len(AccessPrefix) + 4 + 43 + 8
+
+	// accessShown is how many characters of a token are shown to identify it.
+	accessShown = len(AccessPrefix) + 4 + 6
 )
 
-var (
-	// ErrAccessMalformed is returned for a string that is no access token.
-	ErrAccessMalformed = errors.New("malformed access token")
-)
+// ErrInvalidAccess is returned for a text that is no access token.
+var ErrInvalidAccess = errors.New("invalid access token")
 
-// NewAccess generates the secret of an access token of the kind. It looks like
-// klt_<kind>_<random><checksum>: the checksum covers everything before it, so
-// scanners find leaked tokens without false positives and a mistyped token is
-// refused before it costs a lookup. The secret is shown once, only its hash is
-// stored.
-func NewAccess(kind string) (string, error) {
-	if kind != AccessKindUser && kind != AccessKindService {
-		return "", ErrAccessMalformed
-	}
-
-	random := secret.Generate(accessRandom)
-
-	if len(random) != accessRandom {
-		return "", errors.New("failed to generate an access token")
-	}
-
-	body := AccessPrefix + "_" + kind + "_" + random
-
-	return body + checksum(body), nil
+// IsAccess reports whether the text looks like an access token by its prefix.
+func IsAccess(text string) bool {
+	return strings.HasPrefix(text, AccessPrefix)
 }
 
-// IsAccess tells whether the credential has the shape of an access token, no
-// matter whether it is valid.
-func IsAccess(value string) bool {
-	return strings.HasPrefix(value, AccessPrefix+"_")
+func checksum(body string) string {
+	return fmt.Sprintf("%08x", crc32.ChecksumIEEE([]byte(body)))
 }
 
-// ParseAccess checks the shape and the checksum of an access token and returns
-// its kind.
-func ParseAccess(value string) (string, error) {
-	parts := strings.SplitN(value, "_", 3)
-
-	if len(parts) != 3 || parts[0] != AccessPrefix {
-		return "", ErrAccessMalformed
+// NewAccess generates an access token of the form klt_<kind>_<random><checksum>
+// with the kind pat or sat. The secret is shown once, the prefix identifies the
+// token in lists and the hash is what gets stored.
+func NewAccess(kind string) (secret, prefix, hash string, err error) {
+	if kind != AccessPersonal && kind != AccessService {
+		return "", "", "", fmt.Errorf("unknown access token kind %q", kind)
 	}
 
-	if parts[1] != AccessKindUser && parts[1] != AccessKindService {
-		return "", ErrAccessMalformed
+	random := make([]byte, accessBody)
+
+	if _, err := rand.Read(random); err != nil {
+		return "", "", "", fmt.Errorf("failed to generate access token: %w", err)
 	}
 
-	if len(parts[2]) != accessRandom+accessChecksum {
-		return "", ErrAccessMalformed
-	}
+	body := AccessPrefix + kind + "_" + base64.RawURLEncoding.EncodeToString(random)
+	secret = body + checksum(body)
 
-	body := value[:len(value)-accessChecksum]
-
-	if subtle.ConstantTimeCompare([]byte(checksum(body)), []byte(value[len(value)-accessChecksum:])) != 1 {
-		return "", ErrAccessMalformed
-	}
-
-	return parts[1], nil
+	return secret, secret[:accessShown], HashAccess(secret), nil
 }
 
-// HashAccess returns the hash an access token is stored and looked up by.
-func HashAccess(value string) string {
-	sum := sha256.Sum256([]byte(value))
+// ValidAccess checks the format and the checksum of a token without touching
+// any storage, so garbage never reaches the database.
+func ValidAccess(secret string) error {
+	if len(secret) != accessLength || !IsAccess(secret) {
+		return ErrInvalidAccess
+	}
+
+	if kind := secret[len(AccessPrefix) : len(AccessPrefix)+4]; kind != AccessPersonal+"_" && kind != AccessService+"_" {
+		return ErrInvalidAccess
+	}
+
+	body := secret[:accessLength-8]
+
+	if subtle.ConstantTimeCompare([]byte(checksum(body)), []byte(secret[accessLength-8:])) != 1 {
+		return ErrInvalidAccess
+	}
+
+	return nil
+}
+
+// HashAccess returns the hex encoded sha256 of the token, the only form in
+// which it is stored. The token has 256 bits of randomness, a fast hash is
+// enough and keeps the lookup by hash possible.
+func HashAccess(secret string) string {
+	sum := sha256.Sum256([]byte(secret))
 
 	return hex.EncodeToString(sum[:])
 }
 
-// AccessHint is what may be shown of a token later on to tell tokens apart:
-// the start of the secret, never enough to use it.
-func AccessHint(value string) string {
-	parts := strings.SplitN(value, "_", 3)
-
-	if len(parts) != 3 || len(parts[2]) < 4 {
-		return ""
-	}
-
-	return parts[0] + "_" + parts[1] + "_" + parts[2][:4] + "..."
-}
-
-func checksum(body string) string {
-	sum := crc32.ChecksumIEEE([]byte(body))
-	out := make([]byte, accessChecksum)
-
-	for i := accessChecksum - 1; i >= 0; i-- {
-		out[i] = base62[sum%62]
-		sum /= 62
-	}
-
-	return string(out)
+// SameHash compares two hashes in constant time.
+func SameHash(a, b string) bool {
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }

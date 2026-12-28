@@ -24,6 +24,7 @@ type cacheEntry[T any] struct {
 
 const maxCacheEntries = 4096
 
+// NewCache creates a cache whose entries live for the ttl, now is the clock.
 func NewCache[T any](ttl time.Duration, now func() time.Time) *Cache[T] {
 	return &Cache[T]{ttl: ttl, now: now, entries: map[string]cacheEntry[T]{}}
 }
@@ -34,6 +35,7 @@ func cacheKey(key string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// Get returns the value of the key while it has not expired.
 func (c *Cache[T]) Get(key string) (T, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -51,7 +53,7 @@ func (c *Cache[T]) Get(key string) (T, bool) {
 	return entry.value, true
 }
 
-// set stores the value for the ttl, or until limit when that is sooner.
+// Set stores the value for the ttl, or until limit when that is sooner.
 func (c *Cache[T]) Set(key string, value T, limit time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

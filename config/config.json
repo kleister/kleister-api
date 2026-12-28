@@ -33,9 +33,6 @@
     "link_by": null,
     "config": null,
     "providers": null,
-    "token": {
-      "max_lifetime": "8760h"
-    },
     "dex": {
       "connectors": null,
       "storage": {
@@ -60,6 +57,9 @@
         "refresh_idle": "168h",
         "refresh_absolute": "720h"
       }
+    },
+    "token": {
+      "max_lifetime": "8760h"
     }
   },
   "database": {

@@ -47,11 +47,6 @@ var (
 	// ErrUserNotFound is returned when a user was not found.
 	ErrUserNotFound = errors.New("user not found")
 
-	// ErrTokenInvalid is returned for an access token that is unknown,
-	// expired, revoked or whose owner may not sign in anymore. It never says
-	// which, a caller must not learn what exists.
-	ErrTokenInvalid = errors.New("invalid access token")
-
 	// ErrServiceAccountNotFound is returned when a service account was not found.
 	ErrServiceAccountNotFound = errors.New("service account not found")
 

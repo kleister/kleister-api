@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
   type AccessToken,
-  type CreatedAccessToken,
+  type AccessTokenCreated,
   type ServiceAccount,
   createServiceAccount,
   createServiceAccountToken,
@@ -162,7 +162,7 @@ export const useServiceAccountTokensStore = defineStore(
           return
         }
 
-        items.value = data
+        items.value = data.tokens
       } catch (failure) {
         console.error(failure)
         error.value = true
@@ -173,7 +173,7 @@ export const useServiceAccountTokensStore = defineStore(
 
     async function create(
       input: NewAccessToken
-    ): Promise<CreatedAccessToken | null> {
+    ): Promise<AccessTokenCreated | null> {
       const { data, error: failure } = await createServiceAccountToken({
         path: { service_account_id: accountId.value },
         body: input,

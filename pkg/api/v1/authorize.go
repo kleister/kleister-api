@@ -386,7 +386,7 @@ func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 				return
 			}
 
-			if access.Scope == model.AccessScopeRead && !op.readOnly() {
+			if access.Scope == model.UserTokenScopeRead && !op.readOnly() {
 				z.respond(w, r, http.StatusForbidden, "The access token is read only")
 
 				return

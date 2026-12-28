@@ -109,7 +109,7 @@ func (s *Auth) link(ctx context.Context, id Identity, linkBy []string, provision
 			query := tx.NewSelect().
 				Model(record).
 				Relation("Auths").
-				Where("user.kind = ?", model.UserKindHuman)
+				Where("user.kind = ?", model.UserKindUser)
 
 			switch claim {
 			case "email":

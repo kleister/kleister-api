@@ -34,8 +34,6 @@ auth:
   link_by: ~ # sub|email|username|upn
   config: ~
   providers: ~
-  token:
-    max_lifetime: 8760h
   dex:
     connectors: ~
     storage:
@@ -57,6 +55,8 @@ auth:
       id_tokens: 24h
       refresh_idle: 168h
       refresh_absolute: 720h
+  token:
+    max_lifetime: 8760h
 
 database:
   driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql

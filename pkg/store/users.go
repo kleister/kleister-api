@@ -24,7 +24,8 @@ func (s *Users) List(ctx context.Context, params model.ListParams) ([]*model.Use
 
 	q := s.client.handle.NewSelect().
 		Model(&records).
-		Relation("Auths")
+		Relation("Auths").
+		Where("user.kind = ?", model.UserKindUser)
 
 	if val, ok := s.ValidSort(params.Sort); ok {
 		q = q.Order(strings.Join(
@@ -110,7 +111,7 @@ func (s *Users) Update(ctx context.Context, record *model.User) error {
 
 	// An inactive user holds no access, tokens included.
 	if !record.Active {
-		return s.client.Tokens.RevokeAll(ctx, record.ID)
+		return s.client.Tokens.RevokeAll(ctx, record)
 	}
 
 	return nil

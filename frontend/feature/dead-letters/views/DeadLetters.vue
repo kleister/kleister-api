@@ -147,8 +147,7 @@ function formatDate(value?: string) {
               <TableCell>{{ letter.attempts }}</TableCell>
               <TableCell>{{ formatDate(letter.failed_at) }}</TableCell>
               <TableCell class="max-w-md truncate" :title="letter.error">
-                {{ letter.reason }}<span v-if="letter.error">: </span
-                >{{ letter.error }}
+                {{ letter.error }}
               </TableCell>
               <TableCell>
                 <div class="flex items-center justify-end gap-1">

@@ -103,7 +103,7 @@ describe('useServiceAccountTokensStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     Object.values(mocks).forEach((m) => m.mockReset())
-    mocks.listServiceAccountTokens.mockResolvedValue({ data: [{ id: 't1' }] })
+    mocks.listServiceAccountTokens.mockResolvedValue({ data: { tokens: [{ id: 't1' }] } })
   })
 
   it('loads the tokens of the selected account', async () => {

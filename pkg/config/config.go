@@ -50,7 +50,7 @@ func Load() *Config {
 	return &Config{}
 }
 
-// value returns the config value based on a DSN, ResolveSecrets is the only way in.
+// value returns the config value based on a DSN.
 func value(val string) (string, error) {
 	if strings.HasPrefix(val, "file://") {
 		content, err := os.ReadFile(

@@ -164,7 +164,7 @@ function formatDate(value?: string) {
           <template v-if="source.items.length">
             <TableRow v-for="token in source.items" :key="token.id">
               <TableCell>{{ token.name }}</TableCell>
-              <TableCell class="font-mono text-xs">{{ token.hint }}</TableCell>
+              <TableCell class="font-mono text-xs">{{ token.prefix }}</TableCell>
               <TableCell>{{
                 token.scope === 'read' ? 'Read-only' : 'Read and write'
               }}</TableCell>

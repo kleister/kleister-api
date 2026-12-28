@@ -19,7 +19,7 @@ describe('useAccessTokensStore', () => {
     listMock.mockReset()
     createMock.mockReset()
     deleteMock.mockReset()
-    listMock.mockResolvedValue({ data: [{ id: 't1', name: 'laptop' }] })
+    listMock.mockResolvedValue({ data: { tokens: [{ id: 't1', name: 'laptop' }] } })
   })
 
   it('loads the tokens', async () => {

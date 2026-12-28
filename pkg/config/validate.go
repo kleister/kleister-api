@@ -73,32 +73,34 @@ func (c *Config) Validate() error {
 		problem("authz.api is required with authz.mode=external")
 	}
 
-	oneOf("queue.driver", c.Queue.Driver, QueueDriverEmbedded, QueueDriverNATS)
-	oneOf("queue.embedded.store", c.Queue.Embedded.Store, QueueStoreFile, QueueStoreMemory)
+	if c.Queue.DLQMaxAge <= 0 {
+		problem("queue.dlq_max_age must be positive")
+	}
+
+	expiry := c.Auth.Dex.Expiry
+
+	if expiry.IDTokens <= 0 {
+		problem("auth.dex.expiry.id_tokens must be positive")
+	}
+
+	if expiry.RefreshIdle <= 0 {
+		problem("auth.dex.expiry.refresh_idle must be positive")
+	}
+
+	if expiry.RefreshAbsolute <= 0 {
+		problem("auth.dex.expiry.refresh_absolute must be positive")
+	}
+
+	if expiry.RefreshIdle > expiry.RefreshAbsolute {
+		problem("auth.dex.expiry.refresh_idle must not exceed auth.dex.expiry.refresh_absolute")
+	}
 
 	if c.Auth.Token.MaxLifetime <= 0 {
 		problem("auth.token.max_lifetime must be positive")
 	}
 
-	if c.Auth.Dex.Expiry.IDTokens <= 0 {
-		problem("auth.dex.expiry.id_tokens must be a positive duration")
-	}
-
-	if c.Auth.Dex.Expiry.RefreshIdle <= 0 {
-		problem("auth.dex.expiry.refresh_idle must be a positive duration")
-	}
-
-	if c.Auth.Dex.Expiry.RefreshAbsolute <= 0 {
-		problem("auth.dex.expiry.refresh_absolute must be a positive duration")
-	}
-
-	if c.Auth.Dex.Expiry.RefreshIdle > c.Auth.Dex.Expiry.RefreshAbsolute {
-		problem("auth.dex.expiry.refresh_idle must not exceed auth.dex.expiry.refresh_absolute")
-	}
-
-	if c.Queue.DLQMaxAge <= 0 {
-		problem("queue.dlq_max_age must be a positive duration")
-	}
+	oneOf("queue.driver", c.Queue.Driver, QueueDriverEmbedded, QueueDriverNATS)
+	oneOf("queue.embedded.store", c.Queue.Embedded.Store, QueueStoreFile, QueueStoreMemory)
 
 	if c.Queue.Driver == QueueDriverNATS {
 		if c.Queue.Address == "" {

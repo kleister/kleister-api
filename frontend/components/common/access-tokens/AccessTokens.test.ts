@@ -10,7 +10,7 @@ function source(over: Partial<TokenSource> = {}) {
       {
         id: 't1',
         name: 'laptop',
-        hint: 'klt_pat_AbCd',
+        prefix: 'klt_pat_AbCdEf', created_at: '2026-01-01T00:00:00Z',
         scope: 'read',
       },
     ],

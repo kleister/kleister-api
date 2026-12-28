@@ -3023,7 +3023,7 @@ export const createServiceAccountToken = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Delete a specific service account
+ * Delete a service account and its tokens
  */
 export const deleteServiceAccount = <ThrowOnError extends boolean = false>(
   options: Options<DeleteServiceAccountData, ThrowOnError>
@@ -3046,7 +3046,7 @@ export const deleteServiceAccount = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Update a specific service account
+ * Update a service account
  */
 export const updateServiceAccount = <ThrowOnError extends boolean = false>(
   options: Options<UpdateServiceAccountData, ThrowOnError>
@@ -3096,7 +3096,7 @@ export const listServiceAccounts = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Create a new service account
+ * Create a service account
  */
 export const createServiceAccount = <ThrowOnError extends boolean = false>(
   options: Options<CreateServiceAccountData, ThrowOnError>

@@ -15,8 +15,8 @@ var (
 )
 
 const (
-	// UserKindHuman is a user that signs in through the identity provider.
-	UserKindHuman = "human"
+	// UserKindUser is a person, the default.
+	UserKindUser = "user"
 
 	// UserKindService is a service account: no password, no sign in, it
 	// acts through its access tokens only.
@@ -35,7 +35,7 @@ type User struct {
 	Email     string      `bun:"type:varchar(255)"`
 	Fullname  string      `bun:"type:varchar(255)"`
 	Profile   string      `bun:"-"`
-	Kind      string      `bun:",nullzero,notnull,default:'human',type:varchar(20)"`
+	Kind      string      `bun:",nullzero,notnull,default:'user',type:varchar(16)"`
 	Active    bool        `bun:"default:false"`
 	Admin     bool        `bun:"default:false"`
 	CreatedAt time.Time   `bun:",nullzero,notnull,default:current_timestamp"`
@@ -58,7 +58,7 @@ func (m *User) BeforeAppendModel(_ context.Context, query bun.Query) error {
 		}
 
 		if m.Kind == "" {
-			m.Kind = UserKindHuman
+			m.Kind = UserKindUser
 		}
 
 		m.CreatedAt = time.Now()

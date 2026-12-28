@@ -1,4 +1,4 @@
-import type { AccessToken, CreatedAccessToken } from '../../../client'
+import type { AccessToken, AccessTokenCreated } from '../../../client'
 
 export interface NewAccessToken {
   name: string
@@ -13,6 +13,6 @@ export interface TokenSource {
   isLoading: boolean
   error: boolean
   load: () => Promise<void>
-  create: (input: NewAccessToken) => Promise<CreatedAccessToken | null>
+  create: (input: NewAccessToken) => Promise<AccessTokenCreated | null>
   revoke: (id: string) => Promise<boolean>
 }

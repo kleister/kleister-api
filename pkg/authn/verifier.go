@@ -124,7 +124,7 @@ func (v *Verifier) Issuer() string {
 	return v.opts.Issuer
 }
 
-func (v *Verifier) discover(ctx context.Context) (*oidc.IDTokenVerifier, error) {
+func (v *Verifier) discover() (*oidc.IDTokenVerifier, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 
@@ -174,7 +174,7 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Claims, error) {
 		}
 	}
 
-	verifier, err := v.discover(ctx)
+	verifier, err := v.discover()
 
 	if err != nil {
 		return nil, err

@@ -111,7 +111,7 @@ var resources = []struct {
 		return context.WithValue(ctx, groupContext, record), err
 	}},
 	{"service_account_id", "service account", store.ErrServiceAccountNotFound, func(ctx context.Context, a *API, id string) (context.Context, error) {
-		record, err := a.storage.ServiceAccounts.Show(ctx, id)
+		record, err := a.storage.Users.ShowServiceAccount(ctx, id)
 
 		return context.WithValue(ctx, serviceAccountContext, record), err
 	}},

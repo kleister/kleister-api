@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/kleister/kleister-api/pkg/authz"
 	"github.com/kleister/kleister-api/pkg/config"
@@ -78,24 +79,25 @@ func TestMigrationsAndTokensOnTheNetworkedDrivers(t *testing.T) {
 
 	owner := &model.User{Username: "alice", Email: "alice@example.com", Active: true, Password: "secret"}
 	require.NoError(t, storage.Users.Create(ctx, owner))
-	require.Equal(t, model.UserKindHuman, owner.Kind)
+	require.Equal(t, model.UserKindUser, owner.Kind)
 
-	record, secret, err := storage.Tokens.Create(ctx, owner, CreateParams{Name: "laptop"})
+	record, secret, err := storage.Tokens.Create(ctx, owner, "laptop", "", time.Time{})
 	require.NoError(t, err)
 
 	_, user, err := storage.Tokens.Authenticate(ctx, secret)
 	require.NoError(t, err)
 	require.Equal(t, owner.ID, user.ID)
-	require.NotZero(t, lastUsed(t, storage, record.ID))
+	require.NotNil(t, stored(t, storage, record.ID).LastUsed)
 
-	account := &model.User{Username: "deploy"}
-	require.NoError(t, storage.ServiceAccounts.Create(ctx, account))
+	account, err := storage.Users.CreateServiceAccount(ctx, "deploy", "")
+	require.NoError(t, err)
 
-	_, saSecret, err := storage.Tokens.Create(ctx, account, CreateParams{Name: "ci"})
+	_, saSecret, err := storage.Tokens.Create(ctx, account, "ci", "", time.Time{})
 	require.NoError(t, err)
 
 	account.Active = false
-	require.NoError(t, storage.ServiceAccounts.Update(ctx, account))
+	_, err = storage.Users.UpdateServiceAccount(ctx, account)
+	require.NoError(t, err)
 
 	_, _, err = storage.Tokens.Authenticate(ctx, saSecret)
 	require.ErrorIs(t, err, ErrTokenInvalid)

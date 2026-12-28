@@ -203,21 +203,24 @@ func TestProfileTokensShowTheSecretOnce(t *testing.T) {
 	require.NotContains(t, rec.Body.String(), `"token"`)
 	require.NotContains(t, rec.Body.String(), "hash")
 
-	listed := []map[string]any{}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &listed))
+	envelope := struct {
+		Tokens []map[string]any `json:"tokens"`
+	}{}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
+	listed := envelope.Tokens
 	require.Len(t, listed, 1)
 	require.Equal(t, id, listed[0]["id"])
 	require.Equal(t, "read", listed[0]["scope"])
 	require.Equal(t, "laptop", listed[0]["name"])
-	require.NotEmpty(t, listed[0]["hint"])
+	require.NotEmpty(t, listed[0]["prefix"])
 
 	// Others never see it.
 	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/tokens", session: "admin"})
-	require.JSONEq(t, "[]", rec.Body.String())
+	require.JSONEq(t, `{"tokens":[]}`, rec.Body.String())
 
 	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/profile/tokens/" + id, session: "admin"})
 	require.Equal(t, http.StatusNotFound, rec.Code)
-	require.Contains(t, rec.Body.String(), "Failed to find access token")
+	require.Contains(t, rec.Body.String(), "Failed to find token")
 
 	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/profile/tokens/" + id, session: "alice"})
 	require.Contains(t, rec.Body.String(), "Successfully revoked")
@@ -287,7 +290,7 @@ func TestAccessTokenOfExpiredIsRefused(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 
 	_, err := s.api.storage.Handle().NewUpdate().
-		Model((*model.AccessToken)(nil)).
+		Model((*model.UserToken)(nil)).
 		Set("expires_at = ?", time.Now().Add(-time.Minute).UTC()).
 		Where("id = ?", id).
 		Exec(context.Background())
@@ -378,14 +381,14 @@ func TestServiceAccountFlow(t *testing.T) {
 	rec, _ = s.do(t, call{method: http.MethodGet, path: "/profile/self", bearer: secret})
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
 
-	// Deactivating revoked the token already.
+	// Revoking is idempotent, the token stays unusable.
 	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/service-accounts/" + id + "/tokens/" + tokenID, session: "admin"})
-	require.Equal(t, http.StatusNotFound, rec.Code)
+	require.Equal(t, http.StatusOK, rec.Code)
 
 	rec, _ = s.do(t, call{method: http.MethodDelete, path: "/service-accounts/" + id, session: "admin"})
 	require.Contains(t, rec.Body.String(), "Successfully deleted")
 
-	_, err := s.api.storage.ServiceAccounts.Show(context.Background(), id)
+	_, err := s.api.storage.Users.ShowServiceAccount(context.Background(), id)
 	require.ErrorIs(t, err, store.ErrServiceAccountNotFound)
 
 }

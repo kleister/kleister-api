@@ -366,44 +366,39 @@ export type UserMod = {
 /**
  * ServiceAccount
  *
- * Model to represent a service account
+ * A non-interactive user for automation
  */
 export type ServiceAccount = {
-  readonly id?: string
-  username?: string
+  id: string
+  username: string
   fullname?: string
-  active?: boolean
-  readonly created_at?: string
-  readonly updated_at?: string
+  active: boolean
+  created_at?: string
+  updated_at?: string
 }
 
 /**
- * CreatedAccessToken
+ * AccessTokenCreated
  *
- * An access token right after its creation, the only time its secret is returned
+ * An access token including its secret, which is never shown again
  */
-export type CreatedAccessToken = AccessToken & {
-  readonly token?: string
+export type AccessTokenCreated = AccessToken & {
+  token: string
 }
 
 /**
  * AccessToken
  *
- * Model to represent an access token, never with its secret
+ * An access token without its secret
  */
 export type AccessToken = {
-  readonly id?: string
-  readonly name?: string
-  readonly kind?: 'user' | 'service'
-  readonly scope?: 'read' | 'write'
-  /**
-   * The start of the secret to tell tokens apart
-   */
-  readonly hint?: string
-  readonly expires_at?: string
-  readonly last_used_at?: string
-  readonly created_at?: string
-  readonly updated_at?: string
+  id: string
+  name: string
+  prefix: string
+  scope: 'read' | 'write'
+  expires_at?: string
+  last_used_at?: string
+  created_at: string
 }
 
 /**
@@ -697,17 +692,6 @@ export type UserModWritable = {
 }
 
 /**
- * ServiceAccount
- *
- * Model to represent a service account
- */
-export type ServiceAccountWritable = {
-  username?: string
-  fullname?: string
-  active?: boolean
-}
-
-/**
  * Search query
  */
 export type SearchQueryParam = string
@@ -788,7 +772,7 @@ export type GroupParam = string
 export type UserParam = string
 
 /**
- * A service account identifier or name
+ * A service account identifier or username
  */
 export type ServiceAccountParam = string
 
@@ -1190,10 +1174,9 @@ export type CreateServiceAccountBody = {
 }
 
 /**
- * The service account data to update
+ * The service account to update
  */
 export type UpdateServiceAccountBody = {
-  username?: string
   fullname?: string
   active?: boolean
 }
@@ -1321,7 +1304,9 @@ export type ListProfileTokensResponses = {
   /**
    * A collection of access tokens
    */
-  200: Array<AccessToken>
+  200: {
+    tokens: Array<AccessToken>
+  }
 }
 
 export type ListProfileTokensResponse =
@@ -1338,10 +1323,6 @@ export type CreateProfileTokenData = {
 }
 
 export type CreateProfileTokenErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
   /**
    * User is not authorized
    */
@@ -1361,9 +1342,9 @@ export type CreateProfileTokenError =
 
 export type CreateProfileTokenResponses = {
   /**
-   * The created access token with its secret, shown only once
+   * A new access token, the secret is shown only here
    */
-  200: CreatedAccessToken
+  200: AccessTokenCreated
 }
 
 export type CreateProfileTokenResponse =
@@ -6900,7 +6881,7 @@ export type DeleteServiceAccountTokenData = {
   body?: never
   path: {
     /**
-     * A service account identifier or name
+     * A service account identifier or username
      */
     service_account_id: string
     /**
@@ -6944,7 +6925,7 @@ export type ListServiceAccountTokensData = {
   body?: never
   path: {
     /**
-     * A service account identifier or name
+     * A service account identifier or username
      */
     service_account_id: string
   }
@@ -6974,7 +6955,9 @@ export type ListServiceAccountTokensResponses = {
   /**
    * A collection of access tokens
    */
-  200: Array<AccessToken>
+  200: {
+    tokens: Array<AccessToken>
+  }
 }
 
 export type ListServiceAccountTokensResponse =
@@ -6987,7 +6970,7 @@ export type CreateServiceAccountTokenData = {
   body: CreateAccessTokenBody
   path: {
     /**
-     * A service account identifier or name
+     * A service account identifier or username
      */
     service_account_id: string
   }
@@ -6996,10 +6979,6 @@ export type CreateServiceAccountTokenData = {
 }
 
 export type CreateServiceAccountTokenErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
   /**
    * User is not authorized
    */
@@ -7023,9 +7002,9 @@ export type CreateServiceAccountTokenError =
 
 export type CreateServiceAccountTokenResponses = {
   /**
-   * The created access token with its secret, shown only once
+   * A new access token, the secret is shown only here
    */
-  200: CreatedAccessToken
+  200: AccessTokenCreated
 }
 
 export type CreateServiceAccountTokenResponse =
@@ -7035,7 +7014,7 @@ export type DeleteServiceAccountData = {
   body?: never
   path: {
     /**
-     * A service account identifier or name
+     * A service account identifier or username
      */
     service_account_id: string
   }
@@ -7073,12 +7052,12 @@ export type DeleteServiceAccountResponse =
 
 export type UpdateServiceAccountData = {
   /**
-   * The service account data to update
+   * The service account to update
    */
   body: UpdateServiceAccountBody
   path: {
     /**
-     * A service account identifier or name
+     * A service account identifier or username
      */
     service_account_id: string
   }
@@ -7087,10 +7066,6 @@ export type UpdateServiceAccountData = {
 }
 
 export type UpdateServiceAccountErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
   /**
    * User is not authorized
    */
@@ -7114,7 +7089,7 @@ export type UpdateServiceAccountError =
 
 export type UpdateServiceAccountResponses = {
   /**
-   * The details for a service account
+   * A service account
    */
   200: ServiceAccount
 }
@@ -7191,10 +7166,6 @@ export type CreateServiceAccountData = {
 
 export type CreateServiceAccountErrors = {
   /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
    * User is not authorized
    */
   403: Notification
@@ -7213,7 +7184,7 @@ export type CreateServiceAccountError =
 
 export type CreateServiceAccountResponses = {
   /**
-   * The details for a service account
+   * A service account
    */
   200: ServiceAccount
 }

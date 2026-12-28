@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import {
   type AccessToken,
-  type CreatedAccessToken,
+  type AccessTokenCreated,
   createProfileToken,
   deleteProfileToken,
   listProfileTokens,
@@ -26,7 +26,7 @@ export const useAccessTokensStore = defineStore('access-tokens', () => {
         return
       }
 
-      items.value = data
+      items.value = data.tokens
     } catch (failure) {
       console.error(failure)
       error.value = true
@@ -39,7 +39,7 @@ export const useAccessTokensStore = defineStore('access-tokens', () => {
   // returns it, or null when it was refused.
   async function create(
     input: NewAccessToken
-  ): Promise<CreatedAccessToken | null> {
+  ): Promise<AccessTokenCreated | null> {
     const { data, error: failure } = await createProfileToken({ body: input })
 
     if (failure || !data) {

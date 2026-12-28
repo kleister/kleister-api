@@ -51,17 +51,17 @@ func Defaults() *Config {
 		Provision: ProvisionAllow,
 		LinkBy:    []string{},
 		Providers: []AuthProvider{},
-		Token:     AuthToken{MaxLifetime: 8760 * time.Hour},
+		Token:     AuthToken{MaxLifetime: 365 * 24 * time.Hour},
 		Dex: AuthDex{
 			Connectors:  []AuthDexConnector{},
 			StaticUsers: []AuthDexUser{},
 			LocalUsers:  true,
-			Storage:     AuthDexStorage{Options: map[string]string{}},
 			Expiry: AuthDexExpiry{
 				IDTokens:        24 * time.Hour,
-				RefreshIdle:     168 * time.Hour,
-				RefreshAbsolute: 720 * time.Hour,
+				RefreshIdle:     7 * 24 * time.Hour,
+				RefreshAbsolute: 30 * 24 * time.Hour,
 			},
+			Storage: AuthDexStorage{Options: map[string]string{}},
 		},
 	}
 
