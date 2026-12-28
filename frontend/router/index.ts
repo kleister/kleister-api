@@ -12,7 +12,7 @@ const routes = [
   },
   {
     name: 'callback',
-    path: '/auth/callback/:redirect_token',
+    path: '/auth/callback',
     component: () => import('../feature/auth/views/Callback.vue'),
   },
 
@@ -117,6 +117,9 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
+
+  // A session of this tab is restored before the first decision.
+  await authStore.init()
 
   if (to.meta.auth && !unref(authStore.isAuthed) && to.name !== 'signin') {
     return { name: 'signin', query: { redirect: to.fullPath } }

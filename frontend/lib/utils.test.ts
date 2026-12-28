@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
-import { cn, valueUpdater } from './utils'
+import { cn, safeRedirect, valueUpdater } from './utils'
 
 describe('cn', () => {
   it('returns a single class unchanged', () => {
@@ -31,5 +31,27 @@ describe('valueUpdater', () => {
     const r = ref(10)
     valueUpdater((prev: number) => prev + 5, r)
     expect(r.value).toBe(15)
+  })
+})
+
+describe('safeRedirect', () => {
+  it('keeps paths within the app', () => {
+    expect(safeRedirect('/demo/templates?x=1')).toBe('/demo/templates?x=1')
+  })
+
+  it('falls back for anything else', () => {
+    for (const value of [
+      undefined,
+      '',
+      'demo',
+      'https://evil.example',
+      '//evil.example',
+      '/\\evil.example',
+      ['/a'],
+    ]) {
+      expect(safeRedirect(value)).toBe('/')
+    }
+
+    expect(safeRedirect('//evil.example', '/home')).toBe('/home')
   })
 })

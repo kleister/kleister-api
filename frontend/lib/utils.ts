@@ -16,3 +16,20 @@ export function valueUpdater<T extends Updater<unknown>>(
       ? updaterOrValue(ref.value)
       : updaterOrValue
 }
+
+/**
+ * Returns the given redirect target if it is a path within this app, else
+ * the fallback, so a crafted link cannot send users to another site.
+ */
+export function safeRedirect(value: unknown, fallback = '/'): string {
+  if (
+    typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\')
+  ) {
+    return value
+  }
+
+  return fallback
+}
