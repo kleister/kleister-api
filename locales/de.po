@@ -1,0 +1,1142 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: kleister-api\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Build is already attached"
+msgstr "Build ist bereits zugeordnet"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Build is not attached"
+msgstr "Build ist nicht zugeordnet"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Fabric is already attached"
+msgstr "Fabric ist bereits zugeordnet"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Fabric is not attached"
+msgstr "Fabric ist nicht zugeordnet"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed resize avatar"
+msgstr "Avatar konnte nicht skaliert werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to attach build to version"
+msgstr "Build konnte nicht zur Version hinzugefügt werden"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Failed to attach fabric to build"
+msgstr "Fabric konnte nicht zum Build hinzugefügt werden"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Failed to attach forge to build"
+msgstr "Forge konnte nicht zum Build hinzugefügt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to attach group to mod"
+msgstr "Gruppe konnte nicht zur Mod hinzugefügt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to attach group to pack"
+msgstr "Gruppe konnte nicht zum Pack hinzugefügt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to attach group to user"
+msgstr "Gruppe konnte nicht zum Benutzer hinzugefügt werden"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Failed to attach minecraft to build"
+msgstr "Minecraft konnte nicht zum Build hinzugefügt werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to attach mod to group"
+msgstr "Mod konnte nicht zur Gruppe hinzugefügt werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to attach mod to user"
+msgstr "Mod konnte nicht zum Benutzer hinzugefügt werden"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Failed to attach neoforge to build"
+msgstr "NeoForge konnte nicht zum Build hinzugefügt werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to attach pack to group"
+msgstr "Pack konnte nicht zur Gruppe hinzugefügt werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to attach pack to user"
+msgstr "Pack konnte nicht zum Benutzer hinzugefügt werden"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to attach quilt to build"
+msgstr "Quilt konnte nicht zum Build hinzugefügt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to attach user to group"
+msgstr "Benutzer konnte nicht zur Gruppe hinzugefügt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to attach user to mod"
+msgstr "Benutzer konnte nicht zur Mod hinzugefügt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to attach user to pack"
+msgstr "Benutzer konnte nicht zum Pack hinzugefügt werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to attach version to build"
+msgstr "Version konnte nicht zum Build hinzugefügt werden"
+
+#: pkg/api/v1/authorize.go
+msgctxt "api"
+msgid "Failed to check authorization"
+msgstr "Berechtigung konnte nicht geprüft werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to create build"
+msgstr "Build konnte nicht erstellt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to create group"
+msgstr "Gruppe konnte nicht erstellt werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to create mod"
+msgstr "Mod konnte nicht erstellt werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to create pack"
+msgstr "Pack konnte nicht erstellt werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to create token"
+msgstr "Token konnte nicht erstellt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to create user"
+msgstr "Benutzer konnte nicht erstellt werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to create version"
+msgstr "Version konnte nicht erstellt werden"
+
+#: pkg/api/v1/builds.go
+#: pkg/api/v1/fabric.go
+#: pkg/api/v1/forge.go
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/minecraft.go
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/neoforge.go
+#: pkg/api/v1/packs.go
+#: pkg/api/v1/profile.go
+#: pkg/api/v1/quilt.go
+#: pkg/api/v1/service_accounts.go
+#: pkg/api/v1/tokens.go
+#: pkg/api/v1/users.go
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to decode request"
+msgstr "Anfrage konnte nicht gelesen werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to decode upload"
+msgstr "Upload konnte nicht gelesen werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to delete build"
+msgstr "Build konnte nicht gelöscht werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to delete group"
+msgstr "Gruppe konnte nicht gelöscht werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to delete mod"
+msgstr "Mod konnte nicht gelöscht werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to delete mod avatar"
+msgstr "Mod-Avatar konnte nicht gelöscht werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to delete pack"
+msgstr "Pack konnte nicht gelöscht werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to delete pack avatar"
+msgstr "Pack-Avatar konnte nicht gelöscht werden"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Failed to delete service account"
+msgstr "Servicekonto konnte nicht gelöscht werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to delete user"
+msgstr "Benutzer konnte nicht gelöscht werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to delete version"
+msgstr "Version konnte nicht gelöscht werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to drop build from version"
+msgstr "Build konnte nicht von der Version entfernt werden"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Failed to drop fabric from build"
+msgstr "Fabric konnte nicht vom Build entfernt werden"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Failed to drop forge from build"
+msgstr "Forge konnte nicht vom Build entfernt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to drop group from mod"
+msgstr "Gruppe konnte nicht von der Mod entfernt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to drop group from pack"
+msgstr "Gruppe konnte nicht vom Pack entfernt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to drop group from user"
+msgstr "Gruppe konnte nicht vom Benutzer entfernt werden"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Failed to drop minecraft from build"
+msgstr "Minecraft konnte nicht vom Build entfernt werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to drop mod from group"
+msgstr "Mod konnte nicht von der Gruppe entfernt werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to drop mod from user"
+msgstr "Mod konnte nicht vom Benutzer entfernt werden"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Failed to drop neoforge from build"
+msgstr "NeoForge konnte nicht vom Build entfernt werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to drop pack from group"
+msgstr "Pack konnte nicht von der Gruppe entfernt werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to drop pack from user"
+msgstr "Pack konnte nicht vom Benutzer entfernt werden"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to drop quilt from build"
+msgstr "Quilt konnte nicht vom Build entfernt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to drop user from group"
+msgstr "Benutzer konnte nicht von der Gruppe entfernt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to drop user from mod"
+msgstr "Benutzer konnte nicht von der Mod entfernt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to drop user from pack"
+msgstr "Benutzer konnte nicht vom Pack entfernt werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to drop version from build"
+msgstr "Version konnte nicht vom Build entfernt werden"
+
+#: pkg/api/v1/fabric.go
+#: pkg/api/v1/forge.go
+#: pkg/api/v1/minecraft.go
+#: pkg/api/v1/neoforge.go
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to fetch versions"
+msgstr "Versionen konnten nicht abgerufen werden"
+
+#: pkg/api/v1/fabric.go
+#: pkg/api/v1/forge.go
+#: pkg/api/v1/minecraft.go
+#: pkg/api/v1/neoforge.go
+#: pkg/api/v1/quilt.go
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to find build"
+msgstr "Build konnte nicht gefunden werden"
+
+#: pkg/api/v1/deadletters.go
+msgctxt "api"
+msgid "Failed to find dead letter"
+msgstr "Dead Letter konnte nicht gefunden werden"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Failed to find fabric"
+msgstr "Fabric konnte nicht gefunden werden"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Failed to find forge"
+msgstr "Forge konnte nicht gefunden werden"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to find group"
+msgstr "Gruppe konnte nicht gefunden werden"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Failed to find minecraft"
+msgstr "Minecraft konnte nicht gefunden werden"
+
+#: pkg/api/v1/builds.go
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to find mod"
+msgstr "Mod konnte nicht gefunden werden"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Failed to find neoforge"
+msgstr "NeoForge konnte nicht gefunden werden"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/packs.go
+#: pkg/api/v1/users.go
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to find pack"
+msgstr "Pack konnte nicht gefunden werden"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to find quilt"
+msgstr "Quilt konnte nicht gefunden werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to find token"
+msgstr "Token konnte nicht gefunden werden"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to find user"
+msgstr "Benutzer konnte nicht gefunden werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to find version"
+msgstr "Version konnte nicht gefunden werden"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to load avatar"
+msgstr "Avatar konnte nicht geladen werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to load build versions"
+msgstr "Versionen des Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to load builds"
+msgstr "Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/deadletters.go
+msgctxt "api"
+msgid "Failed to load dead letters"
+msgstr "Dead Letters konnten nicht geladen werden"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Failed to load fabric builds"
+msgstr "Fabric-Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Failed to load fabrics"
+msgstr "Fabric-Versionen konnten nicht geladen werden"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Failed to load forge builds"
+msgstr "Forge-Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Failed to load forges"
+msgstr "Forge-Versionen konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load group mods"
+msgstr "Mods der Gruppe konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load group packs"
+msgstr "Packs der Gruppe konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load group users"
+msgstr "Benutzer der Gruppe konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load groups"
+msgstr "Gruppen konnten nicht geladen werden"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Failed to load minecraft builds"
+msgstr "Minecraft-Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Failed to load minecrafts"
+msgstr "Minecraft-Versionen konnten nicht geladen werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to load mod groups"
+msgstr "Gruppen der Mod konnten nicht geladen werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to load mod users"
+msgstr "Benutzer der Mod konnten nicht geladen werden"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to load mods"
+msgstr "Mods konnten nicht geladen werden"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Failed to load neoforge builds"
+msgstr "NeoForge-Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Failed to load neoforges"
+msgstr "NeoForge-Versionen konnten nicht geladen werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to load pack groups"
+msgstr "Gruppen des Packs konnten nicht geladen werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to load pack users"
+msgstr "Benutzer des Packs konnten nicht geladen werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to load packs"
+msgstr "Packs konnten nicht geladen werden"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to load quilt builds"
+msgstr "Quilt-Builds konnten nicht geladen werden"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to load quilts"
+msgstr "Quilt-Versionen konnten nicht geladen werden"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Failed to load service accounts"
+msgstr "Servicekonten konnten nicht geladen werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to load tokens"
+msgstr "Tokens konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load user groups"
+msgstr "Gruppen des Benutzers konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load user mods"
+msgstr "Mods des Benutzers konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load user packs"
+msgstr "Packs des Benutzers konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load users"
+msgstr "Benutzer konnten nicht geladen werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to load version builds"
+msgstr "Builds der Version konnten nicht geladen werden"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to parse multipart"
+msgstr "Multipart-Daten konnten nicht verarbeitet werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to revoke token"
+msgstr "Token konnte nicht widerrufen werden"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to store avatar"
+msgstr "Avatar konnte nicht gespeichert werden"
+
+#: pkg/api/v1/fabric.go
+#: pkg/api/v1/forge.go
+#: pkg/api/v1/minecraft.go
+#: pkg/api/v1/neoforge.go
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Failed to sync versions"
+msgstr "Versionen konnten nicht synchronisiert werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to update build"
+msgstr "Build konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group"
+msgstr "Gruppe konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group mod perms"
+msgstr "Mod-Berechtigungen der Gruppe konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group pack perms"
+msgstr "Pack-Berechtigungen der Gruppe konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group user perms"
+msgstr "Benutzer-Berechtigungen der Gruppe konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to update mod"
+msgstr "Mod konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to update mod group perms"
+msgstr "Gruppe-Berechtigungen der Mod konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to update mod user perms"
+msgstr "Benutzer-Berechtigungen der Mod konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to update pack"
+msgstr "Pack konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to update pack group perms"
+msgstr "Gruppe-Berechtigungen des Packs konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to update pack user perms"
+msgstr "Benutzer-Berechtigungen des Packs konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/profile.go
+msgctxt "api"
+msgid "Failed to update profile"
+msgstr "Profil konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user"
+msgstr "Benutzer konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user group perms"
+msgstr "Gruppe-Berechtigungen des Benutzers konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user mod perms"
+msgstr "Mod-Berechtigungen des Benutzers konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user pack perms"
+msgstr "Pack-Berechtigungen des Benutzers konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to update version"
+msgstr "Version konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Failed to validate build"
+msgstr "Build konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group"
+msgstr "Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group mod"
+msgstr "Zuordnung von Gruppe und Mod konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group pack"
+msgstr "Zuordnung von Gruppe und Pack konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group user"
+msgstr "Zuordnung von Gruppe und Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to validate mod"
+msgstr "Mod konnte nicht validiert werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to validate mod group"
+msgstr "Zuordnung von Mod und Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Failed to validate mod user"
+msgstr "Zuordnung von Mod und Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to validate pack"
+msgstr "Pack konnte nicht validiert werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to validate pack group"
+msgstr "Zuordnung von Pack und Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Failed to validate pack user"
+msgstr "Zuordnung von Pack und Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/profile.go
+msgctxt "api"
+msgid "Failed to validate profile"
+msgstr "Profil konnte nicht validiert werden"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Failed to validate service account"
+msgstr "Servicekonto konnte nicht validiert werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to validate token"
+msgstr "Token konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user"
+msgstr "Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user group"
+msgstr "Zuordnung von Benutzer und Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user mod"
+msgstr "Zuordnung von Benutzer und Mod konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user pack"
+msgstr "Zuordnung von Benutzer und Pack konnte nicht validiert werden"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Failed to validate version"
+msgstr "Version konnte nicht validiert werden"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Forge is already attached"
+msgstr "Forge ist bereits zugeordnet"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Forge is not attached"
+msgstr "Forge ist nicht zugeordnet"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Group is already attached"
+msgstr "Gruppe ist bereits zugeordnet"
+
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Group is not attached"
+msgstr "Gruppe ist nicht zugeordnet"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Minecraft is already attached"
+msgstr "Minecraft ist bereits zugeordnet"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Minecraft is not attached"
+msgstr "Minecraft ist nicht zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Mod is already attached"
+msgstr "Mod ist bereits zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Mod is not attached"
+msgstr "Mod ist nicht zugeordnet"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Neoforge is already attached"
+msgstr "NeoForge ist bereits zugeordnet"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Neoforge is not attached"
+msgstr "NeoForge ist nicht zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Pack is already attached"
+msgstr "Pack ist bereits zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Pack is not attached"
+msgstr "Pack ist nicht zugeordnet"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Quilt is already attached"
+msgstr "Quilt ist bereits zugeordnet"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Quilt is not attached"
+msgstr "Quilt ist nicht zugeordnet"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Successfully attached build to version"
+msgstr "Build erfolgreich zur Version hinzugefügt"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Successfully attached fabric to build"
+msgstr "Fabric erfolgreich zum Build hinzugefügt"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Successfully attached forge to build"
+msgstr "Forge erfolgreich zum Build hinzugefügt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully attached group to mod"
+msgstr "Gruppe erfolgreich zur Mod hinzugefügt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully attached group to pack"
+msgstr "Gruppe erfolgreich zum Pack hinzugefügt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully attached group to user"
+msgstr "Gruppe erfolgreich zum Benutzer hinzugefügt"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Successfully attached minecraft to build"
+msgstr "Minecraft erfolgreich zum Build hinzugefügt"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully attached mod to group"
+msgstr "Mod erfolgreich zur Gruppe hinzugefügt"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully attached mod to user"
+msgstr "Mod erfolgreich zum Benutzer hinzugefügt"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Successfully attached neoforge to build"
+msgstr "NeoForge erfolgreich zum Build hinzugefügt"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully attached pack to group"
+msgstr "Pack erfolgreich zur Gruppe hinzugefügt"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully attached pack to user"
+msgstr "Pack erfolgreich zum Benutzer hinzugefügt"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Successfully attached quilt to build"
+msgstr "Quilt erfolgreich zum Build hinzugefügt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully attached user to group"
+msgstr "Benutzer erfolgreich zur Gruppe hinzugefügt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully attached user to mod"
+msgstr "Benutzer erfolgreich zur Mod hinzugefügt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully attached user to pack"
+msgstr "Benutzer erfolgreich zum Pack hinzugefügt"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Successfully attached version to build"
+msgstr "Version erfolgreich zum Build hinzugefügt"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Successfully deleted build"
+msgstr "Build erfolgreich gelöscht"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully deleted group"
+msgstr "Gruppe erfolgreich gelöscht"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully deleted mod"
+msgstr "Mod erfolgreich gelöscht"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully deleted pack"
+msgstr "Pack erfolgreich gelöscht"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Successfully deleted service account"
+msgstr "Servicekonto erfolgreich gelöscht"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully deleted user"
+msgstr "Benutzer erfolgreich gelöscht"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Successfully deleted version"
+msgstr "Version erfolgreich gelöscht"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Successfully dropped build from version"
+msgstr "Build erfolgreich von der Version entfernt"
+
+#: pkg/api/v1/fabric.go
+msgctxt "api"
+msgid "Successfully dropped fabric from build"
+msgstr "Fabric erfolgreich vom Build entfernt"
+
+#: pkg/api/v1/forge.go
+msgctxt "api"
+msgid "Successfully dropped forge from build"
+msgstr "Forge erfolgreich vom Build entfernt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully dropped group from mod"
+msgstr "Gruppe erfolgreich von der Mod entfernt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully dropped group from pack"
+msgstr "Gruppe erfolgreich vom Pack entfernt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully dropped group from user"
+msgstr "Gruppe erfolgreich vom Benutzer entfernt"
+
+#: pkg/api/v1/minecraft.go
+msgctxt "api"
+msgid "Successfully dropped minecraft from build"
+msgstr "Minecraft erfolgreich vom Build entfernt"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully dropped mod from group"
+msgstr "Mod erfolgreich von der Gruppe entfernt"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully dropped mod from user"
+msgstr "Mod erfolgreich vom Benutzer entfernt"
+
+#: pkg/api/v1/neoforge.go
+msgctxt "api"
+msgid "Successfully dropped neoforge from build"
+msgstr "NeoForge erfolgreich vom Build entfernt"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully dropped pack from group"
+msgstr "Pack erfolgreich von der Gruppe entfernt"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully dropped pack from user"
+msgstr "Pack erfolgreich vom Benutzer entfernt"
+
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Successfully dropped quilt from build"
+msgstr "Quilt erfolgreich vom Build entfernt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully dropped user from group"
+msgstr "Benutzer erfolgreich von der Gruppe entfernt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully dropped user from mod"
+msgstr "Benutzer erfolgreich von der Mod entfernt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully dropped user from pack"
+msgstr "Benutzer erfolgreich vom Pack entfernt"
+
+#: pkg/api/v1/versions.go
+msgctxt "api"
+msgid "Successfully dropped version from build"
+msgstr "Version erfolgreich vom Build entfernt"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Successfully revoked token"
+msgstr "Token erfolgreich widerrufen"
+
+#: pkg/api/v1/fabric.go
+#: pkg/api/v1/forge.go
+#: pkg/api/v1/minecraft.go
+#: pkg/api/v1/neoforge.go
+#: pkg/api/v1/quilt.go
+msgctxt "api"
+msgid "Successfully synced versions"
+msgstr "Versionen erfolgreich synchronisiert"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully updated group mod perms"
+msgstr "Mod-Berechtigungen der Gruppe erfolgreich aktualisiert"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully updated group pack perms"
+msgstr "Pack-Berechtigungen der Gruppe erfolgreich aktualisiert"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully updated group user perms"
+msgstr "Benutzer-Berechtigungen der Gruppe erfolgreich aktualisiert"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully updated mod group perms"
+msgstr "Gruppe-Berechtigungen der Mod erfolgreich aktualisiert"
+
+#: pkg/api/v1/mods.go
+msgctxt "api"
+msgid "Successfully updated mod user perms"
+msgstr "Benutzer-Berechtigungen der Mod erfolgreich aktualisiert"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully updated pack group perms"
+msgstr "Gruppe-Berechtigungen des Packs erfolgreich aktualisiert"
+
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "Successfully updated pack user perms"
+msgstr "Benutzer-Berechtigungen des Packs erfolgreich aktualisiert"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully updated user group perms"
+msgstr "Gruppe-Berechtigungen des Benutzers erfolgreich aktualisiert"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully updated user mod perms"
+msgstr "Mod-Berechtigungen des Benutzers erfolgreich aktualisiert"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully updated user pack perms"
+msgstr "Pack-Berechtigungen des Benutzers erfolgreich aktualisiert"
+
+#: pkg/api/v1/deadletters.go
+msgctxt "api"
+msgid "Unknown sort column, use failed_at, queue or attempts"
+msgstr "Unbekannte Sortierspalte, erlaubt sind failed_at, queue oder attempts"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "User is already attached"
+msgstr "Benutzer ist bereits zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/mods.go
+#: pkg/api/v1/packs.go
+msgctxt "api"
+msgid "User is not attached"
+msgstr "Benutzer ist nicht zugeordnet"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Version is already attached"
+msgstr "Version ist bereits zugeordnet"
+
+#: pkg/api/v1/builds.go
+msgctxt "api"
+msgid "Version is not attached"
+msgstr "Version ist nicht zugeordnet"
