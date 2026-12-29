@@ -33,7 +33,8 @@ RUN --mount=type=cache,target=/root/go/pkg \
 
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
-RUN apk add --no-cache ca-certificates mailcap && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates mailcap && \
     addgroup -g 1337 kleister && \
     adduser -D -u 1337 -h /var/lib/kleister -G kleister kleister
 
