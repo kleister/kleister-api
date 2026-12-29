@@ -13,7 +13,6 @@
     "email": "kleister@webhippie.de"
   },
   "scripts": {
-    "clean": "rimraf static/ dist/static.zip dist/static.tar.gz",
     "serve": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
@@ -21,6 +20,8 @@
     "format": "eslint ./frontend --fix && prettier ./frontend --write",
     "openapi": "rimraf frontend/client && openapi-ts && prettier ./frontend/client --write",
     "test": "vitest run",
+    "i18n:check": "node mise-tasks/i18n/check",
+    "i18n:fix": "node mise-tasks/i18n/fix",
     "deps:upgrade": "ncu --upgrade"
   },
   "dependencies": {

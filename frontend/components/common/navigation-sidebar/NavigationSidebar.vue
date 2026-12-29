@@ -44,7 +44,7 @@ const { links } = useNavigationLinks()
     </SidebarHeader> -->
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel>General</SidebarGroupLabel>
+        <SidebarGroupLabel>{{ t('nav.general') }}</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem v-for="item in links.general" :key="item.name">
             <SidebarMenuButton as-child>
@@ -57,7 +57,7 @@ const { links } = useNavigationLinks()
         </SidebarMenu>
       </SidebarGroup>
       <SidebarGroup v-if="user.isAdmin">
-        <SidebarGroupLabel>Admin</SidebarGroupLabel>
+        <SidebarGroupLabel>{{ t('nav.admin') }}</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem v-for="item in links.admin" :key="item.name">
             <SidebarMenuButton as-child>
@@ -120,13 +120,13 @@ const { links } = useNavigationLinks()
               <DropdownMenuGroup>
                 <DropdownMenuItem>
                   <BadgeCheck />
-                  Account
+                  {{ t('nav.account') }}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem @select="authStore.signOutUser">
                 <LogOut />
-                Signout
+                {{ t('nav.sign_out') }}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

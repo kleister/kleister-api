@@ -78,8 +78,12 @@
     "trace": "Trace"
   },
   "nav": {
+    "account": "Konto",
+    "admin": "Administration",
     "dead_letters": "Dead Letters",
-    "service_accounts": "Servicekonten"
+    "general": "Allgemein",
+    "service_accounts": "Servicekonten",
+    "sign_out": "Abmelden"
   },
   "profile": {
     "title": "Konto"

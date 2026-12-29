@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+//MISE description="Sort the keys and format the translation files like i18n:check expects"
+//MISE dir="{{config_root}}"
+//MISE sources=["frontend/i18n/locales/*.json"]
+//
+// Rewrites every frontend/i18n/locales/<language>.json with sorted keys, two
+// spaces of indentation and a final newline. It never changes a text and
+// never adds or removes a key; that is for people (and the translation service).
+import fs from 'node:fs'
+import path from 'node:path'
+
+const localesDir = path.join(process.cwd(), 'frontend/i18n/locales')
+
+function sortDeep(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return value
+  }
+
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sortDeep(value[key])])
+  )
+}
+
+let changed = 0
+
+for (const name of fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'))) {
+  const file = path.join(localesDir, name)
+  const text = fs.readFileSync(file, 'utf8')
+  const next = `${JSON.stringify(sortDeep(JSON.parse(text)), null, 2)}\n`
+
+  if (next !== text) {
+    fs.writeFileSync(file, next)
+    changed++
+    console.log(`fixed ${path.relative(process.cwd(), file)}`)
+  }
+}
+
+console.log(`i18n:fix done, ${changed} file(s) changed`)

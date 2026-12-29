@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { safeRedirect } from '@/lib/utils'
 import { useAuthStore } from '../store/auth'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
@@ -29,7 +31,7 @@ onMounted(async () => {
   const state = single(route.query.state)
 
   if (!code || !state) {
-    failed.value = 'The sign in answer is incomplete.'
+    failed.value = t('auth.callback_incomplete')
 
     return
   }
@@ -40,7 +42,7 @@ onMounted(async () => {
     await router.replace(safeRedirect(redirect))
   } catch (error) {
     console.error(error)
-    failed.value = 'The sign in could not be completed.'
+    failed.value = t('auth.callback_failed')
   }
 })
 </script>
@@ -49,17 +51,19 @@ onMounted(async () => {
   <div class="min-h-dvh flex items-center justify-center">
     <Card class="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle class="text-2xl text-center">{{ 'Signing in' }}</CardTitle>
+        <CardTitle class="text-2xl text-center">{{
+          t('auth.signing_in')
+        }}</CardTitle>
       </CardHeader>
       <CardContent class="grid gap-4 text-center">
         <template v-if="failed">
           <p role="alert" class="text-sm text-destructive">{{ failed }}</p>
           <Button @click="router.replace({ name: 'signin' })">{{
-            'Try again'
+            t('auth.try_again')
           }}</Button>
         </template>
         <p v-else class="text-sm text-muted-foreground" aria-live="polite">
-          {{ 'Please wait while the sign in is completed.' }}
+          {{ t('auth.please_wait') }}
         </p>
       </CardContent>
     </Card>

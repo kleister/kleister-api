@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -7,6 +8,7 @@ import { safeRedirect } from '@/lib/utils'
 import type { AuthIssuer } from '../../../client'
 import { useAuthStore } from '../store/auth'
 
+const { t } = useI18n()
 const route = useRoute()
 const authStore = useAuthStore()
 
@@ -56,32 +58,36 @@ onMounted(load)
   <div class="min-h-dvh flex items-center justify-center">
     <Card class="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle class="text-2xl text-center">Welcome back</CardTitle>
+        <CardTitle class="text-2xl text-center">{{
+          t('auth.welcome')
+        }}</CardTitle>
       </CardHeader>
       <CardContent class="grid gap-4">
         <p
           v-if="route.query.reason === 'expired'"
           class="text-center text-sm text-muted-foreground"
         >
-          {{ 'Your session has ended, sign in again.' }}
+          {{ t('auth.expired') }}
         </p>
 
         <p v-if="loading" class="text-center text-sm" aria-live="polite">
-          {{ 'Loading...' }}
+          {{ t('common.loading') }}
         </p>
 
         <template v-else-if="failed">
           <p role="alert" class="text-center text-sm text-destructive">
-            {{ 'Signing in is not possible right now.' }}
+            {{ t('auth.signin_failed') }}
           </p>
-          <Button variant="outline" @click="load">{{ 'Try again' }}</Button>
+          <Button variant="outline" @click="load">{{
+            t('auth.try_again')
+          }}</Button>
         </template>
 
         <p
           v-else-if="issuers.length === 0"
           class="text-center text-sm text-muted-foreground"
         >
-          {{ 'No sign in method is configured.' }}
+          {{ t('auth.no_issuers') }}
         </p>
 
         <Button
@@ -92,7 +98,7 @@ onMounted(load)
           :disabled="working"
           @click="signIn(issuer)"
         >
-          {{ `Sign in with ${issuer.display || issuer.name}` }}
+          {{ t('auth.sign_in_with', { name: issuer.display || issuer.name }) }}
         </Button>
       </CardContent>
     </Card>

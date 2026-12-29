@@ -1,0 +1,472 @@
+#!/usr/bin/env node
+//MISE description="Check the translations: format, parity, placeholders, plurals, unused and missing keys, hard-coded texts"
+//MISE dir="{{config_root}}"
+//MISE sources=["frontend/i18n/locales/*.json", "frontend/**/*.vue", "frontend/**/*.ts", "mise-tasks/i18n/check"]
+//
+// Static checks of the vue-i18n messages in frontend/i18n/locales/<language>.json.
+// No dependencies besides the Vue compiler that is already installed. Exit
+// code 1 when a check fails, `mise run i18n:fix` repairs the sorting and the
+// formatting.
+//
+// The files are written by people (the source language) and by the translation
+// service (every other language), which commits what its translators have so
+// far. So a language is either required (complete, --require or I18N_REQUIRE,
+// default de) or in progress: there a missing or empty text is counted and
+// not an error, the interface falls back to the source language.
+//
+//   1. layout      one file per language, nested objects of strings, no arrays
+//   2. format      files are sorted by key and formatted like JSON.stringify(_, null, 2)
+//   3. parity      no key that the source language (en) does not have; every
+//                  key of the source in a required language
+//   4. messages    named placeholders and linked messages are the same in
+//                  every language, plural forms (pipe syntax) match, braces
+//                  are balanced, `@` and HTML are escaped or absent, no empty text
+//   5. usage       every key that code uses statically exists; every key is used
+//   6. hard-coded  no visible text or aria-label/title/placeholder/alt in the
+//                  template of a file that is translated already; the files
+//                  that are not converted yet are counted (--strict: errors)
+import fs from 'node:fs'
+import path from 'node:path'
+import { parse } from '@vue/compiler-sfc'
+
+const root = process.cwd()
+const localesRel = 'frontend/i18n/locales'
+const localesDir = path.join(root, localesRel)
+const SOURCE = 'en'
+
+const args = process.argv.slice(2)
+const STRICT = args.includes('--strict')
+const requireArg = args.includes('--require')
+  ? args[args.indexOf('--require') + 1]
+  : (process.env.I18N_REQUIRE ?? 'de')
+const REQUIRED = new Set(
+  (requireArg ?? '')
+    .split(',')
+    .map((language) => language.trim())
+    .filter(Boolean)
+)
+
+// How many plural forms (pipe separated) a language writes when the source
+// has N. Languages with more CLDR categories (ru, ar, pl) list them here.
+const PLURAL_FORMS = { en: 2, de: 2 }
+
+// Keys that are used in a way static analysis cannot see: prefixes of keys
+// whose last part comes from data, and single keys used outside frontend/.
+const DATA_DRIVEN = []
+const USED_ELSEWHERE = []
+
+const errors = []
+const warnings = []
+const fail = (check, message) => errors.push(`[${check}] ${message}`)
+const warn = (check, message) => warnings.push(`[${check}] ${message}`)
+
+// ---- load --------------------------------------------------------------
+
+const languages = fs
+  .readdirSync(localesDir)
+  .filter((name) => name.endsWith('.json'))
+  .map((name) => name.slice(0, -'.json'.length))
+  .sort()
+
+if (!languages.includes(SOURCE)) {
+  fail('layout', `source language ${SOURCE} has no file`)
+}
+
+for (const language of REQUIRED) {
+  if (!languages.includes(language)) {
+    fail('layout', `required language ${language} has no file`)
+  }
+}
+
+function sortDeep(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return value
+  }
+
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sortDeep(value[key])])
+  )
+}
+
+function canonical(value) {
+  return `${JSON.stringify(sortDeep(value), null, 2)}\n`
+}
+
+function flatten(tree, prefix, out, file) {
+  for (const [key, value] of Object.entries(tree)) {
+    const id = prefix ? `${prefix}.${key}` : key
+
+    if (Array.isArray(value)) {
+      fail('layout', `${file}: ${id} is an array, use keyed objects`)
+    } else if (value !== null && typeof value === 'object') {
+      flatten(value, id, out, file)
+    } else if (typeof value !== 'string') {
+      fail('layout', `${file}: ${id} is not a string`)
+    } else {
+      out.set(id, value)
+    }
+  }
+
+  return out
+}
+
+// data[language] = { flat: Map(key -> text) }
+const data = {}
+
+for (const language of languages) {
+  const file = path.join(localesRel, `${language}.json`)
+  const text = fs.readFileSync(path.join(root, file), 'utf8')
+  let tree = {}
+
+  try {
+    tree = JSON.parse(text)
+
+    if (text !== canonical(tree)) {
+      fail('format', `${file}: not sorted or formatted, run mise run i18n:fix`)
+    }
+  } catch (error) {
+    fail('layout', `${file}: invalid JSON (${error.message})`)
+  }
+
+  data[language] = { flat: flatten(tree, '', new Map(), file) }
+}
+
+// ---- 3. parity ---------------------------------------------------------
+
+const source = data[SOURCE] ?? { flat: new Map() }
+const complete = (language) => language === SOURCE || REQUIRED.has(language)
+const untranslated = Object.fromEntries(languages.map((l) => [l, 0]))
+
+for (const language of languages) {
+  if (language === SOURCE) continue
+
+  for (const key of source.flat.keys()) {
+    const text = data[language].flat.get(key)
+
+    if (text !== undefined && text.trim() !== '') continue
+
+    untranslated[language]++
+
+    if (complete(language) && text === undefined) {
+      fail('parity', `${language}: missing ${key}`)
+    }
+  }
+
+  for (const key of data[language].flat.keys()) {
+    if (!source.flat.has(key)) {
+      fail('parity', `${language}: ${key} does not exist in ${SOURCE}`)
+    }
+  }
+}
+
+// ---- 4. messages -------------------------------------------------------
+
+// A message is: text, {named} placeholders, {'literal'} escapes, @:linked
+// references and | plural separators.
+function placeholders(text) {
+  const out = []
+  let rest = text.replace(/\{'(?:[^'\\]|\\.)*'\}/g, '') // {'@'} literals
+
+  rest = rest.replace(/\{\s*([A-Za-z_][\w.]*|\d+)\s*\}/g, (_, name) => {
+    out.push(name)
+
+    return ''
+  })
+
+  return { names: out.sort(), rest }
+}
+
+function links(text) {
+  return [...text.matchAll(/@(?:\.\w+)?:(?:\(([^)]+)\)|([\w.]+))/g)].map(
+    (match) => (match[1] ?? match[2]).replace(/\.$/, '')
+  )
+}
+
+function forms(text) {
+  // A pipe inside {'|'} is a literal.
+  return text.replace(/\{'(?:[^'\\]|\\.)*'\}/g, '').split('|').length
+}
+
+for (const language of languages) {
+  for (const [key, text] of data[language].flat) {
+    const where = `${language}: ${key}`
+    const { names, rest } = placeholders(text)
+
+    if (text.trim() === '') {
+      if (complete(language)) fail('messages', `${where} is empty`)
+
+      continue
+    }
+
+    if (/[{}]/.test(rest)) {
+      fail('messages', `${where} has an unbalanced or unescaped brace`)
+    }
+
+    // Everything that is not a link must not contain a bare @.
+    if (/@(?![.:])/.test(rest.replace(/@(?:\.\w+)?:[\w.()]+/g, ''))) {
+      fail('messages', `${where} has a bare @, write {'@'}`)
+    }
+
+    if (/<\/?[A-Za-z][^>]*>/.test(text)) {
+      fail(
+        'messages',
+        `${where} has HTML, use <i18n-t> slots`
+      )
+    }
+
+    for (const link of links(text)) {
+      if (!data[language].flat.has(link) && !source.flat.has(link)) {
+        fail('messages', `${where} links to ${link} which does not exist`)
+      }
+    }
+
+    if (language === SOURCE) continue
+
+    const reference = source.flat.get(key)
+
+    if (reference === undefined) continue
+
+    const sourcePh = placeholders(reference).names
+    const plural = forms(reference) > 1 || forms(text) > 1
+    const ignore = plural ? new Set(['count', 'n']) : new Set()
+    const a = sourcePh.filter((n) => !ignore.has(n)).join()
+    const b = names.filter((n) => !ignore.has(n)).join()
+
+    if (a !== b) {
+      fail(
+        'messages',
+        `${where} has placeholders {${b}} but ${SOURCE} has {${a}}`
+      )
+    }
+
+    if (links(text).sort().join() !== links(reference).sort().join()) {
+      fail('messages', `${where} has other linked messages than ${SOURCE}`)
+    }
+
+    const expected = PLURAL_FORMS[language] ?? forms(reference)
+    const sourceForms = forms(reference)
+
+    if (sourceForms > 1 && forms(text) !== expected) {
+      fail(
+        'messages',
+        `${where} has ${forms(text)} plural forms, expected ${expected}`
+      )
+    }
+
+    if (sourceForms === 1 && forms(text) > 1) {
+      fail('messages', `${where} has plural forms but ${SOURCE} has none`)
+    }
+  }
+}
+
+// ---- 5. usage ----------------------------------------------------------
+
+function walk(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+
+    if (entry.isDirectory()) {
+      if (['client', 'locales', 'node_modules', 'public'].includes(entry.name)) continue
+      walk(full, out)
+    } else if (
+      /\.(vue|ts)$/.test(entry.name) &&
+      !/\.(test|spec)\.ts$/.test(entry.name) &&
+      !full.includes(`${path.sep}test${path.sep}`)
+    ) {
+      out.push(full)
+    }
+  }
+
+  return out
+}
+
+const sources = walk(path.join(root, 'frontend'))
+const keys = [...source.flat.keys()]
+const keySet = new Set(keys)
+
+// Keys that code names in a translate call: must exist.
+const CALL =
+  /(?:\$t|\bt|\$tm|\btm|\bk|\$rt)\(\s*(['"`])([A-Za-z][\w.${}\-]*?)\1|keypath=(["'])([\w.]+)\3|:keypath="'([\w.]+)'"|v-t="'([\w.]+)'"/g
+// Every string literal: a key stored in a map or a prop counts as used.
+// Each quote character is scanned on its own so that a quote inside another
+// kind of string (an attribute value with 't(...)' in it) does not hide it.
+const LITERALS = [
+  /(')((?:[^'\\\n]|\\.)*)'/g,
+  /(")((?:[^"\\\n]|\\.)*)"/g,
+  /(`)((?:[^`\\]|\\.)*)`/g,
+]
+
+const used = new Set(USED_ELSEWHERE)
+const patterns = []
+
+for (const file of sources) {
+  const text = fs.readFileSync(file, 'utf8')
+  const rel = path.relative(root, file)
+
+  for (const match of text.matchAll(CALL)) {
+    const key = match[2] ?? match[4] ?? match[5] ?? match[6]
+
+    if (key && !key.includes('${') && !keySet.has(key)) {
+      const line = text.slice(0, match.index).split('\n').length
+
+      fail(
+        'usage',
+        `${rel}:${line} uses ${key} which does not exist in ${SOURCE}`
+      )
+    }
+  }
+
+  for (const match of LITERALS.flatMap((re) => [...text.matchAll(re)])) {
+    const value = match[2]
+
+    // A key: dotted words, or a template that starts with such words.
+    if (
+      !/^[A-Za-z][\w-]*(\.[\w-]+)+$/.test(value) &&
+      !(match[1] === '`' && /^[A-Za-z][\w-]*\.[^\s]*\$\{/.test(value))
+    )
+      continue
+
+    if (keySet.has(value)) {
+      used.add(value)
+    } else if (
+      !value.includes('${') &&
+      keys.some((k) => k.startsWith(`${value}.`))
+    ) {
+      // A group like 'jobs.status' handed to code that appends the id.
+      for (const key of keys) {
+        if (key.startsWith(`${value}.`)) used.add(key)
+      }
+    } else if (match[1] === '`' && value.includes('${')) {
+      const body = value
+        .split(/\$\{[^}]*\}/)
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('.+')
+
+      if (value.startsWith('${')) continue // nothing static to anchor on
+
+      patterns.push({ regex: new RegExp(`^${body}(\\..+)?$`), at: rel, value })
+    }
+  }
+}
+
+for (const { regex, at, value } of patterns) {
+  let hit = false
+
+  for (const key of keys) {
+    if (regex.test(key)) {
+      used.add(key)
+      hit = true
+    }
+  }
+
+  if (!hit && /^[\w.]+\.\$\{/.test(value)) {
+    warn('usage', `${at}: dynamic key \`${value}\` matches no key`)
+  }
+}
+
+// Linked messages keep their target alive.
+for (const text of source.flat.values()) {
+  for (const link of links(text)) used.add(link)
+}
+
+for (const key of keys) {
+  if (!used.has(key) && !DATA_DRIVEN.some((prefix) => key.startsWith(prefix))) {
+    fail('usage', `${key} is not used by any code`)
+  }
+}
+
+// ---- 6. hard-coded texts -----------------------------------------------
+
+const ATTRS = new Set([
+  'aria-label',
+  'aria-roledescription',
+  'aria-description',
+  'title',
+  'placeholder',
+  'alt',
+  'label',
+])
+
+function visit(node, rel) {
+  if (node.type === 2) {
+    const text = node.content.trim()
+
+    if (/[A-Za-z]{2,}/.test(text)) {
+      hardCoded.push(`${rel}:${node.loc.start.line} text "${text}"`)
+    }
+  }
+
+  if (node.type === 1) {
+    for (const prop of node.props) {
+      if (
+        prop.type === 6 &&
+        ATTRS.has(prop.name) &&
+        prop.value &&
+        /[A-Za-z]{2,}/.test(prop.value.content)
+      ) {
+        hardCoded.push(
+          `${rel}:${prop.loc.start.line} ${prop.name}="${prop.value.content}"`
+        )
+      }
+    }
+
+    node.children?.forEach((child) => visit(child, rel))
+  }
+}
+
+// A file that asks for a translate function is converted: text that is still
+// in its template was forgotten. The other files are the backlog.
+const backlog = new Map()
+let hardCoded = []
+
+for (const file of sources.filter((f) => f.endsWith('.vue'))) {
+  if (file.includes(`${path.sep}components${path.sep}ui${path.sep}`)) continue
+
+  const text = fs.readFileSync(file, 'utf8')
+  const rel = path.relative(root, file)
+  const { descriptor } = parse(text)
+
+  hardCoded = []
+  descriptor.template?.ast?.children.forEach((child) => visit(child, rel))
+
+  if (hardCoded.length === 0) continue
+
+  if (STRICT || /\buseI18n\(|\$t\(|<i18n-t\b/.test(text)) {
+    for (const message of hardCoded) fail('hard-coded', message)
+  } else {
+    backlog.set(rel, hardCoded.length)
+  }
+}
+
+// ---- report ------------------------------------------------------------
+
+for (const message of warnings) console.warn(`warning ${message}`)
+for (const message of errors) console.error(`error   ${message}`)
+
+const total = source.flat.size
+const progress = languages
+  .map((language) =>
+    language === SOURCE || total === 0
+      ? language
+      : `${language} ${Math.floor(((total - untranslated[language]) / total) * 100)}%`
+  )
+  .join(', ')
+
+if (backlog.size) {
+  const texts = [...backlog.values()].reduce((sum, count) => sum + count, 0)
+
+  console.log(
+    `i18n:check note: ${texts} hard-coded text(s) in ${backlog.size} file(s) that are not converted yet (--strict lists them)`
+  )
+}
+
+if (errors.length) {
+  console.error(
+    `\ni18n:check failed: ${errors.length} problem(s), ${total} keys, languages ${progress}`
+  )
+  process.exit(1)
+}
+
+console.log(`i18n:check ok: ${total} keys, languages ${progress}`)
