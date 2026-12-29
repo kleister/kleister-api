@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: docker
+name: Docker Publish
 
 "on":
   workflow_dispatch:
@@ -14,16 +14,19 @@ name: docker
       - master
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 jobs:
   docker:
+    name: Docker Publish
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout source
@@ -47,9 +50,16 @@ jobs:
           tags: |
             type=ref,event=pr
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=0.0.0-{{date 'YYYYMMDDHHmmss'}},enable=${{ github.ref == 'refs/heads/master' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
+
+      - name: Docker version
+        id: version
+        run: echo "value=$(printf '%s\n' "$TAGS" | tail -n 1)" >> "$GITHUB_OUTPUT"
+        env:
+          TAGS: ${{ steps.meta.outputs.tag-names }}
 
       - name: Setup qemu
         uses: docker/setup-qemu-action@v4
@@ -57,6 +67,41 @@ jobs:
       - name: Setup buildx
         id: buildx
         uses: docker/setup-buildx-action@v4
+
+      - name: Build scan
+        uses: docker/build-push-action@v7
+        with:
+          builder: ${{ steps.buildx.outputs.name }}
+          context: .
+          file: cmd/kleister-api/Dockerfile
+          platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v6
+          load: true
+          push: false
+          tags: kleister-api:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            VERSION=${{ steps.version.outputs.value }}
+            REVISION=${{ github.sha }}
+
+      - name: Scan image
+        run: |
+          trivy image --scanners vuln --format table --output trivy.txt kleister-api:scan
+
+      - name: Scan report
+        if: always() && hashFiles('trivy.txt') != ''
+        run: |
+          {
+            echo '## Trivy report'
+            echo
+            echo '```text'
+            cat trivy.txt
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Scan verdict
+        run: |
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 kleister-api:scan
 
       - name: Hub login
         uses: docker/login-action@v4
@@ -81,33 +126,43 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build image
+      - name: Publish image
+        if: github.event_name != 'pull_request'
+        id: publish
         uses: docker/build-push-action@v7
         with:
           builder: ${{ steps.buildx.outputs.name }}
           context: .
           file: cmd/kleister-api/Dockerfile
           platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v6
-          push: ${{ github.event_name != 'pull_request' }}
-          labels: ${{ steps.meta.outputs.labels }}
+          load: true
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: |
+            VERSION=${{ steps.version.outputs.value }}
+            REVISION=${{ github.sha }}
 
       - name: Sign images
         if: github.event_name != 'pull_request'
         env:
-          COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
-          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          DIGEST: ${{ steps.publish.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
-          echo "${{ steps.meta.outputs.tags }}" | while read -r TAG; do
-            cosign sign --yes --key env://COSIGN_KEY ${TAG}
+          echo "${TAGS}" | sed 's/:[^:/]*$//' | sort -u | while read -r IMAGE; do
+            cosign sign --yes "${IMAGE}@${DIGEST}"
           done
 
   readme:
+    name: Docker Readme
     runs-on: ubuntu-latest
-    needs: docker
+    timeout-minutes: 15
     if: github.event_name != 'pull_request'
+
+    needs:
+      - docker
 
     steps:
       - name: Checkout source

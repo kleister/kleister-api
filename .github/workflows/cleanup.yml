@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: cleanup
+name: Cleanup Artifacts
 
 "on":
   workflow_dispatch:
@@ -8,7 +8,7 @@ name: cleanup
     - cron: "17 3 * * *"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: true
 
 permissions:
@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   cleanup:
+    name: Cleanup Artifacts
     runs-on: ubuntu-latest
 
     strategy:
@@ -26,11 +27,10 @@ jobs:
           - charts/kleister-api
 
     steps:
-      - name: Install deps
-        uses: alexellis/arkade-get@master
+      - name: Install tools
+        uses: jdx/mise-action@v5
         with:
-          gh: latest
-          jq: latest
+          install_args: gojq
 
       - name: Delete tags
         env:

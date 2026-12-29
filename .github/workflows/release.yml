@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: release
+name: Semantic Release
 
 "on":
   workflow_dispatch:
@@ -8,22 +8,19 @@ name: release
     - cron: "0 8 * * 1"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   release:
+    name: Semantic Release
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
-      - name: Setup nodejs
-        uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-
       - name: Generate token
         id: token
         uses: actions/create-github-app-token@v3
@@ -40,22 +37,16 @@ jobs:
         with:
           token: ${{ steps.token.outputs.token }}
 
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
       - name: Write buildtime
         run: date >| .github/RELEASE
 
-      - name: Install releaser
-        run: |
-          npm install -g \
-            semantic-release \
-            @semantic-release/changelog \
-            @semantic-release/git \
-            @semantic-release/github \
-            conventional-changelog-conventionalcommits@9
-
       - name: Run releaser
+        run: semrel release
         env:
           GITHUB_TOKEN: ${{ steps.token.outputs.token }}
-        run: semantic-release
 
       - name: Source rebase
         run: git pull --autostash --rebase

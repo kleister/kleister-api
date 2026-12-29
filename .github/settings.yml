@@ -48,11 +48,23 @@ rulesets:
         parameters:
           strict_required_status_checks_policy: true
           required_status_checks:
-            - context: docker
+            - context: Publish Chart
               integration_id: 15368
-            - context: frontend
+            - context: Test Postgres
               integration_id: 15368
-            - context: backend
+            - context: Test MariaDB
+              integration_id: 15368
+            - context: Docker Publish
+              integration_id: 15368
+            - context: Build Frontend
+              integration_id: 15368
+            - context: Build Backend
+              integration_id: 15368
+            - context: Check Translations
+              integration_id: 15368
+            - context: Open Vulnerabilities
+              integration_id: 15368
+            - context: Secret Scan
               integration_id: 15368
     bypass_actors:
       - actor_id: 1

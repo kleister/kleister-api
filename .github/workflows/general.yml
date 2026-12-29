@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: general
+name: General Checks
 
 "on":
   workflow_dispatch:
@@ -11,12 +11,18 @@ name: general
     branches:
       - master
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
   frontend:
+    name: Build Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout source
@@ -25,11 +31,27 @@ jobs:
       - name: Install tools
         uses: jdx/mise-action@v5
 
+      - name: Cache node
+        uses: actions/cache@v6
+        with:
+          key: node-${{ runner.os }}-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            node-${{ runner.os }}-
+          path: |
+            node_modules/
+
       - name: Run install
         run: task fe:install
 
       - name: Run generate
-        run: task fe:generate
+        run: |
+          task fe:generate
+          git diff --exit-code
+
+      - name: Run fmt
+        run: |
+          task fe:fmt
+          git diff --exit-code
 
       - name: Run lint
         run: task fe:lint
@@ -49,8 +71,12 @@ jobs:
           if-no-files-found: error
 
   backend:
+    name: Build Backend
     runs-on: ubuntu-latest
-    needs: frontend
+    timeout-minutes: 60
+
+    needs:
+      - frontend
 
     steps:
       - name: Checkout source
@@ -59,6 +85,17 @@ jobs:
       - name: Install tools
         uses: jdx/mise-action@v5
 
+      - name: Cache golang
+        uses: actions/cache@v6
+        with:
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+
       - name: Fetch frontend
         uses: actions/download-artifact@v8
         with:
@@ -66,12 +103,19 @@ jobs:
           path: pkg/frontend/files/
 
       - name: Run generate
-        run: task be:generate
+        run: |
+          task be:generate
+          git diff --exit-code
+
+      - name: Run fmt
+        run: |
+          task be:fmt
+          git diff --exit-code
 
       - name: Run vet
         run: task be:vet
 
-      - name: Server golangci
+      - name: Run golangci
         run: task be:golangci
 
       - name: Run lint
@@ -90,5 +134,95 @@ jobs:
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
           coverage-reports: coverage.out
           force-coverage-parser: go
+
+  i18n:
+    name: Check Translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
+      - name: Cache golang
+        uses: actions/cache@v6
+        with:
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+
+      - name: Cache node
+        uses: actions/cache@v6
+        with:
+          key: node-${{ runner.os }}-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            node-${{ runner.os }}-
+          path: |
+            node_modules/
+
+      - name: Run install
+        run: task fe:install
+
+      - name: Backend extract
+        run: |
+          task be:i18n:extract
+          git add --intent-to-add locales
+          git diff --exit-code locales
+
+      - name: Backend check
+        run: task be:i18n:check
+
+      - name: Frontend check
+        run: task fe:i18n:check
+
+  vulns:
+    name: Open Vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
+      - name: Cache golang
+        uses: actions/cache@v6
+        with:
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+
+      - name: Backend vulns
+        run: task be:vulns
+
+      - name: Frontend vulns
+        run: task fe:vulns
+
+  secrets:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
+      - name: Run betterleaks
+        run: |
+          betterleaks git --allow-external-objects
 
 ...

@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+name: Race Tests
+
+"on":
+  workflow_dispatch:
+  schedule:
+    - cron: "45 1 * * *"
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  race:
+    name: Race Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
+      - name: Cache golang
+        uses: actions/cache@v6
+        with:
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+
+      - name: Check compiler
+        run: gcc --version
+
+      - name: Run tests
+        run: task be:test:race
+
+...

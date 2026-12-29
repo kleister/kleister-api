@@ -1,0 +1,121 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+name: Database Tests
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: Test Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: kleister
+          POSTGRES_PASSWORD: kleister
+          POSTGRES_DB: kleister
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U kleister"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
+      - name: Cache golang
+        uses: actions/cache@v6
+        with:
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+
+      - name: Run tests
+        run: task be:test:database DRIVER=postgres
+
+      - name: Authz tests
+        run: task be:test:authz DRIVER=postgres
+
+      - name: Publish report
+        if: always()
+        uses: test-summary/action@v2
+        with:
+          paths: reports/*.xml
+
+  mariadb:
+    name: Test MariaDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mariadb:
+        image: mariadb:13.1
+        env:
+          MARIADB_USER: kleister
+          MARIADB_PASSWORD: kleister
+          MARIADB_DATABASE: kleister
+          MARIADB_ROOT_PASSWORD: kleister
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v5
+
+      - name: Cache golang
+        uses: actions/cache@v6
+        with:
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+
+      - name: Run tests
+        run: task be:test:database DRIVER=mariadb
+
+      - name: Authz tests
+        run: task be:test:authz DRIVER=mariadb
+
+      - name: Publish report
+        if: always()
+        uses: test-summary/action@v2
+        with:
+          paths: reports/*.xml
+
+...

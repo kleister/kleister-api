@@ -1,18 +1,25 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: schema
+name: Publish Schemas
 
 "on":
+  workflow_dispatch:
   push:
     branches:
       - master
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   schema:
+    name: Publish Schemas
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout source
@@ -22,14 +29,17 @@ jobs:
         uses: jdx/mise-action@v5
 
       - name: Generate schema
-        run: go run ./hack/jsonschema --out dist/schema
+        run: mise run schema:config
+
+      - name: Configure aws
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-central-1
 
       - name: Upload schema
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: eu-central-1
         run: |
-          s5cmd cp dist/schema/ s3://dl.kleister.eu/schema/
+          aws s3 cp config/*.schema.json s3://dl.kleister.eu/schema/
 
 ...

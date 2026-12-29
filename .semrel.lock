@@ -1,0 +1,84 @@
+{
+  "semrelLockVersion": 1,
+  "updatedAt": "2026-12-28T22:32:49Z",
+  "plugins": [
+    {
+      "binaryName": "semrel-plugin-conventional",
+      "ref": "@semrel/analyzer-conventional",
+      "version": "0.5.7",
+      "checksums": {
+        "darwin_amd64": "2df826a7d356da519ff7c294b68f9e92e8903c847290b998d3f3e19d58d326af",
+        "darwin_arm64": "6137d6f5722350333db4f0e2ea151ea31cdb1d6e613773956198fdc30613eadf",
+        "linux_amd64": "227385059c1911f36a57e9518e607521d268542bee22ecd1b18162686f05b6e2",
+        "linux_arm64": "799f0b9c0c4cae3ad030b8d02e83c792114f181548869cd1e96a18fc089e27f6",
+        "windows_amd64": "bd4394164cdaf5123492a6e0768e8b7988876ecbd771c3d925ab400587519d81",
+        "windows_arm64": "69f12dc9caa1f330269927940261948b0cb67e5cdba84b2d5cc908e95c85b50f"
+      }
+    },
+    {
+      "binaryName": "semrel-plugin-github-actions",
+      "ref": "@semrel/condition-github-actions",
+      "version": "0.4.7",
+      "checksums": {
+        "darwin_amd64": "d0e210d4aaece16a4f8265a3861a65523d6d75de5ecf5dbad276932ad53db5b4",
+        "darwin_arm64": "26a4a9bb4228e1cf9b87dfabcb682f53e0314663f6096ba6af7f4184b2e76795",
+        "linux_amd64": "9c61b98dd97870381f49017acb77aa811f234fa3b87fdd3671ff5287aa50d9f5",
+        "linux_arm64": "21a2d54a95ee7881501bf914681c3df15bf95cf435d42838e04f85fa30efd8be",
+        "windows_amd64": "4203dec5045e1552200955e88593bb755f6e0ea3858e3043778004ca57804eee",
+        "windows_arm64": "94bb878897a614feb2395e1b8b244d57b42778d0ea5533e3a21e7112e057389c"
+      }
+    },
+    {
+      "binaryName": "semrel-plugin-changelog-md",
+      "ref": "@semrel/generator-changelog-md",
+      "version": "0.11.1",
+      "checksums": {
+        "darwin_amd64": "b9090d9e876d3a63f863c7c3d954617ce3b9ce96c8bb0f9f582f208004da4248",
+        "darwin_arm64": "4296b845bf17dcb077b64f9501339b8d06027f90816a6424f8c9f102a4a9777d",
+        "linux_amd64": "c6e802a2a0b8d84cb238d428595d05a86a30e2c2b4c009fc2a7cf24e65887ce1",
+        "linux_arm64": "eb5d31ce4b59e7ecce03fe20177937dd4a73a81d38d6ca8df67420024abcd27f",
+        "windows_amd64": "f2d78622ebd723a3ef3022a07e86c2623c067b48b65e440308413407c583ccf3",
+        "windows_arm64": "2cf47a4777917c02a5f209334dc160f22ca5f613f243f99ea476d3f6d339779b"
+      }
+    },
+    {
+      "binaryName": "semrel-plugin-github",
+      "ref": "@semrel/provider-github",
+      "version": "0.8.2",
+      "checksums": {
+        "darwin_amd64": "9961b91a3cf20907f0388542575fef7ca2b0a8f03ea8214b2f3096883df46efe",
+        "darwin_arm64": "3640e353b215cfdef6244260600036fc76d7ca8fcf75d63412102fed826a52b6",
+        "linux_amd64": "7c75d1637326dda183ede42eaaae48c383cc4dc9d89ff7b3b5f41aa1fe040c53",
+        "linux_arm64": "c6ea998d07716a68485d78d2d9ebf28c281d8667d47b0ada02c24f2171cd6ed0",
+        "windows_amd64": "066b14ab71f3591bccc0f700173d347f565efc01308155c4d6a7b4aa640cfc6d",
+        "windows_arm64": "c10d9be2170ccf8a3342c7cc9c65e25b8c4205234fcda952e77d101d792471ec"
+      }
+    },
+    {
+      "binaryName": "semrel-plugin-helm",
+      "ref": "@semrel/updater-helm",
+      "version": "0.7.13",
+      "checksums": {
+        "darwin_amd64": "169e0b6dc15064ffe0187737e8324de0043127867dfbbeb698ed213f3328d8cb",
+        "darwin_arm64": "09740917002747882981b9b7b2f7a2b5abe7b0f3b3c9132a7a3779677a0975af",
+        "linux_amd64": "0ba45213f5ba652e563d557766d473cf2715825c5fdc53784f4f12c05afb92b3",
+        "linux_arm64": "01c900171dbe150d43dc0f56622ea6dba6d52c26f52206230012667c5621ea11",
+        "windows_amd64": "3f5c68e71c484fa1ffd1571e4881fff9fafe7add4e74f6a2ac5bdd93704271ac",
+        "windows_arm64": "25b88dd756a188ed52bb2df26438f728dfadf5728d3bd0bbf9b70a7d3cde5004"
+      }
+    },
+    {
+      "binaryName": "semrel-plugin-npm",
+      "ref": "@semrel/updater-npm",
+      "version": "0.7.13",
+      "checksums": {
+        "darwin_amd64": "26464818e553223fd381ea3433383b2185727a4e375ab52214ded7558811b0b5",
+        "darwin_arm64": "1d44560bafe576e65ce76ae5d4706e7d36663ef995a5478b09ee6d5bc9327825",
+        "linux_amd64": "671291e0ca3509eb8295eb75a4d15c972234fba832a738bfbc364e3f554cf5a6",
+        "linux_arm64": "8bc1ceeba13d6849068219111fb639d4f8b8e182e59a2d22bbfe81473544e656",
+        "windows_amd64": "ed85c67148b96b47f64a65d77dce5698b68224838d80fb42c85cb59349e82f9f",
+        "windows_arm64": "d75237cde38ee51d684aff6468ba96681abccf29ffbd8c95d92a0b70936ecf40"
+      }
+    }
+  ]
+}

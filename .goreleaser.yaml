@@ -5,6 +5,7 @@ version: 2
 before:
   hooks:
     - task fe:install
+    - task fe:generate
     - task fe:build
 
 builds:
@@ -74,6 +75,9 @@ nfpms:
       - src: packaging/config/server.yaml
         dst: /etc/kleister/server.yaml
         type: config|noreplace
+      - src: packaging/config/auth.yaml
+        dst: /etc/kleister/auth.yaml
+        type: config|noreplace
       - dst: /var/lib/kleister
         type: dir
     scripts:
@@ -84,31 +88,25 @@ nfpms:
 
 signs:
   - id: archives
-    signature: "${artifact}.asc"
-    cmd: gpg2
+    signature: "${artifact}.sigstore.json"
+    cmd: cosign
     artifacts: archive
+    output: true
     args:
-      - --batch
-      - --armor
-      - --local-user
-      - 7F494434AC882A11606CD1CDCBAFAA16B09C86A1
-      - --output
-      - ${signature}
-      - --detach-sign
+      - sign-blob
+      - --bundle=${signature}
       - ${artifact}
+      - --yes
   - id: packages
-    signature: "${artifact}.asc"
-    cmd: gpg2
+    signature: "${artifact}.sigstore.json"
+    cmd: cosign
     artifacts: package
+    output: true
     args:
-      - --batch
-      - --armor
-      - --local-user
-      - 7F494434AC882A11606CD1CDCBAFAA16B09C86A1
-      - --output
-      - ${signature}
-      - --detach-sign
+      - sign-blob
+      - --bundle=${signature}
       - ${artifact}
+      - --yes
 
 snapshot:
   version_template: testing

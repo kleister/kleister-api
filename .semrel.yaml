@@ -1,0 +1,62 @@
+---
+# yaml-language-server: $schema=https://registry.semrel.io/schemas/core/v1.json
+schemaVersion: 1
+tagPrefix: v
+
+branches:
+  - name: master
+
+rules:
+  - type: major
+    bump: major
+  - type: minor
+    bump: minor
+  - type: patch
+    bump: patch
+  - type: deps
+    bump: patch
+  - type: feat
+    bump: minor
+  - type: refactor
+    bump: patch
+  - type: fix
+    bump: patch
+  - type: perf
+    bump: patch
+  - type: revert
+    bump: patch
+
+plugins:
+  - uses: "@semrel/condition-github-actions"
+    phase: condition
+
+  - uses: "@semrel/analyzer-conventional"
+    phase: analyzer
+    args:
+      patch_types: "patch,deps,refactor,fix,perf,revert"
+
+  - uses: "@semrel/generator-changelog-md"
+    phase: generator
+    args:
+      sections_json: >-
+        [{"type":"feat","section":"Features"},
+        {"type":"fix","section":"Bugfixes"},
+        {"type":"perf","section":"Performance"},
+        {"type":"refactor","section":"Refactoring"},
+        {"type":"revert","section":"Reverts"},
+        {"type":"deps","section":"Dependencies"}]
+
+  - uses: "@semrel/updater-helm"
+    phase: pre-tag
+    args:
+      file: "chart/Chart.yaml"
+      update_app_version: "true"
+  - uses: "@semrel/updater-npm"
+    phase: pre-tag
+    args:
+      update_lock_file: "false"
+
+  - uses: "@semrel/provider-github"
+    phase: release
+
+...
