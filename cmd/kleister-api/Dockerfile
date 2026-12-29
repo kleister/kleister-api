@@ -25,6 +25,8 @@ RUN --mount=type=cache,target=/root/go/pkg \
 
 ARG TARGETOS
 ARG TARGETARCH
+ARG VERSION
+ARG REVISION
 
 RUN --mount=type=cache,target=/root/go/pkg \
     --mount=type=cache,target=/root/.cache/go-build \
