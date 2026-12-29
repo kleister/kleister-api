@@ -19,8 +19,8 @@ const (
 	// migrationLockPoll is how often a waiting server tries to get the lock.
 	migrationLockPoll = 250 * time.Millisecond
 
-	postgresMigrationLock = 7081726354
-	mysqlMigrationLock    = storeName + "_authz_migration"
+	postgresMigrationLock int64 = 7081726354
+	mysqlMigrationLock          = storeName + "_authz_migration"
 )
 
 // lockMigration serializes the migration of a datastore that is shared by
