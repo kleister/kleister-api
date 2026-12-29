@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/prometheus/client_golang/prometheus"
 	"image"
 	"image/png"
 	"log/slog"
@@ -13,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/disintegration/imaging"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/go-chi/render"
 	"github.com/kleister/kleister-api/pkg/authn"
@@ -24,8 +22,13 @@ import (
 	"github.com/kleister/kleister-api/pkg/store"
 	"github.com/kleister/kleister-api/pkg/token"
 	"github.com/kleister/kleister-api/pkg/upload"
+	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	"golang.org/x/image/draw"
+
+	// registers the jpeg decoder for image.Decode
+	_ "image/jpeg"
 )
 
 //go:generate oapi-codegen --config=config.yaml ../../../openapi/v1.yaml
@@ -254,11 +257,15 @@ func (a *API) transformAvatar(file multipart.File) (*bytes.Buffer, error) {
 		return buffer, fmt.Errorf("invalid file format: %w", err)
 	}
 
-	resized := imaging.Resize(
+	resized := image.NewRGBA(image.Rect(0, 0, 64, 64))
+
+	draw.CatmullRom.Scale(
+		resized,
+		resized.Bounds(),
 		src,
-		64,
-		64,
-		imaging.Lanczos,
+		src.Bounds(),
+		draw.Over,
+		nil,
 	)
 
 	if err := png.Encode(buffer, resized); err != nil {
