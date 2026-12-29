@@ -217,8 +217,8 @@ server:
   # -- (object) Security context of the pod
   securityContext:
     runAsNonRoot: true
-    runAsUser: 1337
-    fsGroup: 1337
+    runAsUser: 65532
+    fsGroup: 65532
     seccompProfile:
       type: RuntimeDefault
 
@@ -271,7 +271,7 @@ migrate:
   # -- (object) Security context of the pod
   securityContext:
     runAsNonRoot: true
-    runAsUser: 1337
+    runAsUser: 65532
     seccompProfile:
       type: RuntimeDefault
 

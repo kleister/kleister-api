@@ -29,14 +29,10 @@ ARG TARGETARCH
 RUN --mount=type=cache,target=/root/go/pkg \
     --mount=type=cache,target=/root/.cache/go-build \
     task fe:install fe:generate fe:build && \
-    task be:generate build:server GOOS=${TARGETOS} GOARCH=${TARGETARCH}
+    task be:generate build:server GOOS=${TARGETOS} GOARCH=${TARGETARCH} && \
+    install -d /var/lib/kleister
 
-FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-
-RUN apk upgrade --no-cache && \
-    apk add --no-cache ca-certificates mailcap && \
-    addgroup -g 1337 kleister && \
-    adduser -D -u 1337 -h /var/lib/kleister -G kleister kleister
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 EXPOSE 8000 8080
 VOLUME ["/var/lib/kleister"]
@@ -50,6 +46,7 @@ ENV KLEISTER_API_UPLOAD_DRIVER="file"
 ENV KLEISTER_API_UPLOAD_PATH="/var/lib/kleister/uploads"
 
 COPY --from=builder /src/bin/kleister-api /usr/bin/kleister-api
-COPY --from=builder --chown=1337:1337 /src/pkg/frontend/files /usr/share/kleister
+COPY --from=builder /src/pkg/frontend/files /usr/share/kleister
+COPY --from=builder --chown=65532:65532 /var/lib/kleister /var/lib/kleister
 WORKDIR /var/lib/kleister
-USER kleister
+USER nonroot
