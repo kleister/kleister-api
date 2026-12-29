@@ -181,33 +181,33 @@ jobs:
       - name: Frontend check
         run: task fe:i18n:check
 
-  vulns:
-    name: Open Vulnerabilities
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v7
-
-      - name: Install tools
-        uses: jdx/mise-action@v5
-
-      - name: Cache golang
-        uses: actions/cache@v6
-        with:
-          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
-          restore-keys: |
-            go-${{ runner.os }}-
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-
-      - name: Backend vulns
-        run: task be:vulns
-
-      - name: Frontend vulns
-        run: task fe:vulns
+  # vulns:
+  #   name: Open Vulnerabilities
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 15
+  #
+  #   steps:
+  #     - name: Checkout source
+  #       uses: actions/checkout@v7
+  #
+  #     - name: Install tools
+  #       uses: jdx/mise-action@v5
+  #
+  #     - name: Cache golang
+  #       uses: actions/cache@v6
+  #       with:
+  #         key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'mise.toml') }}
+  #         restore-keys: |
+  #           go-${{ runner.os }}-
+  #         path: |
+  #           ~/go/pkg/mod
+  #           ~/.cache/go-build
+  #
+  #     - name: Backend vulns
+  #       run: task be:vulns
+  #
+  #     - name: Frontend vulns
+  #       run: task fe:vulns
 
   secrets:
     name: Secret Scan

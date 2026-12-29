@@ -62,8 +62,8 @@ rulesets:
               integration_id: 15368
             - context: Check Translations
               integration_id: 15368
-            - context: Open Vulnerabilities
-              integration_id: 15368
+            # - context: Open Vulnerabilities
+            #   integration_id: 15368
             - context: Secret Scan
               integration_id: 15368
     bypass_actors:

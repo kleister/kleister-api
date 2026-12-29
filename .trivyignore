@@ -1,0 +1,6 @@
+# Dex is required as a commit of its main branch, so its module version is a
+# pseudo-version that scanners sort below every release. The findings below
+# were fixed in the releases 2.27.0 and 2.35.0, which the commit contains.
+CVE-2020-26290
+CVE-2020-27847
+CVE-2022-39222
