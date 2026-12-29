@@ -19,7 +19,8 @@ func obj(kind, id string) string {
 	return kind + ":" + id
 }
 
-// testConfig returns a fresh on-disk sqlite config per test. A true
+// testConfig returns a fresh datastore per test: a database in the server of
+// `task be:test:authz`, otherwise an on-disk sqlite file. A true
 // ":memory:" DSN can't be reused here since the migrate step and the
 // datastore each open their own connection, and SQLite's in-memory
 // databases are only shared across connections in shared-cache mode, which
@@ -31,6 +32,10 @@ func obj(kind, id string) string {
 // empty".
 func testConfig(t *testing.T) config.Authz {
 	t.Helper()
+
+	if cfg, ok := networkConfig(t); ok {
+		return cfg
+	}
 
 	return config.Authz{
 		Driver:  "sqlite3",

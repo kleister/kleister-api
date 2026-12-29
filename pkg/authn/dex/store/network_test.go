@@ -1,3 +1,5 @@
+//go:build database
+
 package store_test
 
 import (
@@ -61,6 +63,18 @@ func networkDB(t *testing.T) *bun.DB {
 
 func TestConformanceOnTheNetworkedDatabase(t *testing.T) {
 	db := networkDB(t)
+
+	// The database is shared with the tests of the migrations, which run after
+	// this package: leave the table as it was found, absent or created.
+	_, probe := db.NewSelect().ColumnExpr("1").Table(store.Table).Limit(1).Exec(context.Background())
+
+	t.Cleanup(func() {
+		_ = store.DropTable(context.Background(), db)
+
+		if probe == nil {
+			_ = store.CreateTable(context.Background(), db)
+		}
+	})
 
 	// Every test starts with an empty table.
 	newStorage := func(t *testing.T) storage.Storage {
