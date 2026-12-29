@@ -6,6 +6,7 @@ cosign = "3.1.7"
 go = "1.27.5"
 golangci-lint = "2.16.0"
 goreleaser = "2.20.7"
+gotestsum = "1.13.0"
 helm = "4.3.3"
 helm-docs = "1.16.1"
 kubeconform = "0.8.0"
@@ -19,16 +20,18 @@ ripgrep = "16.0.0"
 s5cmd = "2.3.0"
 sqlite = "3.55.0"
 task = "3.55.0"
+trivy = "0.77.0"
 uv = "0.14.0"
 yq = "4.55.1"
 
 "github:cloudsmith-io/cloudsmith-cli" = "1.32.3"
-"pipx:httpie" = "3.2.4"
+"github:SemRels/semrel" = "0.32.1"
 
 "go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.16.0"
 "go:github.com/mgechev/revive" = "1.18.0"
 "go:github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen" = "2.9.0"
 "go:go.uber.org/mock/mockgen" = "0.6.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
 
 [env]
 # Connection settings: the embedded defaults (SQLite, local files, embedded
@@ -41,7 +44,6 @@ KLEISTER_API_LOG_PRETTY = "true"
 KLEISTER_API_LOG_COLOR = "true"
 
 KLEISTER_API_SERVER_HOST = "http://localhost:8080"
-
 
 KLEISTER_API_ENCRYPT_PASSPHRASE = "Wd4RkN8vZc2TbM6xLq9YhF3sJa7EgP5u"
 

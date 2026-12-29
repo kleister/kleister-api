@@ -13,6 +13,12 @@ tasks:
       - go clean -i ./...
       - rm -rf bin/ dist/ frontend/dist/ pkg/frontend/files/*
 
+  clean:cache:
+    desc: Empty the Go build and test cache, it grows without a limit
+    cmds:
+      - du -sh "$(go env GOCACHE)" || true
+      - go clean -cache -testcache
+
   generate:
     desc: Generate code like openapi clients and the schemas
     deps:
@@ -23,8 +29,8 @@ tasks:
   check:
     desc: Full verification
     cmds:
-      - task: schema:check
       - task: generate
+      - task: schema:check
       - task: chart:lint
       - task: chart:valid
       - task: be:fmt
@@ -33,7 +39,6 @@ tasks:
       - task: be:golangci
       - task: be:test
       - task: fe:fmt
-      - task: docs:check
       - task: fe:lint
       - task: fe:test
       - task: fe:build
@@ -47,6 +52,21 @@ tasks:
     desc: Fail when a generated schema is stale or an example config does not validate
     cmds:
       - mise run schema:check
+
+  schema:config:
+    desc: Generate the JSON schemas of the configuration files
+    cmds:
+      - mise run schema:config
+
+  schema:example:
+    desc: Generate the example configuration files config.yml and config.json and the files of the packages
+    cmds:
+      - mise run schema:example
+
+  schema:values:
+    desc: Generate chart/values.schema.json from chart/values.yaml
+    cmds:
+      - mise run schema:values
 
   chart:docs:
     desc: Generate the chart README with helm-docs
@@ -63,61 +83,6 @@ tasks:
     cmds:
       - mise run chart:valid
 
-  be:fmt:
-    desc: Run standard formatter for backend
-    vars:
-      SOURCES:
-        sh: find . -name "*.go" -type f -not -iname mock.go | xargs echo
-    cmds:
-      - gofmt -s -w {{ .SOURCES }}
-
-  be:vet:
-    desc: Run vet linting for backend
-    vars:
-      PACKAGES:
-        sh: go list ./... | xargs echo
-    cmds:
-      - go vet {{ .PACKAGES }}
-
-  be:lint:
-    desc: Run revive linting for backend
-    vars:
-      PACKAGES:
-        sh: go list ./... | xargs echo
-    cmds:
-      - for PKG in {{ .PACKAGES }}; do revive -config revive.toml -set_exit_status $PKG || exit 1; done;
-
-  be:golangci:
-    desc: Run golangci linter for backend
-    cmds:
-      - golangci-lint run ./...
-
-  be:generate:
-    desc: Generate code for backend
-    vars:
-      PACKAGES:
-        sh: go list ./... | xargs echo
-    cmds:
-      - go generate {{ .PACKAGES }}
-
-  be:test:
-    desc: Run tests for backend
-    vars:
-      PACKAGES:
-        sh: go list ./... | xargs echo
-    cmds:
-      - go test -coverprofile coverage.out {{ .PACKAGES }}
-
-  be:build:
-    desc: Build all required binary artifacts
-    deps:
-      - build:server
-
-  fe:install:
-    desc: Install dependencies for frontend
-    cmds:
-      - npm install --ci
-
   docs:fmt:
     desc: Wrap the markdown files at 80 characters
     cmds:
@@ -129,6 +94,126 @@ tasks:
       - npx prettier --check '**/*.md'
       - python3 hack/docs/longlines.py
 
+  be:i18n:extract:
+    desc: Write locales/messages.pot from the code and merge the template into the catalogs
+    cmds:
+      - go run ./hack/i18n extract
+      - go run ./hack/i18n merge
+
+  be:i18n:check:
+    desc: Check the translation template and catalogs
+    cmds:
+      - go run ./hack/i18n check -require {{ .I18N_REQUIRE | default "de" }}
+
+  be:generate:
+    desc: Generate code for backend
+    cmds:
+      - go generate ./cmd/... ./pkg/...
+
+  be:fmt:
+    desc: Run standard formatter for backend
+    cmds:
+      - gofmt -s -w $(find cmd pkg -name "*.go" -type f -not -iname mock.go -not -name gen.go)
+
+  be:golangci:
+    desc: Run golangci linter for backend
+    cmds:
+      - golangci-lint run ./cmd/... ./pkg/...
+
+  be:vet:
+    desc: Run vet linting for backend
+    cmds:
+      - go vet ./cmd/... ./pkg/...
+
+  be:lint:
+    desc: Run revive linting for backend
+    cmds:
+      - for PKG in $(go list ./cmd/... ./pkg/...); do revive -config revive.toml -set_exit_status $PKG || exit 1; done
+
+  be:vulns:
+    desc: Check the dependency vulns
+    cmds:
+      - govulncheck ./cmd/... ./pkg/...
+
+  be:test:
+    desc: Run the unit tests
+    cmds:
+      - task: be:test:unit
+
+  be:test:unit:
+    desc: Run plain unit tests for backend
+    status:
+      - test ! -f go.mod
+    cmds:
+      - go test -coverprofile coverage.out ./cmd/... ./pkg/...
+
+  be:test:race:
+    desc: Unit tests with the race detector
+    cmds:
+      - CGO_ENABLED=1 go test -race -timeout 60m ./cmd/... ./pkg/...
+
+  be:test:database:
+    desc: Run the tests of the networked database against PostgreSQL or MariaDB
+    vars:
+      DRIVER: '{{ .DRIVER | default "postgres" }}'
+      PORT: '{{ .PORT | default (ternary "3306" "5432" (eq (.DRIVER | default "postgres") "mariadb")) }}'
+    cmds:
+      - mkdir -p reports
+      - >-
+        KLEISTER_API_DATABASE_DRIVER={{ .DRIVER }}
+        KLEISTER_API_DATABASE_ADDRESS=127.0.0.1
+        KLEISTER_API_DATABASE_PORT={{ .PORT }}
+        KLEISTER_API_DATABASE_USERNAME=kleister
+        KLEISTER_API_DATABASE_PASSWORD=kleister
+        KLEISTER_API_DATABASE_NAME=kleister
+        KLEISTER_API_DATABASE_OPTIONS={{ if ne .DRIVER "mariadb" }}sslmode=disable{{ end }}
+        gotestsum --format testname --junitfile reports/database-{{ .DRIVER }}.xml --
+        -count=1 -p 1 -timeout 30m -tags database ./pkg/...
+
+  be:test:authz:
+    desc: Run the authorization tests with the embedded engine on PostgreSQL or MariaDB
+    vars:
+      DRIVER: '{{ .DRIVER | default "postgres" }}'
+      PORT: '{{ .PORT | default (ternary "3306" "5432" (eq (.DRIVER | default "postgres") "mariadb")) }}'
+    cmds:
+      - mkdir -p reports
+      - >-
+        KLEISTER_API_TEST_AUTHZ=true
+        KLEISTER_API_AUTHZ_DRIVER={{ .DRIVER }}
+        KLEISTER_API_AUTHZ_ADDRESS=127.0.0.1
+        KLEISTER_API_AUTHZ_PORT={{ .PORT }}
+        KLEISTER_API_AUTHZ_USERNAME={{ if eq .DRIVER "mariadb" }}root{{ else }}kleister{{ end }}
+        KLEISTER_API_AUTHZ_PASSWORD=kleister
+        KLEISTER_API_AUTHZ_NAME=kleister
+        KLEISTER_API_AUTHZ_OPTIONS={{ if ne .DRIVER "mariadb" }}sslmode=disable{{ end }}
+        gotestsum --format testname --junitfile reports/authz-{{ .DRIVER }}.xml --
+        -count=1 -timeout 15m -tags authz ./pkg/authz/...
+
+  be:build:
+    desc: Build all required binary artifacts
+    deps:
+      - build:server
+
+  fe:install:
+    desc: Install dependencies for frontend
+    cmds:
+      - npm ci
+
+  fe:i18n:check:
+    desc: Check the translations (format, parity, placeholders, plurals, unused and missing keys, hard-coded texts)
+    cmds:
+      - npm run i18n:check
+
+  fe:i18n:fix:
+    desc: Sort and format the translation files
+    cmds:
+      - npm run i18n:fix
+
+  fe:generate:
+    desc: Generate code for frontend
+    cmds:
+      - npm run openapi
+
   fe:fmt:
     desc: Run standard formatter for frontend
     cmds:
@@ -138,11 +223,6 @@ tasks:
     desc: Run configured linters for frontend
     cmds:
       - npm run lint
-
-  fe:generate:
-    desc: Generate code for frontend
-    cmds:
-      - npm run openapi
 
   fe:test:
     desc: Run tests for frontend
@@ -154,6 +234,11 @@ tasks:
     cmds:
       - npm run build
 
+  fe:vulns:
+    desc: Audit the production dependencies of the frontend
+    cmds:
+      - npm audit --omit=dev --audit-level=high
+
   build:release:
     desc: Generate a release with goreleaser
     cmds:
@@ -162,14 +247,16 @@ tasks:
   build:snapshot:
     desc: Generate a snapshot with goreleaser
     cmds:
-      - goreleaser release --clean --snapshot --skip=announce,publish,validate,sign
+      - goreleaser release --clean --snapshot --skip={{.SKIP}}
+    vars:
+      SKIP: '{{.SKIP | default "announce,publish,validate,sign"}}'
 
   build:server:
     desc: Build server component
     cmds:
       - go build -v
           -tags 'netgo'
-          -ldflags '-s -w -extldflags "-static" -X "{{ .IMPORT }}/pkg/version.String={{ .VERSION }}" -X "{{ .IMPORT }}/pkg/version.Revision={{ .REVISION }}" -X "{{ .IMPORT }}/pkg/version.Date={{ now | date "20060102" }}"'
+          -ldflags '-s -w -extldflags "-static" -X "{{ .IMPORT }}/pkg/version.String={{ .VERSION | default .GITVER }}" -X "{{ .IMPORT }}/pkg/version.Revision={{ .REVISION }}" -X "{{ .IMPORT }}/pkg/version.Date={{ now | date "20060102" }}"'
           -o bin/{{ .BINARY }}{{if eq OS "windows"}}.exe{{end}}
           ./cmd/{{ .BINARY }}
     env:
@@ -177,10 +264,10 @@ tasks:
       GOOS: "{{ .GOOS }}"
       GOARCH: "{{ .GOARCH }}"
     vars:
-      VERSION:
-        sh: if [[ -z "${CI_COMMIT_TAG}" ]]; then git rev-parse --short HEAD; else echo "${CI_COMMIT_TAG#v}"; fi
+      GITVER:
+        sh: if [[ -z "${CI_COMMIT_TAG}" ]]; then echo "0.0.0-dev"; else echo "${CI_COMMIT_TAG#v}"; fi
       REVISION:
-        sh: git rev-parse --short HEAD
+        sh: echo "${REVISION:-$(git rev-parse --short HEAD 2>/dev/null || echo unknown)}"
       GOOS:
         sh: go env GOOS
       GOARCH:

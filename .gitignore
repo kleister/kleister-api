@@ -8,6 +8,7 @@ mise.local.toml
 
 .task/
 coverage.out
+reports/
 
 bin/
 dist/
