@@ -13,7 +13,6 @@ import (
 	"github.com/openfga/openfga/pkg/server"
 	serverconfig "github.com/openfga/openfga/pkg/server/config"
 	"github.com/openfga/openfga/pkg/storage"
-	"github.com/openfga/openfga/pkg/storage/migrate"
 	"github.com/openfga/openfga/pkg/storage/mysql"
 	"github.com/openfga/openfga/pkg/storage/postgres"
 	"github.com/openfga/openfga/pkg/storage/sqlcommon"
@@ -137,7 +136,15 @@ func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
 	}
 }
 
-func openEmbeddedDatastore(engine, uri string, cfg *sqlcommon.Config) (storage.OpenFGADatastore, error) {
+// openEmbeddedDatastore opens the storage of OpenFGA for an engine. The
+// settings come from OpenFGA's own constructor: it fills the ping timeouts and
+// the logger, and the storage for MySQL fails without them.
+func openEmbeddedDatastore(engine, uri string) (storage.OpenFGADatastore, error) {
+	cfg := sqlcommon.NewConfig(
+		sqlcommon.WithMaxTuplesPerWrite(serverconfig.DefaultMaxTuplesPerWrite),
+		sqlcommon.WithMaxTypesPerAuthorizationModel(serverconfig.DefaultMaxTypesPerAuthorizationModel),
+	)
+
 	switch engine {
 	case "sqlite":
 		return sqlite.New(uri, cfg)
@@ -182,21 +189,11 @@ func newEmbedded(cfg config.Authz, o options) (Checker, error) {
 
 	defer release()
 
-	err = migrate.RunMigrations(migrate.MigrationConfig{
-		Engine:      engine,
-		URI:         uri,
-		Timeout:     30 * time.Second,
-		PingTimeout: 5 * time.Second,
-	})
-
-	if err != nil {
+	if err := runMigrations(engine, uri); err != nil {
 		return nil, fmt.Errorf("failed to migrate authz datastore: %w", err)
 	}
 
-	ds, err := openEmbeddedDatastore(engine, uri, &sqlcommon.Config{
-		MaxTuplesPerWriteField: serverconfig.DefaultMaxTuplesPerWrite,
-		MaxTypesPerModelField:  serverconfig.DefaultMaxTypesPerAuthorizationModel,
-	})
+	ds, err := openEmbeddedDatastore(engine, uri)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to open authz datastore: %w", err)
@@ -240,10 +237,7 @@ var waitInterval = 2 * time.Second
 // writes nothing and waits, up to the given time, until the schema is current
 // and the store and the model exist.
 func newEmbeddedWaiting(engine, uri string, wait time.Duration) (Checker, error) {
-	ds, err := openEmbeddedDatastore(engine, uri, &sqlcommon.Config{
-		MaxTuplesPerWriteField: serverconfig.DefaultMaxTuplesPerWrite,
-		MaxTypesPerModelField:  serverconfig.DefaultMaxTypesPerAuthorizationModel,
-	})
+	ds, err := openEmbeddedDatastore(engine, uri)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to open authz datastore: %w", err)
