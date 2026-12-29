@@ -416,9 +416,13 @@ task schema:check      # fails when a schema or the chart README is stale or an 
 # Linting
 task be:fmt            # gofmt -s -w
 task be:vet            # go vet
-task be:lint           # revive (revive.toml)
+task be:lint           # revive (revive.toml), then be:i18n:check
 task be:golangci       # golangci-lint
-task fe:lint           # eslint ./frontend
+task fe:lint           # eslint ./frontend, then fe:i18n:check
+task fe:i18n:check     # = mise run i18n:check: the translations in frontend/i18n/locales (I18N_REQUIRE=de,… must be complete)
+task fe:i18n:fix       # = mise run i18n:fix: sort and format the translation files
+task be:i18n:extract   # the messages of the server: locales/messages.pot, merged into locales/*.po (go run ./hack/i18n)
+task be:i18n:check     # the template matches the code, placeholders and plural forms, German complete (I18N_REQUIRE=de,…); part of be:lint
 task fe:fmt            # eslint --fix + prettier
 
 # Chart
@@ -434,6 +438,9 @@ task chart:valid      # kubeconform, hook references, bad values must be refused
 # Testing
 task check             # the full verification, the only "done" signal
 task be:test           # go test -coverprofile coverage.out ./...
+task be:test:race      # the same with the race detector (needs a C compiler; nightly in CI)
+task be:test:database  # all tests with the build tag database on PostgreSQL or MariaDB at 127.0.0.1 (DRIVER=postgres|mariadb, PORT=…)
+task be:test:authz     # the authorization tests with the build tag authz: the embedded engine on PostgreSQL or MariaDB (DRIVER=postgres|mariadb, PORT=…), a database per test
 task fe:test           # vitest run (single pass)
 
 # Development (hot-reload, run each in its own terminal)
@@ -674,6 +681,11 @@ go test -coverprofile coverage.out ./...
 - Tests use `stretchr/testify`
 - Mocks are generated with `mockgen` and placed in files named `mock.go`
 - In-memory SQLite is used for store tests
+- A test that needs a database server carries the build tag `database`
+  (`//go:build database`) and runs with `task be:test:database`; the tests of
+  the authorization engine on a server carry `authz` and run with
+  `task be:test:authz`. Without the tags they are not compiled, so `be:test`
+  needs no service.
 
 **Test services of agents (containers, random ports).** The mise daemons
 (`mise daemons start …`) are the developer's own; agents and teammates never
@@ -799,14 +811,17 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
 
 ## CI / GitHub Actions
 
-| Workflow        | Trigger    | Purpose                           |
-| --------------- | ---------- | --------------------------------- |
-| `general.yml`   | push / PR  | lint, vet, test (Go + TS)         |
-| `binaries.yml`  | tag / push | goreleaser binary builds          |
-| `docker.yml`    | tag / push | container image publishing (GHCR) |
-| `openapi.yml`   | push       | OpenAPI validation                |
-| `tools.yml`     | schedule   | dependency updates                |
-| `automerge.yml` | PR         | auto-merge Dependabot PRs         |
+| Workflow        | Trigger    | Purpose                                             |
+| --------------- | ---------- | --------------------------------------------------- |
+| `general.yml`   | push / PR  | lint, vet, test (Go + TS)                           |
+| `database.yml`  | push / PR  | networked and authz tests on PostgreSQL and MariaDB |
+| `race.yml`      | schedule   | tests with the race detector, nightly               |
+| `helmdocs.yml`  | push       | regenerate the chart README                         |
+| `binaries.yml`  | tag / push | goreleaser binary builds                            |
+| `docker.yml`    | tag / push | container image publishing (GHCR)                   |
+| `openapi.yml`   | push       | OpenAPI validation                                  |
+| `tools.yml`     | schedule   | dependency updates                                  |
+| `automerge.yml` | PR         | auto-merge Dependabot PRs                           |
 
 ---
 
@@ -910,6 +925,11 @@ did not run.
 - Never edit an already-applied migration; add a later-timestamped one.
   Migrations must work on SQLite, PostgreSQL and MariaDB.
 - Never hand-edit generated code (see Key Patterns).
+- The embedded authorization engine on MySQL and MariaDB runs OpenFGA's own
+  migrations with the replacements of `mysqlPatches` (`pkg/authz/migrations.go`)
+  applied in memory. Never copy the SQL into the tree: change the list, and drop
+  an entry once upstream no longer needs it. After an update of OpenFGA run
+  `task be:test:authz DRIVER=mariadb`.
 - Do not delete or weaken a test to make it pass. If a test is wrong, say why in
   the issue and fix it deliberately.
 - Do not use `--no-verify`, `//nolint` without a reason comment, `any` or
