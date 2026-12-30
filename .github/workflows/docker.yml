@@ -86,7 +86,7 @@ jobs:
 
       - name: Scan image
         run: |
-          trivy image --scanners vuln --format table --output trivy.txt kleister-api:scan
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format table --output trivy.txt kleister-api:scan
 
       - name: Scan report
         if: always() && hashFiles('trivy.txt') != ''
@@ -95,8 +95,13 @@ jobs:
             echo '## Trivy report'
             echo
             echo '```text'
-            cat trivy.txt
+            head -c 900000 trivy.txt
+            echo
             echo '```'
+            if [ "$(wc -c < trivy.txt)" -gt 900000 ]; then
+              echo
+              echo 'The report was cut, the log of the scan verdict has all of it.'
+            fi
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Scan verdict
