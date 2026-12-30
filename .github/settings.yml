@@ -34,6 +34,7 @@ rulesets:
     rules:
       - type: deletion
       - type: non_fast_forward
+      - type: required_linear_history
 
   - name: check verification
     target: branch
@@ -46,7 +47,7 @@ rulesets:
     rules:
       - type: required_status_checks
         parameters:
-          strict_required_status_checks_policy: true
+          strict_required_status_checks_policy: false
           required_status_checks:
             - context: Publish Chart
               integration_id: 15368
