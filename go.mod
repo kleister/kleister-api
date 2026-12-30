@@ -9,7 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.4
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.4
 	github.com/aws/smithy-go v1.33.1
-	github.com/cenkalti/backoff/v7 v7.1.4
+	github.com/cenkalti/backoff/v7 v7.1.5
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dchest/uniuri v1.2.0
 	github.com/dexidp/dex v0.0.0-20261228082923-e5ff3be03974
