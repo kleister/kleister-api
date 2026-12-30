@@ -14,7 +14,7 @@ import (
 
 	"github.com/invopop/jsonschema"
 	"github.com/kleister/kleister-api/pkg/config"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // node is one section or setting of an example file.
