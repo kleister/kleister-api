@@ -1,0 +1,56 @@
+title = "kleister-api"
+minVersion = "2.0.0"
+
+prefilter = '''
+matchesAny(attributes.path, [
+  `^Taskfile\.yml$`,
+  `^mise\.toml$`,
+  `^SPEC\.md$`,
+
+  `^config/`,
+
+  `^hack/.*\.env$`,
+  `^hack/compose/`,
+
+  `^chart/ci/.*\.yaml$`,
+  `^chart/values\.yaml$`,
+
+  `(^|/)[^/]+_test\.go$`,
+  `^pkg/store/storetest/`,
+  `^pkg/api/v1/gen\.go$`,
+  `^pkg/command/flags/[^/]+\.go$`,
+
+  `^frontend/.*\.(test|spec)\.ts$`,
+  `^frontend/locales/[a-z]+/[^/]+\.json$`,
+  `^frontend/lib/schema-form\.ts$`,
+
+  `^mise-tasks/test/container$`,
+])
+|| attributes["git.sha"] in [
+  "0264bcd196598fe552f9279973cfb74b29d0181e",
+  "1d868a487a2d83bb93235d4c5808976f0a2689a6",
+  "675292191dd7d43a1d91e973c0d59510cfa88b2e",
+  "05dabe9f0e5cc279eabe6c35db2655725229c443",
+  "9fd2612e7fab12b12106537b97999e1da968fe59",
+  "18d2c29efecce9c38706cf9b5d1efaa575a35414",
+  "1e6ded725af07501e35e45efc459cae9b4aa2683",
+  "e25473ddf64c865c57b430fce82aac9752c8f95a",
+  "031d1b33fbf1c4d5fd6e4c501cbd3ddd26d9b57c",
+  "2fa9e5b7e4a4c0e5f5ada5e19a9ac652437b14db",
+  "a99164bfcb383395419a113ef82710b4329a05bb",
+  "69cd73690c5b7b6a882b425f1ccea6200598478f",
+  "caeb3db28520c72930d17700dedabc086be32a54",
+]
+'''
+
+filter = '''
+matchesAny(finding.secret, [`p455w0rd`])
+|| (attributes.path == "README.md" || matchesAny(finding.secret, [
+  `TBD`,
+]))
+|| (matchesAny(attributes.path, [`^\.github/workflows/[^/]+\.ya?ml$`])
+  && matchesAny(finding.line, [`^\s*(POSTGRES_|MARIADB_|AUTHZ_).*:\s*kleister\s*$`]))
+'''
+
+[extend]
+useDefault = true

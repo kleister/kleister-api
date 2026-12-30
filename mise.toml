@@ -39,6 +39,7 @@ yq = "4.55.1"
 # queue) unless KLEISTER_API_DAEMONS is set, then the mise daemons below. Never
 # a default in CI: the same services come from CI service containers there.
 _.file = "hack/{% if get_env(name='KLEISTER_API_DAEMONS', default='') == '' %}embedded{% else %}daemons{% endif %}.env"
+BETTERLEAKS_CONFIG = "{{config_root}}/.betterleaks.toml"
 
 KLEISTER_API_LOG_LEVEL = "debug"
 KLEISTER_API_LOG_PRETTY = "true"
