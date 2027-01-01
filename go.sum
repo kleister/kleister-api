@@ -328,8 +328,8 @@ github.com/lann/ps v0.0.0-20150810152359-62de8c46ede0 h1:P6pPBnrTSX3DEVR4fDembhR
 github.com/lann/ps v0.0.0-20150810152359-62de8c46ede0/go.mod h1:vmVJ0l/dxyfGW6FmdpVm2joNMFikkuWg0EoCKLGUMNw=
 github.com/lib/pq v1.12.3 h1:tTWxr2YLKwIvK90ZXEw8GP7UFHtcbTtty8zsI+YjrfQ=
 github.com/lib/pq v1.12.3/go.mod h1:/p+8NSbOcwzAEI7wiMXFlgydTwcgTr3OSKMsD2BitpA=
-github.com/lrstanley/go-queryparser/v3 v3.0.0 h1:ob1NJZD1VSabisLAFoSV/OBsUzFuAqbwfvUrV0XeqGE=
-github.com/lrstanley/go-queryparser/v3 v3.0.0/go.mod h1:mBEJDL7a0wWUdEZ4uHO1Lg1v8yDpvC1IQPm84DBaolk=
+github.com/lrstanley/go-queryparser/v3 v3.1.0 h1:IWGBocbcN/i4eb3lOEgIP8nv26VUDt0eHSEPsT75NmA=
+github.com/lrstanley/go-queryparser/v3 v3.1.0/go.mod h1:mBEJDL7a0wWUdEZ4uHO1Lg1v8yDpvC1IQPm84DBaolk=
 github.com/mattermost/xml-roundtrip-validator v0.1.0 h1:RXbVD2UAl7A7nOTR4u7E3ILa4IbtvKBHw64LDsmu9hU=
 github.com/mattermost/xml-roundtrip-validator v0.1.0/go.mod h1:qccnGMcpgwcNaBnxqpJpWWUiPNr5H3O8eDgGV9gT5To=
 github.com/mattn/go-colorable v0.1.16 h1:+2YjeAe7xP1OQbZW1jERPWWCDLlNqFNCvjiqGiAt84A=
