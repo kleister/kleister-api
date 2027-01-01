@@ -12,7 +12,7 @@ require (
 	github.com/cenkalti/backoff/v7 v7.1.5
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dchest/uniuri v1.2.0
-	github.com/dexidp/dex v0.0.0-20261228082923-e5ff3be03974
+	github.com/dexidp/dex v0.6.1
 	github.com/drexedam/gravatar v0.0.0-20210327211422-e94eea8c338e
 	github.com/drone/funcmap v0.0.0-20240227160611-7e19e9cd5a1c
 	github.com/elimity-com/scim v0.0.0-20261209071753-8fd06e39fd23
