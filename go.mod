@@ -31,7 +31,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/kleister/go-forge v1.0.1
 	github.com/kleister/go-minecraft v1.11.1
-	github.com/lrstanley/go-queryparser/v3 v3.0.0
+	github.com/lrstanley/go-queryparser/v3 v3.1.0
 	github.com/mattn/go-colorable v0.1.16
 	github.com/mcuadros/go-version v0.0.0-20190830083331-035f6764e8d2
 	github.com/nats-io/nats-server/v2 v2.15.4
